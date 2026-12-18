@@ -1,0 +1,482 @@
+"""Read one TLHdig XML file into lines and words."""
+import re
+from functools import lru_cache
+from html import escape
+from html.parser import HTMLParser
+from unicodedata import normalize
+from xml.parsers import expat
+
+from .clitics import chains, kinds
+from .signs import Table
+from .morph import features, plene, preposition, readings
+
+LANG = {"Hit": "Hit", "Hittite": "Hit", "Akk": "Akk", "Hur": "Hur", "Hat": "Hat", "Hattian": "Hat",
+        "Luw": "Luw", "HLuw": "Luw", "Lu": "Luw", "Sum": "Sum", "Pal": "Pal"}
+SEL_LANG = {"HURR": "Hur", "HAT": "Hat", "AKK": "Akk", "LUW": "Luw", "SUM": "Sum", "PAL": "Pal"}
+BRACKET = {"del_in": "[", "del_fin": "]", "laes_in": "⸢", "laes_fin": "⸣",
+           "ras_in": "*", "ras_fin": "*", "add_in": "⟨", "add_fin": "⟩"}
+STYLE = {"sgr": "s", "agr": "a", "d": "d", "num": "n"}
+# remarks that do not mean missing text
+_NOT_LOST = re.compile(r"Rasur|erasure|unbeschr|blank|uninscribed|vacat", re.I)
+CLAUSE_MARK = "<wbr>"                      # clause boundary in "pre" and in the tail of a line
+FIRST, LAST, MIDDLE = 1, 2, 4              # place of a word in its clause
+SUM, AKK, SYLL = 1, 2, 4                   # what a word is written with
+# Determinatives and other signs written small in the transliteration: spelling in TLHdig -> one spelling
+DETERMINATIVES = {x: x for x in """D m f URU KUR LÚ MUNUS GIŠ GI DUG NINDA UZU NA₄ URUDU TÚG GADA KUŠ SÍG É Ú ŠIM SAR TU₇ ḪUR.SAG
+    ÍD PÚ A.ŠÀ ŠÀ IM ITU MUL GU₄ UDU PÍŠ MUŠ MUŠEN KI MEŠ ḪI.A DIDLI KAM""".split()}
+DETERMINATIVES.update({"M": "m", "F": "f", "TUG": "TÚG", "NA4": "NA₄", "TU7": "TU₇", "ITI": "ITU", "SÍK": "SÍG", "I₇": "ÍD", "HUR.SAG": "ḪUR.SAG",
+                       "ME.EŠ": "MEŠ", "MEŠ₄": "MEŠ", "MEŠ4": "MEŠ", "MES": "MEŠ", "HI.A": "ḪI.A", "ḪIA": "ḪI.A", "ḪÁ": "ḪI.A"})
+_DET = re.compile("|".join(map(re.escape, sorted(DETERMINATIVES, key=len, reverse=True))))
+_EMPTY = re.compile(r"^[\sxX….\-?!˽]*$")
+
+
+class Word:
+    __slots__ = ("parts", "attrs", "clause", "para", "lang", "prep")
+
+    def __init__(self, attrs, clause, para, lang):
+        self.parts, self.attrs, self.clause, self.para, self.lang = [], attrs, clause, para, lang
+        self.prep = None
+
+
+def split_prepositions(w):
+    """Make every Akkadographic preposition a word of its own.
+
+    The source writes "ŠA LUGAL" as one word in some sections and as two in others, and always as two at the
+    end of a line or before a lacuna. Splitting is the only treatment that works everywhere.
+    """
+    out = []
+    while True:
+        text, cut, marked = "", None, False
+        for i, p in enumerate(w.parts):
+            if p[0] == "g":
+                break
+            if p[0] != "t":
+                continue
+            m = re.search(r"[\s˽]", p[1])
+            head = p[1][:m.start()] if m else p[1]
+            if head and p[2] in ("d", "n"):
+                break
+            text += head
+            marked = marked or bool(head and p[2])       # usually <aGr>, but also <sGr>A</sGr><aGr>-NA</aGr>
+            if m and text:
+                cut = i, m
+                break
+        else:
+            w.prep = preposition(text) if marked else None               # the whole word
+            break
+        prep = preposition(text) if cut and marked else None
+        if not prep:
+            break
+        i, m = cut
+        s, st = w.parts[i][1], w.parts[i][2]
+        rest = ([("t", s[m.end():], st)] if s[m.end():] else []) + w.parts[i + 1:]
+        if not any(p[0] == "t" and re.search(r"\w", p[1]) for p in rest):
+            w.prep = prep
+            break
+        first = Word({"trans": text}, w.clause, w.para, w.lang)
+        first.parts, first.prep = w.parts[:i] + ([("t", s[:m.start()], st)] if s[:m.start()] else []), prep
+        form = re.split(r"[\s˽]+", w.attrs.get("trans", "").strip(), maxsplit=1)
+        ok = len(form) == 2 and preposition(form[0]) == prep
+        second = Word({**w.attrs, "trans": form[1] if ok else ""}, w.clause, w.para, w.lang)
+        second.parts = rest
+        out.append(first)
+        w = second
+    return out + [w]
+
+
+def edge(parts):
+    """The bracket that stands before any text, if there is one. A determinative shows that the word is whole."""
+    bracket = None
+    for p in parts:
+        if p[0] == "b" and p[1].startswith("del"):
+            bracket = bracket or p[1]
+        elif p[0] == "g":
+            return None
+        elif p[0] == "t" and p[1].strip():
+            return None if p[2] == "d" else bracket
+    return bracket
+
+
+def units_of(seq):
+    """A preposition and its word are two words but have one place: "A-NA LUGAL-ma" opens the clause."""
+    units, joined = [], False
+    for x in seq:
+        if joined and x != "gap":
+            units[-1].append(x)
+        else:
+            units.append([x])
+        joined = isinstance(x, dict) and x["prep"]
+    return units
+
+
+def set_places(stream, key):
+    """Set the place of every word in its clause.
+
+    A word is first or last only if nothing is lost between it and the clause mark; it is in the
+    middle if there are signs on both sides. Otherwise the place is unknown (0).
+    """
+    seq, opened = [], False
+    for x in stream:
+        if not isinstance(x, tuple):
+            seq.append(x)
+            continue
+        units = units_of(seq)
+        signs = [i for i, u in enumerate(units) if u != ["gap"]]
+        for i, unit in enumerate(units):
+            place = (FIRST * (i == 0 and opened) | LAST * (i == len(units) - 1 and x[1])
+                     | MIDDLE * (bool(signs) and signs[0] < i < signs[-1]))
+            for w in unit:
+                if isinstance(w, dict):
+                    w[key] = place
+            if isinstance(unit[-1], dict) and not unit[-1]["prep"]:
+                unit[-1]["logograms"] |= {("p", p["readings"][0].lemma) for p in unit[:-1]}
+        seq, opened = [], x[1]
+
+
+@lru_cache(None)
+def _traits(r):
+    """Is the reading a connective (nu, ta, šu), a word with a Wackernagel enclitic, a finite verb"""
+    return (r.tag.startswith("CONN"), any("WACK" in kinds(e) for c in chains(r.tag, r.cltag) for e in c),
+            "verbform:FIN" in features(r))
+
+
+def restore(stream):
+    """Add the clause boundaries that are plainly missing in a Hittite text: before nu, ta, šu, and before a
+    word with a Wackernagel enclitic that stands right after a finite verb. All the readings must agree.
+
+    Sets "added" and "clause2" of every word and returns the new stream.
+    """
+    out, added = [], 0
+    last, marked, near = None, False, False      # the word before; is there a mark after it; is it adjacent
+    start = None                                 # where the unit begins, if it begins with a preposition
+    for x in stream:
+        if not isinstance(x, dict):
+            if isinstance(x, str) or not x[1]:
+                near = False
+            else:
+                marked = True
+            start = None
+            out.append(x)
+            continue
+        x["added"], x["clause2"] = 0, x["clause"] + added
+        if start is None:
+            start = len(out)
+        out.append(x)
+        if x["prep"]:
+            continue
+        if x["lang"] == "Hit" and x["readings"] and not marked:
+            conn, wack, _ = (all(t) for t in zip(*map(_traits, x["readings"])))
+            after_verb = near and last["lang"] == "Hit" and last["readings"] and all(
+                _traits(r)[2] for r in last["readings"])
+            if conn or wack and after_verb:
+                added += 1
+                for w in out[start:]:
+                    w["clause2"] += 1
+                out[start]["added"] = 1
+                out.insert(start, ("c", True))
+        last, marked, near, start = x, False, True, None
+    return out
+
+
+SIGNS = Table()
+
+
+class Doc:
+    def __init__(self):
+        self.name = ""
+        self.manuscripts = {}
+        self.lines = []      # (label, tail html)
+        self.words = []      # dicts
+        self.n_clb = 0
+        self.stream = []     # words, lost text ("gap"), loose signs ("sign") and clause marks ("c", is it a clb)
+
+
+class Reader:
+    """Event handler shared by the strict and the lenient parser. Tag names are lower-case."""
+
+    def __init__(self):
+        self.doc = Doc()
+        self.stack, self.words, self.style = [], [], []
+        self.line, self.label = [], ""
+        self.clause = self.para = 0
+        self.linelang = self.clauselang = ""
+        self.deleted = False
+        self.capture = None
+        self.skip = 0
+        self.seen_text = True       # is there any sign since the last "["
+        self.events = []            # "gap" and "sign" in reading order
+        self.seq = []                # content of the current clause
+
+    # events -----------------------------------------------------------------
+    def start(self, tag, a):
+        self.stack.append(tag)
+        w = self.words[-1] if self.words else None
+        if self.skip or tag == "note":
+            self.skip += 1
+        elif tag == "w":
+            lang = LANG.get(a.get("lg", "")) or self.clauselang or self.linelang
+            new = Word(a, self.clause, self.para, lang)
+            self.words.append(new)
+            self.line.append(new)
+        elif tag == "lb":
+            self.flush()
+            self.label = a.get("lnr", "")
+            self.linelang = LANG.get(a.get("lg", ""), "")
+        elif tag == "clb":
+            self.clause += 1
+            self.line.append(("c", True))
+            self.doc.n_clb += 1
+            self.clauselang = LANG.get(a.get("lg", ""), "")
+        elif tag in ("parsep", "parsep_dbl"):
+            self.para += 1
+            self.line.append("¬" if tag == "parsep" else "═")
+        elif tag == "gap":
+            if a.get("t") == "line":      # text breaks off: do not join what precedes and follows
+                self.clause += 1
+                self.line.append(("c", False))
+                self.para += 1
+                self.clauselang = ""
+            self.item(("g", a.get("c", "…")))
+        elif tag == "space":
+            self.item(("g", ""))
+        elif tag in BRACKET:
+            self.item(("b", tag))
+        elif tag in ("corr", "subscr", "materlect"):
+            if w:
+                w.parts.append((tag[0], a.get("c", "")))
+        elif tag in STYLE:
+            self.style.append(STYLE[tag])
+        elif tag in ("docid", "ao:txtpubl", "ao:invnr"):
+            self.capture = [tag, a.get("nr", ""), ""]
+
+    def end(self, tag):
+        if self.stack:
+            self.stack.pop()
+        if self.skip:
+            self.skip -= 1
+        elif tag == "w" and self.words:
+            self.words.pop()
+        elif tag in STYLE and self.style:
+            self.style.pop()
+        elif self.capture and tag == self.capture[0]:
+            _, nr, text = self.capture
+            text = " ".join(text.split())
+            if tag == "docid":
+                self.doc.name = self.doc.name or text
+            elif nr:
+                self.doc.manuscripts[nr.strip("€ ")] = text
+            self.capture = None
+
+    def text(self, s):
+        if self.skip:
+            return
+        if self.capture:
+            self.capture[2] += s
+        elif self.words:
+            s = re.sub(r"\s+", " ", s)
+            w = self.words[-1]
+            if s.strip() or (s and w.parts):     # keep the space in "ŠA GEŠTIN"
+                w.parts.append(("t", s, self.style[-1] if self.style and s.strip() else ""))
+
+    def item(self, x):
+        if self.words:
+            self.words[-1].parts.append(x)
+        elif self.label:
+            self.line.append(x)
+
+    # lines ------------------------------------------------------------------
+    def flush(self):
+        """Finish the current line."""
+        if not self.label and not self.line:
+            return
+        # a line that begins inside a lacuna has a closing bracket first
+        self.line = [y for x in self.line for y in (split_prepositions(x) if isinstance(x, Word) else [x])]
+        dels = [p[1] for x in self.line
+                for p in (x.parts if isinstance(x, Word) else [x] if isinstance(x, tuple) else [])
+                if p[0] == "b" and p[1].startswith("del")]
+        first = dels[0] if dels else None
+        # "]..." at the start and "...[" at the end: the edge of the line is lost, even if some signs
+        # are restored, and with it the place of the clause boundary
+        inner = [i for i, x in enumerate(self.line) if not (isinstance(x, tuple) and x[0] == "c")]
+        lost_before = inner[0] if inner and first == "del_fin" else None
+        lost_after = inner[-1] if inner and dels and dels[-1] == "del_in" else None
+        if first:
+            self.deleted = first == "del_fin"
+        idx, pre = len(self.doc.lines), ""
+        for i, x in enumerate(self.line):
+            self.events = []
+            if i == lost_before:
+                self.seq.append("gap")
+            if i - 1 == lost_after:
+                self.seq.append("gap")
+            if isinstance(x, tuple) and x[0] == "c":
+                self.close_clause(x[1])
+                pre += CLAUSE_MARK if x[1] else ""
+            elif isinstance(x, str):
+                pre += f'<i class="ps">{x}</i>'
+            elif isinstance(x, tuple):
+                pre += self.bracket(x[1]) if x[0] == "b" else self.gap(x[1])
+                self.seq += self.events
+            else:
+                deleted = self.deleted
+                html, plain, nodet, dead, script = self.render(x)
+                if _EMPTY.match(plain):
+                    pre += html + " "
+                    self.seq += self.events
+                    continue
+                w = self.word(x, idx, html, plain, nodet, dead, pre.strip())
+                w["script"] = script
+                w["plene"] = self.plene
+                w["cu"], w["cu_kept"], w["sign_readings"] = SIGNS.word(x.parts, deleted)
+                w["logograms"] = self.logograms(x)
+                self.doc.words.append(w)
+                self.seq += (["gap"] if self.events[:1] == ["gap"] else []) + [w] + \
+                            (["gap"] if self.events[-1:] == ["gap"] else [])
+                pre = ""
+        self.events = []
+        if lost_after is not None and lost_after == len(self.line) - 1:
+            self.seq.append("gap")
+        self.doc.lines.append((self.label.strip(), pre.strip()))
+        self.line = []
+
+    def bracket(self, tag):
+        if tag == "del_in":
+            self.deleted, self.seen_text = True, False
+        elif tag == "del_fin":
+            if self.deleted and not self.seen_text:
+                self.events.append("gap")
+            self.deleted, self.seen_text = False, True
+        return BRACKET[tag]
+
+    def close_clause(self, at_clb):
+        self.doc.stream += self.seq + [("c", at_clb)]
+        self.seq = []
+
+    def gap(self, c):
+        if not c:                                    # blank space: a loss only inside brackets
+            if self.deleted:
+                self.events.append("gap")
+                self.seen_text = True
+            return "…" if self.deleted else " "
+        if not _NOT_LOST.search(c):
+            self.events.append("gap")
+        return "…" if c == "…" else f'<i class="gp">({escape(c.strip("()"))})</i>'
+
+    def render(self, w):
+        html = plain = nodet = ""
+        dead = total = script = 0
+        lost = []                                    # for every character of nodet: is it restored
+        for p in w.parts:
+            if p[0] == "b":
+                html += self.bracket(p[1])
+            elif p[0] == "g":
+                html += self.gap(p[1])
+            elif p[0] == "c":                        # corr: ? ! sic
+                html += f"<sup>{escape(p[1])}</sup>"
+            elif p[0] in "sm":                       # subscr, materlect
+                html += f"<sub>{escape(p[1])}</sub>" if p[0] == "s" else f"<sup>{escape(p[1])}</sup>"
+                plain += p[1]
+                nodet += p[1] if p[0] == "s" else ""
+            else:
+                s, st = p[1], p[2]
+                if st == "d":
+                    html += f"<sup>{escape(s)}</sup>"
+                elif st:
+                    html += f'<b class="{st}">{escape(s)}</b>'
+                else:
+                    html += escape(s)
+                    nodet += s
+                if st and st != "d":
+                    nodet += s
+                plain += s
+                for m in re.findall(r"…|[^\s….\-?!˽()]", s):
+                    self.events.append("gap" if m == "…" else "sign")
+                    self.seen_text = True
+                if st in ("", "s", "a") and re.search(r"[^\W\d_xX]", s):
+                    script |= {"s": SUM, "a": AKK, "": SYLL}[st]
+                n = len(re.sub(r"[\s\-x]", "", s))
+                total += n
+                dead += n if self.deleted else 0
+            lost += [self.deleted] * (len(nodet) - len(lost))
+        dels = [p[1] for p in w.parts if p[0] == "b" and p[1].startswith("del")]
+        self.plene = plene(nodet, lost, dels[:1] == ["del_fin"] and edge(w.parts) == "del_fin",
+                           dels[-1:] == ["del_in"] and edge(w.parts[::-1]) == "del_in")
+        return html.strip(), plain.strip(), nodet.strip(), (0 if not dead else 2 if dead == total else 1), script
+
+    @staticmethod
+    def logograms(w):
+        """Sumerograms, Akkadograms and determinatives of a word:
+        'ŠA LUGAL-uš' -> {('a','ŠA'), ('s','LUGAL')}; 'LÚ.MEŠ' written small -> {('d','LÚ'), ('d','MEŠ')}"""
+        runs = [("", "")]
+        for p in w.parts:
+            if p[0] != "t":
+                continue                     # brackets do not divide: Š[A
+            if p[2] == runs[-1][0]:
+                runs[-1] = (p[2], runs[-1][1] + p[1])
+            else:
+                runs.append((p[2], p[1]))
+        out = set()
+        for st, s in runs:
+            if st == "d":
+                out |= {("d", DETERMINATIVES[x]) for x in _DET.findall(re.sub(r"[〈〉⟨⟩()?!]", "", normalize("NFC", s)))}
+            if st in ("s", "a"):
+                for piece in re.split(r"[\s˽]+", re.sub(r"[〈〉⟨⟩()]", "", normalize("NFC", s))):
+                    piece = piece.strip("-.…")
+                    if re.search(r"[^\W\d_xX]", piece):
+                        out.add((st, piece))
+        return out
+
+    @staticmethod
+    def word(w, line, html, plain, nodet, dead, pre):
+        recs = {int(k[3:]): v for k, v in w.attrs.items() if re.match(r"mrp[1-9]\d*$", k) and v}
+        sel = w.attrs.get("mrp0sel") or ""
+        rd, selected = ([w.prep], True) if w.prep else readings(recs, sel)
+        lang = w.lang
+        for t in sel.split():
+            lang = SEL_LANG.get(t, lang)
+        return dict(line=line, clause=w.clause, para=w.para, lang=lang, form=w.attrs.get("trans") or "",
+                    translit=nodet.strip("-") or plain, html=html, pre=pre, restored=dead,
+                    selected=selected, readings=rd, place=0, prep=bool(w.prep))
+
+
+class _Lenient(HTMLParser):
+    def __init__(self, reader):
+        super().__init__(convert_charrefs=True)
+        self.r = reader
+
+    def handle_starttag(self, tag, attrs):
+        self.r.start(tag, {k: v or "" for k, v in attrs})
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        self.r.end(tag)
+
+    def handle_endtag(self, tag):
+        self.r.end(tag)
+
+    def handle_data(self, data):
+        self.r.text(data)
+
+
+def parse(data):
+    """bytes -> (Doc, well_formed)"""
+    r = Reader()
+    p = expat.ParserCreate()
+    p.buffer_text = True
+    p.StartElementHandler = lambda t, a: r.start(t.lower(), a)
+    p.EndElementHandler = lambda t: r.end(t.lower())
+    p.CharacterDataHandler = r.text
+    ok = True
+    try:
+        p.Parse(data, True)
+    except expat.ExpatError:
+        ok = False
+        r = Reader()
+        h = _Lenient(r)
+        h.feed(data.decode("utf-8", "replace"))
+        h.close()
+    r.flush()
+    r.close_clause(False)
+    set_places(r.doc.stream, "place")
+    set_places(restore(r.doc.stream), "place2")
+    return r.doc, ok

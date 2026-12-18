@@ -1,0 +1,108 @@
+# The data and the program in detail
+
+Installation and features are described in the [README](../README.md).
+
+## How far to trust the hits
+
+The database has 1.13 million words. Of these, 49,000 are Akkadian prepositions, whose analysis is added by the program. Of the rest, 733,000 have an analysis. The source files attach candidate analyses to a word, and only 448,000 words have one of them selected. Hits are therefore divided into four levels:
+
+1. The analysis is selected and matches the query.
+2. Several candidates are selected and some match.
+3. Nothing is selected, but all candidates match.
+4. Nothing is selected and some candidates match.
+
+The first level is shown by default. If the query does not ask about the analysis (only form, spelling or place in the clause), there are no levels. The files do not say whether a person or a program made the selection.
+
+The share of selected analyses depends strongly on the genre. Where it is small, tick the other levels too, and do not compare frequencies between genres.
+
+| Section | Analysed words | Analysis selected |
+|---|---:|---:|
+| Festival rituals | 277,421 | 92% |
+| Texts in other languages | 34,139 | 65% |
+| Divination, dreams, vows | 100,330 | 64% |
+| Administrative and technical texts | 49,148 | 45% |
+| Myths | 26,266 | 39% |
+| Rituals | 84,530 | 38% |
+| Other and unidentified | 24,337 | 31% |
+| Law | 13,998 | 29% |
+| Letters | 17,758 | 29% |
+| Sumero-Akkadian literature | 117 | 26% |
+| Historical texts | 43,339 | 25% |
+| Cult inventories | 35,431 | 24% |
+| Historical fragments | 7,215 | 23% |
+| Hymns and prayers | 16,747 | 22% |
+| Lexical texts and translated literature | 2,470 | 20% |
+
+## Limitations
+
+- Not all texts have clause boundaries (the tag `clb`). A search “within a clause” covers 3,548 of the 24,131 texts: those with more than one mark and at most 20 words per clause. The threshold is ours. We have not checked the marks themselves.
+- TLHdig gives whole lines in cuneiform, not divided into words. The program assigns the signs to words with the table `hittite_corpus/signs.tsv` (reading → signs). The table was derived from these lines by `tools/learn_signs.py` and reproduces 97% of whole lines correctly. It does not tell variant forms of a sign apart, because the cuneiform in TLHdig is made from the transliteration.
+- The program adds clause boundaries where they are clearly missing (“restore missing clause boundaries”, on by default): before `nu`, `ta`, `šu`, and before a word with a Wackernagel enclitic right after a finite verb. Where these rules apply in texts with clause marks, TLHdig itself has a boundary in 96% and 94% of the cases. The rules find about a fifth of all boundaries.
+- The place in the clause is given only if the edge of the clause is preserved. If there is a lacuna or a broken edge between the word and the boundary, the word counts as neither first nor last.
+- The source sometimes joins Akkadian prepositions (`ŠA`, `A-NA`, `I-NA`, `IŠ-TU`, `IT-TI`, `QA-DU`, `AŠ-ŠUM`, `PA-NI`, `ŠA-PAL`, `TA`) to the next word and sometimes does not, depending on the section of the corpus and the end of the line. The program always makes the preposition a separate word with one lemma, and remembers which word it belongs to. The two share their place in the clause. If the source had its own analysis of the preposition, it is not kept.
+- For 174,000 words (16%) the corpus does not give the form. The program fills it in with the most frequent form of the same spelling or, if there is none, by rule. On words whose form is known the rule is right in 98.9% of the cases, not counting marks of lacunae. The window of the word says when a form is filled in.
+- The corpus writes the form of `da-a-i` as `tai`, `an-da` as `anta`, `pa-iz-zi` as `paizi`. The program converts queries such as `dai`, `anda`, `paizzi` to this notation.
+- Plene spelling is found from the transliteration: a separate vowel sign next to a syllable with the same vowel. The glide in `i-ia` and restored signs do not count. But in `ti-i-e-er` the sign `i` after `ti` counts, although it may stand for a glide.
+- Heterograms are found by the tags `sGr` and `aGr`, so they need no analysis. Determinatives and digits do not count, including the `10` in the name of the Storm-god.
+- Paragraphs are the stretches between horizontal rulings on the tablet.
+- Lacunae are not words. Two words at the edges of a lacuna may turn out to be “adjacent”.
+- The files have no syntactic annotation and no dates of the texts.
+- The annotation does not separate nouns from adjectives.
+- About 160 tablets occur in the corpus more than once, usually under different CTH numbers. Their words are counted each time.
+- 14 files have XML errors and are read approximately.
+- The genres are the sections of the CTH catalogue, not a separate annotation.
+
+## Dictionaries
+
+### HFR glossary
+
+`setup` downloads eleven lists of lemmas from the Mainz portal (5,300 entries, about 1 MB) and keeps them in `data/hfr.json`. If the download fails, the search works without them. To update the glossary, delete this file and run `setup` again.
+
+TLHdig and HFR write the same lemma differently: `šipant=` and `šip(p)a(n)t-, išpant- (II, I)`. The program compares the spelling, with its variants, and the German meaning. Among Hittite words with a selected analysis, 82% of the occurrences have an entry: 73% of those written syllabically, 89% of Sumerograms and Akkadograms. For another 1% only the spelling agrees, and the window of the word says so. There are no entries for `nu`, for most place names and for some derived stems (`mem=išk-`). The matches were checked by hand only in samples.
+
+### Chicago Hittite Dictionary
+
+The link opens the PDF of the volume (L–N, P or Š) on the ISAC site at the page where the entry begins. The pages come from the index `hittite_corpus/chd.tsv`. It has only headwords, parts of speech and page numbers, no definitions. The PDFs are not in this repository.
+
+- A page was found for 94% of the occurrences of Hittite words in L, M, N, P and Š, not counting `nu`. In the other cases the link opens the volume at the beginning.
+- The volume L–N is a scan with poorly recognised text, so the index has only those of its headwords that could be matched with lemmas of the corpus.
+- If several entries fit a spelling, all are shown. Not every match was checked by hand, so there may be mistakes.
+
+### Kloekhorst
+
+The index `hittite_corpus/kloekhorst.tsv` has 2,435 rows: headwords, derivatives, cross-references and their pages in the thesis of 2007. It was made from the PDF by `tools/learn_kloekhorst.py`.
+
+- A page was found for 87% of the occurrences of Hittite words. The dictionary covers the inherited vocabulary, so many loanwords are not in it.
+- The match goes by spelling and by noun or verb, not by meaning. Namesakes are all shown: *āšš-* ‘to be loved’ and *āšš-* ‘to remain’.
+- The page numbers were made and checked with a copy of 1,247 pages in which one page of the PDF is one printed page. If your copy has up to five pages more, the program takes them for a cover at the beginning and shifts the pages.
+
+## Translations
+
+The critical editions of the Hethitologie-Portal Mainz divide a text into cola, each with a translation, and say which words of a colon stand on which line of which tablet. `tools/learn_editions.py` has put this into `hittite_corpus/editions.jsonl`. During `setup` each line is compared with the same line of the corpus, and each word gets its colon.
+
+- 215 editions with 11,809 translated cola are included. 9,229 of their 9,658 lines were found in the corpus. This gives a translation to 40,834 words on 276 tablets, 3.6% of the corpus: divination 30,119 words, festival rituals 4,503, texts in other languages 3,881, laws 1,713, letters 643.
+- Another 1,165 tablets have a link to an edition. Some small fragments have no translation there.
+- The matches were checked by hand only in samples.
+- The translation is that of the whole colon. If the tablet is broken, it may contain words that stand only on another copy.
+- The language is that of the edition: English for divination and letters, English or German for festival rituals, Italian for the laws.
+- In CTH 561.1 the portal itself shows the wrong translations for a stretch of cola (about 26 to 117): they begin with numbers that are not in the Hittite text. The program leaves this stretch out.
+- The editions of prayers, myths, incantation rituals, treaties and annals state no licence. Their translations are not copied. The program only links to the edition that contains the tablet.
+- Printed editions are not used. Most are under copyright, and their translations are not divided in a way that could be matched with clauses automatically.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `hittite.py` | the commands `setup`, `serve` and `kloekhorst` |
+| `hittite_corpus/morph.py` | reads the morphological records (`mrp0sel`, `mrp1`…) |
+| `hittite_corpus/parse.py` | reads the XML |
+| `hittite_corpus/build.py` | downloads the corpus and builds the SQLite database |
+| `hittite_corpus/signs.py`, `signs.tsv` | cuneiform signs of the words |
+| `hittite_corpus/clitics.py` | chains of enclitics |
+| `hittite_corpus/dictionary.py`, `chd.tsv`, `kloekhorst.tsv` | dictionaries |
+| `hittite_corpus/editions.py`, `editions.jsonl` | translations |
+| `hittite_corpus/search.py` | queries |
+| `hittite_corpus/server.py`, `web/` | the local server (127.0.0.1 only) and the page |
+| `tools/` | scripts that made the tables above. You need them only for a new version of the sources. `learn_chd.py` and `learn_kloekhorst.py` require PyMuPDF |
+
+Tests: `python3 -m unittest discover tests`

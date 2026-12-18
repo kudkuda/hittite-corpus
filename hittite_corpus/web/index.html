@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Searchable Hittite corpus</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="right"><button id="helpbtn" type="button" class="link"></button><button id="langbtn" type="button" class="link"></button></div>
+</header>
+<main>
+  <section id="help" hidden></section>
+  <form id="form" autocomplete="off">
+    <div id="terms"></div>
+    <div class="row">
+      <button type="button" id="add" class="link"></button>
+      <label id="unitbox"><span data-t="within"></span> <select id="unit"></select></label>
+      <label id="orderbox"><input type="checkbox" id="anyorder"> <span data-t="anyorder"></span></label>
+    </div>
+    <details id="filters">
+      <summary data-t="filters"></summary>
+      <div id="genres" class="checks"></div>
+      <div class="row">
+        <label><span data-t="cth"></span> <input id="cth" size="12" placeholder="291-292, 40"></label>
+        <label><span data-t="docname"></span> <input id="doc" size="12" placeholder="KBo 3.22"></label>
+        <label><span data-t="lang"></span> <select id="lang"></select></label>
+        <label><input type="checkbox" id="attested"> <span data-t="attested"></span></label>
+        <label><input type="checkbox" id="translated"> <span data-t="translated"></span></label>
+      </div>
+    </details>
+    <div class="row">
+      <button type="submit" id="go" data-t="search"></button>
+      <button type="button" id="reset" class="link" data-t="reset"></button>
+      <label><span data-t="order"></span> <select id="order"></select></label>
+      <label><span data-t="context"></span> <select id="context"></select></label>
+      <label><input type="checkbox" id="restore" checked> <span data-t="restore"></span></label>
+      <label><input type="checkbox" id="cunei"> <span data-t="cunei"></span></label>
+      <label><input type="checkbox" id="gloss" checked> <span data-t="glosses"></span></label>
+      <label><input type="checkbox" id="showtr" checked> <span data-t="showtr"></span></label>
+    </div>
+  </form>
+  <p id="status" role="status"></p>
+  <div id="levels"></div>
+  <div id="tools" hidden>
+    <button type="button" id="statsbtn" class="link" data-t="stats"></button>
+    <button type="button" id="csv" class="link" data-t="csv"></button>
+  </div>
+  <section id="stats" hidden></section>
+  <section id="results"></section>
+  <nav id="pager"></nav>
+</main>
+<dialog id="dlg"><button type="button" id="dlgx" aria-label="×">×</button><div id="dlgbody"></div></dialog>
+<footer id="foot"></footer>
+<div id="tip" role="tooltip" hidden></div>
+<script src="tags.js"></script>
+<script src="clitics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

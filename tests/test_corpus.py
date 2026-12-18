@@ -1,0 +1,516 @@
+"""python3 -m unittest discover tests      (needs no downloaded corpus)"""
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+import zipfile
+from types import SimpleNamespace
+from urllib.parse import quote
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from hittite_corpus import build, dictionary, editions  # noqa: E402
+from hittite_corpus.clitics import chains, fits, kinds  # noqa: E402
+from hittite_corpus.morph import bound, features, form_query, lemma_keys, loose, parse_record, plene, readings  # noqa: E402
+from hittite_corpus.parse import SIGNS, parse  # noqa: E402
+from hittite_corpus.search import Corpus, QueryError  # noqa: E402
+from hittite_corpus.server import make_server  # noqa: E402
+
+HALZAI = "ḫalz=ai-@rufen@{ a → 3SG.PRS} { b → 2SG.IMP}@II.6@"
+XML = """<?xml version="1.0" encoding="UTF-8"?><AOxml xmlns:AO="http://x/" ><AOHeader><docID>Test 1</docID></AOHeader>
+<body><div1><text><AO:Manuscripts><AO:TxtPubl nr="€1">Test 1a</AO:TxtPubl></AO:Manuscripts>
+<lb lnr="{€1} obv. 1" lg="Hit"/><clb id="1" lg="Hit"/>
+<w trans="nu" mrp0sel=" 1" mrp1="nu@@CONNn@@">nu</w> <w trans="LUGALuš" mrp0sel="1a" mrp1="LUGAL@König@{ a → NOM.SG.C} { b → ACC.PL.C}@1@"><sGr>LUGAL</sGr>-uš</w>
+<w trans="ḫalzai" mrp0sel="" mrp1="HALZ">ḫal-<del_in/>za-a-i</w>
+<lb lnr="{€1} obv. 2" lg="Hit"/><w>x x<del_fin/></w> <clb id="2" lg="Hit"/><w trans="naš" mrp0sel=" 1b" mrp1="n=aš@@{ a → CONNn=PPRO.3SG.C.NOM} { b → CONNn=PPRO.3PL.C.ACC}@@">na-aš</w>
+<w trans="ḫalzai" mrp0sel="1a" mrp1="HALZ">ḫal-za-a-i</w><note n="1" c="&lt;b&gt;"/></text></div1></body></AOxml>""".replace("HALZ", HALZAI)
+
+
+EDITIONS = [dict(cth="1.1", url="https://x/p?xst=1", cite="A. Nonym", lang="de", kola=[[3, "Und der König ruft."], [4, "Er ruft."]],
+                 lines=[["Test 1", "(Frg. 1) obv. 1", [[3, "nu" + "lugalus" + "halzai"]]], ["Test 1", "obv. 2", [[3, "xx"], [4, "nashalzai"]]]]),
+            dict(cth="2", url="https://x/2", cite="B", tablets=["Test 1a", "KUB 1.1"])]
+
+
+class Morph(unittest.TestCase):
+    def test_selector(self):
+        rd, sel = readings({1: HALZAI}, "1a ")
+        self.assertTrue(sel)
+        self.assertEqual([r.tag for r in rd], ["3SG.PRS"])
+        rd, sel = readings({1: HALZAI}, "")
+        self.assertFalse(sel)
+        self.assertEqual(len(rd), 2)
+
+    def test_clitic_choice(self):
+        raw = "É@Haus@{a → NOM.SG} {b → ACC.SG}@28@ += aš@{ R → PPRO.3SG.C.NOM} { S → PPRO.3PL.C.ACC}@@"
+        rd, _ = readings({1: raw}, "1bS")
+        self.assertEqual([(r.tag, r.cltag) for r in rd], [("ACC.SG", "PPRO.3PL.C.ACC")])
+        self.assertEqual(len(readings({1: raw}, "")[0]), 4)
+
+    def test_shifted_tag_and_marks(self):
+        base, _ = parse_record("② Ⓐ katta@unten@@ ADV@")
+        self.assertEqual((base[0][1].lemma, base[0][1].tag), ("katta", "ADV"))
+        self.assertIsNone(parse_record("①@@@@"))
+
+    def test_connective_chain(self):
+        r = readings({1: "nu=wa=za@@CONNn=QUOT=REFL@@"}, "1")[0][0]
+        self.assertEqual((r.lemma, r.tag, r.cltag), ("nu", "CONNn", "QUOT=REFL"))
+        self.assertLessEqual({"pos:CONN", "clitic:QUOT", "clitic:REFL"}, features(r))
+
+    def test_features(self):
+        def f(tag):
+            return features(parse_record(f"a@b@{tag}@1@")[0][0][1])
+        self.assertLessEqual({"pos:V", "person:3", "number:SG", "tense:PRS", "verbform:FIN"}, f("3SG.PRS"))
+        self.assertLessEqual({"pos:V", "verbform:PTCP", "case:NOM", "gender:C"}, f("PTCP.NOM.SG.C"))
+        self.assertLessEqual({"pos:NAME", "type:DN", "case:GEN", "writing:UNM"}, f("DN.GEN.SG(UNM)"))
+        self.assertLessEqual({"pos:N", "case:D/L", "number:SG"}, f("…:D/L.SG"))
+        self.assertNotIn("pos:V", f("NOM.SG.C"))
+        self.assertNotIn("clitic:ANY", f("NOM.SG.C"))
+        self.assertLessEqual({"clitic:ANY", "clitic:POSS", "case:D/L"}, f("…:D/L.SG_bei:ADV=POSS.3SG.D/L"))
+
+    def test_bound(self):
+        for t, f in {"ḫal-za-a-i": "ḫalzai", "da-a-i": "tai", "pa-iz-zi": "paizi", "ú-et": "wet", "LUGAL-uš": "LUGALuš",
+                     "A-NA DINGIR-LIM-ia": "A-NA DINGIR-LIMia", "x-an": "%-an", "pí〈〈pí〉〉-an": "pian"}.items():
+            self.assertEqual(bound(t), f)
+
+    def test_form_query(self):
+        for q, f in {"anda": "anta", "dai": "tai", "paizzi": "paizi", "awan": "auan", "uwanzi": "uanzi", "uezzi": "wezi",
+                     "watar": "watar", "aniyanzi": "anianzi", "LUGALuš": "LUGALuš", "*anda?": "*anta?"}.items():
+            self.assertEqual(form_query(q), f)
+
+    def test_loose(self):
+        for a, b in (("šipanti", "šippanti"), ("peran", "piran"), ("wezi", "uizi"), ("paizzi", "paizi")):
+            self.assertEqual(loose(a), loose(b))
+        self.assertNotEqual(loose("anta"), loose("anti"))
+        self.assertEqual(loose("SIG₅anza"), "SIG5anza")
+
+    def test_plene(self):
+        for t in ("ma-a-an", "e-ep-zi", "ki-i", "da-a-i", "ku-u-uš", "pé-e-ra-an", "ú-uk", "SIG₅-a-an", "LUGAL-u-uš"):
+            self.assertTrue(plene(t), t)
+        for t in ("ša-an", "i-ia-an-zi", "LUGAL-i", "pa-iz-zi", "ku-i-ša", "A-NA", "ú-wa-an-zi", "ḫal-za-i", "a-pí-ia",
+                  "ta a-ap"[:4], "É-a", "nu"):
+            self.assertFalse(plene(t), t)
+
+        def restored(body):
+            return parse(f'<t><lb lnr="1"/><w>{body}</w></t>'.encode())[0].words[0]["plene"]
+        for t, p in {"a-aš-šu-uš": 1, "e-ep-zi": 1, "ma-a-an": 2, "ki-i": 4, "pa-ra-a": 4, "pa-ra-a-ma": 2, "a-a": 5,
+                     "pé-e-ra-a": 6, "a-a-an-da": 3, "-a-an": 2, "nu": 0}.items():
+            self.assertEqual(plene(t), p, t)
+        self.assertEqual(restored("pa-ra-a<del_in/>"), 8)
+        self.assertEqual(restored("pa-ra-a-<del_in/>"), 2)
+        self.assertEqual(restored("<del_fin/>a-an"), 8)
+        self.assertEqual(restored("<del_in/>pa<del_fin/>-ra-a"), 4)
+        self.assertEqual(restored("<d>UR<del_fin/>U</d>a-an"), 1)
+        self.assertEqual(restored("a-aš-<del_in/>"), 1)
+        self.assertTrue(restored("ma-a-<del_in/>an<del_fin/>"))
+        self.assertFalse(restored("<d>D</d>ma-<del_in/>a<del_fin/>-an"))
+
+    def test_clitic_kinds(self):
+        self.assertEqual(kinds("PPRO.3SG.C.ACC"), {"ANY", "WACK", "PPRO", "PPRO:ACC", "PPRO:3SG.C.ACC"})
+        self.assertEqual(kinds("PPRO.3SG.D/L"), {"ANY", "WACK", "PPRO", "PPRO:DAT", "PPRO:3SG.DAT"})
+        self.assertLessEqual({"PPRO:1PL.ACC", "PPRO:1PL.DAT"}, kinds("PPRO.1PL.DAT/ACC"))
+        self.assertEqual(kinds("POSS.3SG.ACC.SG.N"), {"ANY", "POSS", "POSS:3SG"})
+        self.assertEqual(kinds("OPBk"), {"ANY", "WACK", "OBP", "OBPk"})
+        self.assertEqual(kinds("CNJadd"), {"ANY", "CNJadd"})
+
+    def test_clitic_chain(self):
+        c, = chains("CONNn", "QUOT=PPRO.3SG.C.ACC=OBPk")
+
+        def f(mode, *slots):
+            return fits(c, [frozenset(s.split(",")) for s in slots], mode)
+        self.assertTrue(f("order", "QUOT", "OBPk"))
+        self.assertFalse(f("order", "OBPk", "QUOT"))
+        self.assertTrue(f("any", "OBPk", "QUOT"))
+        self.assertFalse(f("any", "OBPk", "OBPk"))
+        self.assertFalse(f("adjacent", "QUOT", "OBPk"))
+        self.assertTrue(f("adjacent", "PPRO:ACC", "OBPs,OBPk"))
+        self.assertFalse(f("whole", "PPRO:ACC", "OBPk"))
+        self.assertTrue(f("whole", "QUOT", "PPRO", "OBP"))
+        self.assertEqual(list(chains("bei:ADV=POSS.3SG.D/L", "FOC")), [["POSS.3SG.D/L", "FOC"]])
+
+    def test_lemma_keys(self):
+        self.assertEqual(lemma_keys("pai-/pā-"), {"pai", "pa"})
+        self.assertEqual(lemma_keys("iye/a-"), {"iye", "iya"})
+        self.assertEqual(lemma_keys("ḫalz=ai-"), {"halzai"})
+
+
+class Files(unittest.TestCase):
+    def test_parse(self):
+        doc, ok = parse(XML.encode())
+        self.assertTrue(ok)
+        self.assertEqual(doc.name, "Test 1")
+        self.assertEqual([w["form"] for w in doc.words], ["nu", "LUGALuš", "ḫalzai", "naš", "ḫalzai"])
+        self.assertEqual([w["restored"] for w in doc.words], [0, 0, 1, 0, 0])
+        self.assertNotEqual(doc.words[2]["clause"], doc.words[3]["clause"])
+
+    def places(self, body):
+        doc, _ = parse(f'<t><lb lnr="1" lg="Hit"/>{body}</t>'.encode())
+        return [(w["form"], w["place"]) for w in doc.words]
+
+    def test_place(self):
+        nu, an, pai = ('<w trans="%s">%s</w>' % (x, x) for x in ("nu", "an", "pai"))
+        self.assertEqual(self.places(f"<clb/>{nu} {an} {pai}<clb/>{nu}<clb/>"),
+                         [("nu", 1), ("an", 4), ("pai", 2), ("nu", 3)])
+        # text before the first mark and after the last one: the edge is unknown
+        self.assertEqual(self.places(f"{nu} {an}<clb/>{nu} {pai}"), [("nu", 0), ("an", 2), ("nu", 1), ("pai", 0)])
+
+    def test_clause_mark(self):
+        doc, _ = parse('<t><lb lnr="1" lg="Hit"/><clb/><gap c="…"/><w trans="nu">nu</w><gap c="…"/><clb/>'
+                       '<lb lnr="2"/><w trans="an">an</w><gap t="line" c="x"/><w trans="nu">nu</w></t>'.encode())
+        self.assertEqual([w["pre"].count("<wbr>") for w in doc.words], [1, 0, 0])
+        self.assertTrue(doc.words[0]["pre"].startswith("<wbr>"))
+        self.assertTrue(doc.lines[0][1].endswith("<wbr>"))
+
+    def test_signs(self):
+        doc, _ = parse('<t><lb lnr="1" lg="Hit"/><w><del_in/>na<del_fin/>-at</w> <w><d>D</d><sGr>LUGAL</sGr>-u<del_in/>š</w>'
+                       ' <w>x<del_fin/>-an</w> <w><sGr>DINGIR</sGr><d>MEŠ</d></w></t>'.encode())
+        # a sign broken in part, u[š, is there
+        self.assertEqual([(w["cu"], w["cu_kept"]) for w in doc.words],
+                         [("𒈾𒀜", "▒𒀜"), ("𒀭𒈗𒍑", "𒀭𒈗𒍑"), ("▒𒀭", "▒𒀭"), ("𒀭𒈨𒌍", "𒀭𒈨𒌍")])
+        self.assertEqual([SIGNS.resolve(x) for x in ("an", "AN", "𒀭", "na-at", "hi", "ḫi", "gur4", "xyz")],
+                         [["𒀭"], ["𒀭"], ["𒀭"], ["𒈾𒀜"], ["𒄭"], ["𒄭"], ["𒆸"], []])
+        self.assertEqual(SIGNS.resolve("𒆪"), SIGNS.resolve("KU"))
+
+    def test_sign_occurrences(self):
+        doc, _ = parse('<t><lb lnr="1" lg="Hit"/><w><d>D</d>Na-an-na-aš</w> <w><sGr>DINGIR</sGr><d>MEŠ</d>-an</w>'
+                       ' <w><num>2</num></w></t>'.encode())
+
+        def occ(i, text):
+            w = doc.words[i]
+            return list(SIGNS.occurrences(w["cu"], w["sign_readings"], SIGNS.resolve(text)))
+        self.assertEqual(occ(0, "an"), ["d:D", ":an"])
+        self.assertEqual(occ(0, "na"), [":na", ":na"])
+        self.assertEqual(occ(0, "an-na"), [":{D}-na", ":an-na"])
+        self.assertEqual(occ(1, "𒀭"), ["s:DINGIR", ":an"])
+        self.assertEqual(occ(1, "𒌍"), ["d:MEŠ"])
+        self.assertEqual(occ(2, "1"), ["n:2"])
+
+    def test_restored_boundaries(self):
+        def w(form, tag, clitics="", lang=""):
+            cl = f" += {clitics}" if clitics else ""
+            return f'<w trans="{form}" mrp0sel=" 1" mrp1="{form}@x@{tag}@@{cl}">{form}</w>'
+        nu = w("nu", "CONNn")
+        an, pai, anma, ta = w("an", "ADV"), w("pai", "3SG.PRS"), w("anma", "ADV", "ma@CNJctr"), '<w trans="ta">ta</w>'
+        prep = '<w trans="ANA LUGALma" mrp0sel=" 1" mrp1="LUGAL@x@D/L.SG@@ += ma@CNJctr@"><aGr>A-NA</aGr> <sGr>LUGAL</sGr>-ma</w>'
+
+        def run(body):
+            doc, _ = parse(f'<t><lb lnr="1" lg="Hit"/>{body}</t>'.encode())
+            return [(x["form"], x["added"], x["place2"], x["clause2"] - x["clause"]) for x in doc.words]
+        self.assertEqual(run(f"<clb/>{an} {pai} {nu} {pai}<clb/>"),
+                         [("an", 0, 1, 0), ("pai", 0, 2, 0), ("nu", 1, 1, 1), ("pai", 0, 2, 1)])
+        self.assertEqual([x[1] for x in run(f"<clb/>{an} {pai}<clb/>{nu} {pai}<clb/>")], [0] * 4)
+        self.assertEqual([x[1] for x in run(f"<clb/>{an} {pai} {anma} {pai}<clb/>")], [0, 0, 1, 0])
+        self.assertEqual([x[1] for x in run(f"<clb/>{an} {anma} {pai} {ta}<clb/>")], [0] * 4)
+        # something is lost between the verb and the enclitic word: where the boundary stood is unknown
+        self.assertEqual([x[1] for x in run(f'<clb/>{pai}<gap c="…"/>{anma} {pai}<clb/>')], [0] * 3)
+        self.assertEqual([x[1:3] for x in run(f"<clb/>{an} {pai} {prep} {pai}<clb/>")],
+                         [(0, 1), (0, 2), (1, 1), (0, 1), (0, 2)])
+
+    def test_place_lacuna(self):
+        nu, pai = '<w trans="nu">nu</w>', '<w trans="pai">pai</w>'
+        for gap in ('<w><del_in/></w><w><space c="3"/></w><w><del_fin/></w>', "<w><del_in/><del_fin/></w>",
+                    '<gap c="…"/>', "<w><del_in/>…<del_fin/></w>", '<w><del_in/></w><lb lnr="2"/><w><del_fin/></w>'):
+            self.assertEqual(self.places(f"<clb/>{gap}{nu} {pai}{gap}<clb/>"), [("nu", 0), ("pai", 0)], gap)
+        self.assertEqual(self.places(f'<clb/>{nu}<w><del_in/><space c="3"/><del_fin/>-an</w><clb/>')[0], ("nu", 1))
+        # blank space and erasures are not losses; a restored word is a word; x is a sign
+        for ok in ('<w><space c="3"/></w>', '<gap c="(Rasur)"/>'):
+            self.assertEqual(self.places(f"<clb/>{ok}{nu} {pai}{ok}<clb/>"), [("nu", 1), ("pai", 2)], ok)
+        self.assertEqual(self.places(f'<clb/><w trans="nu"><del_in/>nu<del_fin/></w> {pai}<clb/>')[0], ("nu", 1))
+        # n[a-aš at the end of a line, with the bracket still open
+        torn = '<w trans="naš">n<del_in/>a-aš</w>'
+        self.assertEqual(self.places(f'<clb/>{nu} {torn}<lb lnr="2"/><clb/><w trans="an">a<del_fin/>n</w> {pai}<clb/>'),
+                         [("nu", 1), ("naš", 0), ("an", 0), ("pai", 2)])
+        self.assertEqual(self.places(f"<clb/>{nu} {torn}<clb/>")[1], ("naš", 0))
+        self.assertEqual(self.places(f"<clb/><w>x</w> {nu} {pai}<clb/>"), [("nu", 4), ("pai", 2)])
+
+    def test_prepositions_do_not_depend_on_source(self):
+        """Joined in the source, separate, or divided by the end of a line: the result is the same."""
+        noun = '<sGr>LUGAL</sGr>-ma'
+        joined = f'<w trans="A-NA LUGALma"><aGr>A-NA</aGr> {noun}</w>'
+        apart = f'<w trans="A-NA"><aGr>A-N<del_in/>A</aGr><del_fin/></w> <w trans="LUGALma">{noun}</w>'
+        lines = apart.replace("</w> <w", '</w><lb lnr="2" lg="Hit"/><w')
+        res = []
+        for x in (joined, apart, lines):
+            doc, _ = parse(f'<t><lb lnr="1" lg="Hit"/><clb/>{x} <w trans="pai">pa-a-i</w><clb/></t>'.encode())
+            res.append([(w["form"], w["place"], w["script"], w["logograms"], [r.lemma for r in w["readings"]])
+                        for w in doc.words])
+        self.assertEqual(res[0], [("A-NA", 1, 2, {("a", "A-NA")}, ["ANA"]),
+                                  ("LUGALma", 1, 5, {("s", "LUGAL"), ("p", "ANA")}, []), ("pai", 2, 4, set(), [])])
+        self.assertEqual(res[0], res[1])
+        self.assertEqual(res[0], res[2])
+        # a lacuna after the preposition: its word is lost
+        doc, _ = parse(b'<t><lb lnr="1"/><w><aGr>INA</aGr></w> <w><del_in/>...<del_fin/></w> <gap c="lost"/><w>nu</w></t>')
+        self.assertEqual(doc.words[-1]["logograms"], set())
+
+    def test_preposition_markup(self):
+        def s(body):
+            return [(w["translit"], w["prep"]) for w in
+                    parse(f'<t><lb lnr="1"/><w>{body}</w></t>'.encode())[0].words]
+        self.assertEqual(s("<sGr>TA</sGr> <sGr>É</sGr>"), [("TA", True), ("É", False)])
+        self.assertEqual(s("<sGr>A</sGr><aGr>-NA</aGr> <sGr>É</sGr>"), [("A-NA", True), ("É", False)])
+        self.assertEqual(s("<aGr>A-NA˽PA-NI</aGr> <sGr>É</sGr>"), [("A-NA", True), ("PA-NI", True), ("É", False)])
+        self.assertEqual([p for _, p in s("<aGr>ŠA-</aGr>")], [False])
+        self.assertEqual([p for _, p in s("<aGr>PA-NI-ŠU</aGr>")], [False])
+        self.assertEqual([p for _, p in s("ta")], [False])
+
+    def test_script(self):
+        def s(body):
+            return parse(f'<t><lb lnr="1"/><w>{body}</w></t>'.encode())[0].words[0]["script"]
+        self.assertEqual(s("<sGr>LUGAL</sGr>"), 1)
+        self.assertEqual(s("<sGr>LUGAL</sGr>-uš"), 5)
+        self.assertEqual(s("<sGr>DINGIR</sGr><aGr>-LIM</aGr>"), 3)
+        self.assertEqual(s("<d>URU</d>ne-ri-ik"), 4)
+        self.assertEqual(s("<num>2</num>"), 0)
+
+    def test_malformed(self):
+        doc, ok = parse(XML.replace("</text>", "").encode())
+        self.assertFalse(ok)
+        self.assertEqual(len(doc.words), 5)
+
+
+class Dictionary(unittest.TestCase):
+    ENTRIES = [["hit", "šip(p)a(n)t-, išpant- (II, I)", "libieren, weihen", "1"], ["hit", "išpant- gen. c.", "Nacht", "2"],
+               ["sgr", "ŠÀ", "in", "3"], ["agr", "ŠA", "des/der", "4"], ["hit", "nu(t)- luw. gen. n.", "Zustimmung", "5"],
+               ["sgr", "DINGIR, DINGIR-u-", "Gott, Göttin", "6"], ["hit", "parna- gen. c.", "Haus", "7"],
+               ["DN", "10", "Wettergott", "8"], ["zhl", "10", "zehn", "9"], ["hit", "le/ingai- gen. c.", "Schwur, Eid", "10"],
+               ["hit", "nu=kan", "CONNn=OBPk", "11"], ["hit", "ta", "CONNt", "12"]]
+
+    def test_matching(self):
+        m = dictionary.Matcher(self.ENTRIES)
+        for args, want in ((("šipant=", "libieren", "3SG.PRS", "II.1"), [(1, 1)]),
+                           (("išpant-", "Nacht", "NOM.SG.C", "5"), [(2, 1)]),
+                           (("ŠA", "des/der", "PREP", ""), [(4, 1)]),
+                           (("DINGIR-LIM", "Gott", "GEN.SG(UNM)", ""), [(6, 1)]),
+                           (("link=ai-", "Eid", "NOM.SG.C", ""), [(10, 1)]),
+                           (("parn=a-", "Teppich", "NOM.SG.C", ""), [(7, 0)]),       # only the spelling agrees
+                           (("10", "Wettergott", "DN.NOM.SG(UNM)", ""), [(8, 1)]),
+                           (("10", "zehn", "QUANcar", ""), [(9, 1)]),
+                           (("nu", "", "CONNn", ""), []), (("ta", "", "CONNt", ""), [(12, 1)])):
+            self.assertEqual(m.find(*args), want, args)
+
+    def test_chd(self):
+        pages = lambda *a: [(x[0], x[2]) for x in dictionary.chd(*a)]
+        for lemma, tag, want in (("pai-/pā-", "3SG.PRS", [("P", 18)]), ("pai-/pe-/piya-", "3SG.PRS", [("P", 40)]),
+                                 ("šak(k)-, šek(k)-", "3SG.PRS", [("Š", 21)]), ("le", "NEG", [("L–N", 55)]), ("meḫ=ur", "NOM.SG.N", [("L–N", 239)]),
+                                 ("šara", "PREV", [("Š", 210)]),
+                                 ("mem=al-", "ACC.SG.N", [("L–N", 267)]),
+                                 ("šemen=a-", "NOM.SG.C", [("Š", 369)])):
+            self.assertEqual(pages(lemma, tag), want, lemma)
+        self.assertIn(("L–N", 254), pages("mem=išk-", "3SG.PRS.IMPF", "", "V"))          # under mema-
+        self.assertTrue(dictionary.chd("le", "NEG")[0][3].endswith("chd_l-n.pdf#page=83"))
+        self.assertEqual(dictionary.chd("šaxxx=a-", "NOM.SG.C"), [("Š", "", 0, dictionary.CHD + "s")])     # only the volume
+        for lemma, tag in (("LUGAL", "NOM.SG"), ("ḫalz=ai-", "3SG.PRS"), ("muwatall=i-", "PNm.NOM.SG.C")):
+            self.assertEqual(dictionary.chd(lemma, tag), [])
+
+    def test_kloekhorst(self):
+        find = lambda *a: [p for _, p in dictionary.kloekhorst(*a)]
+        for lemma, tag, want in (("nepiš=a-", "D/L.SG", 697), ("kuiški", "INDFany.NOM.SG.C", 564), ("ḫalz=ai-", "3SG.PRS", 323), ("wātar", "NOM.SG.N", 1142),
+                                 ("memi=a-", "NOM.SG.C", 665), ("mem=a/i-", "3SG.PRS", 663)):
+            self.assertIn(want, find(lemma, tag), lemma)
+        self.assertEqual(find("nu", "CONNn"), [702])                # not nū- and nūt-
+        self.assertEqual(find("LUGAL", "NOM.SG"), [])
+        self.assertEqual(find("muwatall=i-", "PNm.NOM.SG.C"), [])
+
+    def test_register_pdf(self):
+        with tempfile.TemporaryDirectory() as d:
+            for count, ok in ((1247, True), (1249, True), (1178, False)):
+                pdf = os.path.join(d, f"{count}.pdf")
+                with open(pdf, "wb") as f:
+                    f.write(b"%PDF-1.6 <</Count 3>> <</Type/Pages/Count " + str(count).encode() + b">>")
+                if ok:
+                    dictionary.register_pdf(pdf, d)
+                    self.assertEqual(dictionary.saved_pdf(d), {"path": pdf, "shift": count - 1247})
+                else:
+                    self.assertRaises(ValueError, dictionary.register_pdf, pdf, d)
+        self.assertIsNone(dictionary.saved_pdf(d))
+
+    def test_editions(self):
+        for a, b in (("KUB 2.4, Vs. I 3′", "(Frg. 4) Vs. I 3′"), ("KBo 71.7 + KBo 41.189, 5′", "(Frg. 2+1) 5′"), ("obv. 4", "obv. 4")):
+            self.assertEqual(editions.place(a), editions.place(b))
+        # a word that the edition reads differently takes the kolon of its neighbours
+        self.assertEqual(editions.align([[1, "numahhanlugalus"], [2, "pari"]], [(7, "nu"), (8, "xq"), (9, "lugalus"), (10, "pa"), (11, "ari")]),
+                         [(7, 1), (8, 1), (9, 1), (10, 2), (11, 2)])
+
+    def test_read_list(self):
+        page = ("<p><span class='ivs' id='_E'>hit_eku(I)</span><b> <a href='glossar_suche.php?l=eku-&c=&b=trinken&g='>eku-/aku- (I)</a></b>"
+                "   [x] ‚trinken‘</p>\n<p><span class='ivs' id='_A'>hit_a</span><b> <a href='glossar_suche.php?l=a'>a</a></b> (u. B.)</p>")
+        self.assertEqual(dictionary.read_list(page, "hit"), [["hit", "eku-/aku- (I)", "trinken", "glossar_suche.php?l=eku-&c=&b=trinken&g="],
+                                                             ["hit", "a", "(u. B.)", "glossar_suche.php?l=a"]])
+
+
+class Database(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory()
+        z, cls.db = os.path.join(cls.dir.name, "t.zip"), os.path.join(cls.dir.name, "t.sqlite")
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("top/CTH 291_XML_TLH/Test 1.xml", XML)
+        out, sys.stdout = sys.stdout, open(os.devnull, "w")
+        try:
+            build.build(z, cls.db, 1, [["hit", "ḫalzai-/ḫalziya- (II, MP)", "rufen, schreien", "a?l=1&b=2"],
+                                       ["sgr", "LUGAL, LUGAL-(š)u-", "König", "a?l=2"]], EDITIONS)
+        finally:
+            sys.stdout.close()
+            sys.stdout = out
+        cls.c = Corpus(cls.db)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def count(self, *terms, **k):
+        return self.c.search(dict(k, terms=list(terms), levels=[1, 2, 3, 4]))["counts"]
+
+    def test_levels(self):
+        self.assertEqual(self.count({"lemma": "halzai"}), {"1": 1, "2": 0, "3": 1, "4": 0})
+        self.assertEqual(self.count({"feats": ["tense:PRS"]}), {"1": 1, "2": 0, "3": 0, "4": 1})
+
+    def test_several_values(self):
+        one = self.count({"feats": ["case:NOM"]})["1"], self.count({"feats": ["tense:PRS"]})["1"]
+        self.assertEqual(self.count({"feats": [["case:NOM", "tense:PRS"]]})["1"], sum(one))
+        # both readings of the undecided ḫalzai now match: level 3 instead of 4
+        self.assertEqual(self.count({"feats": [["tense:PRS", "mood:IMP"]]}), {"1": 1, "2": 0, "3": 1, "4": 0})
+        self.assertEqual(self.count({"feats": [["tense:PRS"], ["person:2"]]}), {"1": 0, "2": 0, "3": 0, "4": 0})
+
+    def test_distance_and_unit(self):
+        a, b = {"feats": ["pos:CONN"]}, {"lemma": "halzai-", "min": 1, "max": 1}
+        self.assertEqual(sum(self.count(a, b, unit="clause").values()), 1)
+        self.assertEqual(sum(self.count(a, dict(b, max=2), unit="clause").values()), 2)
+        self.assertEqual(sum(self.count(dict(b), dict(a, min=1, max=1), unit="doc").values()), 1)
+        self.assertEqual(sum(self.count(dict(b), dict(a, min=1, max=1), unit="clause", anyorder=True).values()), 1)
+
+    def test_form_case_and_wildcard(self):
+        self.assertEqual(self.count({"form": "LUGAL*"})["1"], 1)
+        self.assertEqual(self.count({"form": "Lugal*"})["1"], 0)
+        self.assertEqual(self.count({"form": "h*i"})["1"], 2)
+
+    def test_filters(self):
+        self.assertEqual(self.count({"form": "nu"}, cth="290-292", genres=["law"])["1"], 1)
+        self.assertEqual(self.count({"form": "nu"}, cth="1")["1"], 0)
+
+    def test_matching_reading_first(self):
+        r = self.c.search({"terms": [{"feats": ["mood:IMP"]}], "levels": [4]})
+        w = [w for l in r["hits"][0]["lines"] for w in l["words"] if w["id"] in r["hits"][0]["ids"]][0]
+        self.assertEqual(w["read"][0][2], "2SG.IMP")
+
+    def test_word_properties(self):
+        self.assertEqual(self.count({"place": "first"})["1"], 2)
+        self.assertEqual(self.count({"script": "part"})["1"], 1)
+        self.assertEqual(self.count({"script": "full"})["1"], 0)
+        self.assertEqual(self.count({"feats": ["clitic:ANY"]})["1"], 1)
+        with self.assertRaises(QueryError):
+            self.count({"place": "1) OR 1"})
+
+    def test_word_lang(self):
+        R = lambda *tags: dict(lang="Hit", readings=[SimpleNamespace(tag=t) for t in tags])
+        for tags, want in ((["LUW.NOM.SG.C"], "Luw"), (["LUW.NOM.SG.C", "NOM.SG.C"], "Hit"), (["HURR.ESS||HITT.D/L.SG"], "Hit"), ([], "Hit")):
+            self.assertEqual(build.word_lang(R(*tags)), want, tags)
+
+    def test_determinatives(self):
+        z, db = os.path.join(self.dir.name, "d.zip"), os.path.join(self.dir.name, "d.sqlite")
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("top/CTH 1_XML_TLH/D.xml", '<t><lb lnr="1" lg="Hit"/><w trans="a"><d>L<del_in/>Ú.ME.EŠ</d>a</w> <w trans="b"><d>URU</d>b</w> '
+                       '<w trans="c"><sGr>URU</sGr></w> <w trans="d"><d>M</d>d</w> <w trans="e"><d>m.D</d>e</w> <w trans="f"><d>URUDU</d>f</w></t>')
+        with contextlib.redirect_stdout(io.StringIO()):
+            build.build(z, db, 1)
+        find = lambda *d: [x["form"] for h in Corpus(db).search({"terms": [{"det": list(d)}]})["hits"] for l in h["lines"] for x in l["words"] if x["id"] in h["ids"]]
+        for det, want in ((["LÚ"], ["a"]), (["MEŠ"], ["a"]), (["URU"], ["b"]), (["m"], ["d", "e"]), (["D", "URUDU"], ["e", "f"]), (["GIŠ"], [])):
+            self.assertEqual(find(*det), want, det)
+
+    def test_logograms(self):
+        ws = ["<aGr>ŠA</aGr> <sGr>LUGAL</sGr>", "<aGr>Š<del_in/>A</aGr><del_fin/>", "<aGr>I-NA</aGr> <sGr>ŠÀ</sGr>",
+              "<aGr>A-NA˽PA-NI</aGr> <d>D</d><sGr>UTU</sGr><aGr>-ŠI</aGr>", "<aGr>A+NA</aGr>", "ša-a"]
+        ws.append("da-a-i")
+        names = ["ŠA šalug", "šA", "I-NA inašà", "A-NA˽PA-NI ana", "a+na", "šaa", ""]
+        body = " ".join(f'<w trans="{n}">{w}</w>' for n, w in zip(names, ws))
+        z, db = os.path.join(self.dir.name, "l.zip"), os.path.join(self.dir.name, "l.sqlite")
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("top/CTH 1_XML_TLH/L.xml", f'<t><lb lnr="1" lg="Hit"/>{body}</t>')
+        with contextlib.redirect_stdout(io.StringIO()):
+            build.build(z, db, 1)
+
+        def find(**t):
+            return {r[0] for r in Corpus(db).stats({"terms": [t], "by": "form"})["rows"]}
+        for q in ("ŠA", "sa", "SA", "ša"):
+            self.assertEqual(find(akk=q), {"ŠA", "šA"}, q)
+        self.assertEqual(find(form="tai"), {"tai"})           # no form in the source
+        self.assertEqual(find(form="dai"), {"tai"})
+        self.assertEqual(find(form="dae"), set())
+        self.assertEqual(find(form="dae", loose=True), {"tai"})
+        self.assertEqual(find(plene=["any"]), {"tai", "šaa"})
+        self.assertEqual(find(plene=["last", "first"]), {"šaa"})
+        self.assertEqual(find(plene=["middle"]), {"tai"})
+        self.assertEqual(find(sum="ŠÀ"), {"inašà"})
+        self.assertEqual(find(sum="ŠA"), set())
+        self.assertEqual(find(sum="*"), find(script="sum"))
+        self.assertEqual(find(akk="*"), find(script="akk"))
+        self.assertTrue(find(sum="*") and find(akk="*"))
+        self.assertEqual(find(akk="a-na"), {"A-NA", "a+na"})
+        self.assertEqual(find(lemma="ana"), {"A-NA", "a+na"})
+        self.assertEqual(find(akk="ši", sum="utu", prep="PĀNI"), {"ana"})
+        self.assertEqual(find(prep="ŠA"), {"šalug", "inašà"})      # ŠA I-NA ŠÀ: both
+        self.assertEqual(find(prep=["ŠA", "PĀNI"]), find(prep="ŠA") | find(prep="PĀNI"))
+        self.assertEqual(find(prep=["ANY", "ŠA"]), find(prep="ANY"))
+        self.assertEqual(find(script=["full", "part"]), find(script="any"))
+        self.assertEqual(find(akk="š*"), {"ŠA", "šA", "ana"})
+        self.assertEqual(find(translit="ŠA"), {"ŠA", "šA"})
+        self.assertEqual(find(translit="*ŠÀ"), {"inašà"})
+        self.assertEqual(find(translit="*SA"), {"ŠA", "šA", "inašà"})
+
+    def test_wackernagel(self):
+        tags = {"PPRO.3SG.C.NOM": 1, "QUOT=REFL": 1, "CNJctr": 1, "OBPst": 1, "CNJadd=OBPk": 1,
+                "CNJadd": 0, "FOC": 0, "POSS.3SG.D/L.SG": 0}
+        words = "".join(f'<w trans="w{i}" mrp0sel="1" mrp1="a@b@NOM.SG@1@ += x@{t}@@">w{i}</w> '
+                        for i, t in enumerate(tags))
+        z, db = os.path.join(self.dir.name, "w.zip"), os.path.join(self.dir.name, "w.sqlite")
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("top/CTH 1_XML_TLH/W.xml", f'<t><lb lnr="1" lg="Hit"/>{words}</t>')
+        with contextlib.redirect_stdout(io.StringIO()):
+            build.build(z, db, 1)
+        r = Corpus(db).stats({"terms": [{"clitics": {"slots": [["WACK"]]}}], "by": "cltag"})
+        self.assertEqual({x[0] for x in r["rows"]}, {t for t, ok in tags.items() if ok})
+
+    def test_dictionaries(self):
+        hit = self.c.search(dict(terms=[dict(form="ḫalzai")]))["hits"][0]["ids"][0]
+        x, = self.c.dictionaries(hit)
+        self.assertEqual((x["lemma"], x["hfr"][0][1], x["hfr"][0][2:]), ("ḫalz=ai-", "rufen, schreien", [dictionary.HFR + "a?l=1&b=2", 1]))
+        self.assertEqual(self.c.dictionaries(10 ** 9), [])
+
+    def test_translations(self):
+        hits = self.c.search(dict(terms=[dict(form="ḫalzai")], levels=[1, 2, 3, 4], translated=True))["hits"]
+        self.assertEqual({k["text"] for h in hits for k in h["tr"]}, {"Und der König ruft.", "Er ruft."})
+        self.assertTrue(hits[0]["tr"][0]["url"].endswith("#clid3"))
+        d = self.c.document(hits[0]["doc_id"])
+        self.assertEqual([len(k["words"]) for k in d["tr"]], [3, 2])                # nu LUGAL-uš ḫalzai; naš ḫalzai
+        self.assertEqual(d["editions"], [["2", "https://x/2", "B"]])
+        rows = list(self.c.export(dict(terms=[dict(form="ḫalzai")], levels=[1])))
+        self.assertEqual(rows[1][-3:-1], ["Und der König ruft.", "A. Nonym"])
+
+    def test_empty(self):
+        with self.assertRaises(QueryError):
+            self.count({})
+
+    def test_server(self):
+        srv = make_server(self.db, 0)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+        try:
+            q = quote(json.dumps({"terms": [{"lemma": "nu"}]}))
+            for path in ("/", "/app.js", "/tags.js", "/clitics.js", "/api/info", "/api/dictionaries?q=" + quote('{"word": 1}'), f"/api/search?q={q}", f"/api/export?q={q}"):
+                with urllib.request.urlopen(base + path) as r:
+                    self.assertEqual(r.status, 200)
+            req = urllib.request.Request(base + "/api/info", headers={"Host": "example.com"})
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(req)
+            e.exception.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()

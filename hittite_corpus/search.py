@@ -1,0 +1,543 @@
+"""Queries over the local database.
+
+Every hit has a level of certainty:
+  1  the source selected an analysis, and all selected readings match the query
+  2  the source selected several readings, only some of them match
+  3  nothing is selected, but all automatic candidates match
+  4  nothing is selected, and only some candidates match
+"""
+import collections
+import re
+import sqlite3
+import threading
+
+from . import clitics, dictionary
+from .parse import SIGNS
+from .morph import fold, form_query, loose, spelling
+
+# see FIRST/LAST/MIDDLE and SUM/AKK/SYLL in parse.py
+PLACES = {"first": 1, "last": 2, "middle": 4}
+SCRIPTS = {"any": "w.script & 3", "full": "w.script IN (1, 2, 3)", "part": "w.script & 3 AND w.script & 4",
+           "sum": "w.script & 1", "akk": "w.script & 2"}
+# see PLENE_ in morph.py; "any" includes the words broken at the vowel sign
+PLENE = {"any": 15, "first": 1, "middle": 2, "last": 4}
+UNITS = {"clause": "clause", "line": "line", "para": "para", "doc": "doc"}
+GROUPS = {"form", "translit", "lemma", "tag", "cltag", "genre", "doc", "lang", "reading"}
+FEATURES = ("pos", "type", "case", "number", "gender", "person", "tense", "mood", "voice", "aspect",
+            "verbform", "lang", "writing")
+
+
+class QueryError(ValueError):
+    pass
+
+
+def pattern(value, column):
+    """User text with * and ? -> SQL condition. Diacritics are ignored; capitals matter if typed."""
+    v = fold(value.strip())
+    if not v.strip("*?"):
+        raise QueryError("empty pattern")
+    col = column if v != v.lower() else f"lower({column})"
+    if re.search(r"[*?]", v):
+        return f"{col} GLOB ?", v.replace("[", "[[]")
+    return f"{col} = ?", v
+
+
+def text_cond(value, column):
+    """Like pattern(), but if the user typed diacritics, they must match: ŠA is not ŠÀ."""
+    sql, arg = pattern(value, column + "_k")
+    v = spelling(value.strip())
+    if v == fold(v):
+        return sql, [arg]
+    case = v != v.lower()
+    return (f"({sql} AND spelling({column}, {int(case)}) GLOB ?)", [arg, v.replace("[", "[[]")])
+
+
+def form_cond(value, is_loose):
+    """Condition for the bound form. The query may follow the source (anta) or common usage (anda)."""
+    if is_loose:
+        sql, arg = pattern(loose(value), "key")
+        return f"w.form IN (SELECT form FROM loose_forms WHERE {sql})", [arg]
+    conds = [text_cond(v, "w.form") for v in dict.fromkeys((value.strip(), form_query(value)))]
+    return "(" + " OR ".join(c for c, _ in conds) + ")", [a for _, args in conds for a in args]
+
+
+class Corpus:
+    def __init__(self, path):
+        self.path = path
+        self.cache = collections.OrderedDict()
+        self.akk = None
+        self.lock = threading.Lock()
+
+    def connect(self):
+        db = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)
+        db.row_factory = sqlite3.Row
+        db.create_function("spelling", 2, lambda s, case: spelling(s) if case else spelling(s).lower(),
+                           deterministic=True)
+        db.create_function("chain_fits", 3, clitics.reading_fits, deterministic=True)
+        db.executescript("PRAGMA temp_store=MEMORY; PRAGMA cache_size=-100000; PRAGMA query_only=OFF;")
+        return db
+
+    # ------------------------------------------------------------ one word
+    @staticmethod
+    def _reading_cond(t):
+        """Conditions on the table of readings for one word of the query."""
+        rcond, rargs = [], []
+        if t.get("lemma", "").strip():
+            c, a = pattern(t["lemma"].replace("=", "").strip().strip("-"), "key")
+            rcond.append(f"id IN (SELECT reading FROM lemma_keys WHERE {c})")
+            rargs.append(a)
+        if t.get("gloss", "").strip():
+            rcond.append("gloss_k LIKE ? ESCAPE '\\'")
+            g = fold(t["gloss"].strip()).lower()
+            rargs.append("%" + re.sub(r"([%_\\])", r"\\\1", g).replace("*", "%") + "%")
+        if t.get("tag", "").strip():
+            rcond.append("tag GLOB ?")
+            rargs.append(t["tag"].strip().replace("[", "[[]"))
+        for item in t.get("feats") or []:            # a list means "any of these"
+            group = []
+            for f in item if isinstance(item, list) else [item]:
+                if not isinstance(f, str) or ":" not in f:
+                    raise QueryError("bad feature")
+                group.append(f)
+            if group:
+                rcond.append("id IN (SELECT reading FROM feats WHERE "
+                             + " OR ".join(["feat = ?"] * len(group)) + ")")
+                rargs += group
+        slots, mode = Corpus._clitics(t)
+        if slots:
+            rcond.append("id IN (SELECT reading FROM feats WHERE feat = 'clitic:ANY') AND chain_fits(tag, cltag, ?)")
+            rargs.append("|".join([mode] + [",".join(sorted(x)) for x in slots]))
+        return rcond, rargs
+
+    @staticmethod
+    def _clitics(t):
+        """The query for enclitics: {"slots": [["PPRO:ACC"], ["OBPk", "OBPs"]], "mode": "order"}"""
+        q = t.get("clitics") or {}
+        slots = [x for x in q.get("slots") or [] if x]
+        mode = q.get("mode") or "order"
+        if (mode not in clitics.MODES or len(slots) > 8
+                or not all(isinstance(k, str) and re.match(r"^[\w:./]+$", k) for x in slots for k in x)):
+            raise QueryError("enclitics")
+        return slots, mode
+
+    @staticmethod
+    def _signs(t):
+        """Sequences of cuneiform signs, any of which will do."""
+        text = str(t.get("sign") or "").strip()
+        if not text:
+            return []
+        alts = SIGNS.resolve(text)
+        if not alts:
+            raise QueryError(f"sign: {text}")
+        return alts
+
+    def _term(self, db, n, t, restore=False):
+        """Create temp table hits<n>(id, lvl)."""
+        db.execute(f"CREATE TEMP TABLE h{n}(id INTEGER PRIMARY KEY, lvl INT)")
+        cond, args = [], []
+        if (t.get("form") or "").strip():
+            c, a = form_cond(t["form"], t.get("loose"))
+            cond.append(c)
+            args += a
+        if (t.get("translit") or "").strip():
+            c, a = text_cond(t["translit"], "w.translit")
+            cond.append(c)
+            args += a
+        if t.get("plene"):
+            if not isinstance(t["plene"], list) or not set(t["plene"]) <= set(PLENE):
+                raise QueryError("plene")
+            mask = 0
+            for p in t["plene"]:
+                mask |= PLENE[p]
+            cond.append(f"w.plene & {mask}")
+        if t.get("det"):
+            if not isinstance(t["det"], list):
+                raise QueryError("det")
+            cond.append("w.id IN (SELECT k.word FROM logograms g JOIN logogram_links k ON k.logogram = g.id "
+                        f"WHERE g.kind = 'd' AND g.text IN ({','.join('?' * len(t['det']))}))")
+            args += map(str, t["det"])
+        alts = self._signs(t)
+        if alts:
+            col = "coalesce(w.cu_kept, w.cu)" if t.get("kept") else "w.cu"
+            cond.append("(" + " OR ".join([f"instr({col}, ?)"] * len(alts)) + ")")
+            args += alts
+        for field, kind in (("akk", "a"), ("sum", "s")):
+            if (t.get(field) or "").strip() == "*":       # any Akkadogram, any Sumerogram
+                cond.append(f"w.script & {2 if kind == 'a' else 1}")
+            elif (t.get(field) or "").strip():
+                # these are logograms anyway, so capitals in the query mean nothing
+                c, a = text_cond(t[field].lower().replace("+", "-"), "g.text")
+                cond.append("w.id IN (SELECT k.word FROM logograms g JOIN logogram_links k ON k.logogram = g.id "
+                            f"WHERE g.kind = '{kind}' AND {c})")
+                args += a
+        if t.get("place"):
+            if t["place"] not in PLACES:
+                raise QueryError("place")
+            cond.append(f"w.{'place2' if restore else 'place'} & {PLACES[t['place']]}")
+        scripts = t.get("script") or []                  # one value or several: any of them
+        scripts = [scripts] if isinstance(scripts, str) else scripts
+        if scripts:
+            if not set(scripts) <= set(SCRIPTS):
+                raise QueryError("script")
+            cond.append("(" + " OR ".join(f"({SCRIPTS[x]})" for x in scripts) + ")")
+        preps = t.get("prep") or []
+        preps = [preps] if isinstance(preps, str) else [str(x) for x in preps]
+        if preps:
+            sql = "SELECT k.word FROM logograms g JOIN logogram_links k ON k.logogram = g.id WHERE g.kind = 'p'"
+            if "ANY" in preps:
+                cond.append(f"w.id IN ({sql})")
+            else:
+                cond.append(f"w.id IN ({sql} AND g.text IN ({','.join('?' * len(preps))}))")
+                args += preps
+        rcond, rargs = self._reading_cond(t)
+        if not cond and not rcond:
+            raise QueryError("empty")
+        where = (" AND " + " AND ".join(cond)) if cond else ""
+        if rcond:
+            db.execute(f"CREATE TEMP TABLE r{n} AS SELECT id FROM readings WHERE " + " AND ".join(rcond), rargs)
+            db.execute(f"""INSERT INTO h{n}
+                SELECT w.id, CASE WHEN m.c = w.nread THEN 1 ELSE 2 END + CASE WHEN w.selected THEN 0 ELSE 2 END
+                FROM (SELECT l.word, count(*) c FROM r{n} r CROSS JOIN links l ON l.reading = r.id
+                      GROUP BY l.word) m
+                JOIN words w ON w.id = m.word WHERE 1 {where}""", args)
+        else:
+            db.execute(f"INSERT INTO h{n} SELECT w.id, 1 FROM words w WHERE 1 {where}", args)
+        return bool(rcond)
+
+    def _docs(self, db, q):
+        """Temp table of admitted documents, or None for the whole corpus."""
+        cond, args = [], []
+        genres = [g for g in q.get("genres") or [] if isinstance(g, str)]
+        if genres:
+            cond.append(f"genre IN ({','.join('?' * len(genres))})")
+            args += genres
+        if str(q.get("cth") or "").strip():
+            ors = []
+            for part in re.split(r"[,;\s]+", str(q["cth"]).strip()):
+                m = re.match(r"^(\d+)(?:[-–](\d+))?$", part)
+                if not m:
+                    raise QueryError(f"CTH: {part}")
+                ors.append("cth BETWEEN ? AND ?")
+                args += [int(m[1]), int(m[2] or m[1])]
+            cond.append("(" + " OR ".join(ors) + ")")
+        if str(q.get("doc") or "").strip():
+            cond.append("name_k LIKE ?")
+            args.append("%" + fold(q["doc"].strip()).lower() + "%")
+        if not cond:
+            return False
+        db.execute("CREATE TEMP TABLE dd AS SELECT id FROM docs WHERE " + " AND ".join(cond), args)
+        db.execute("CREATE UNIQUE INDEX temp.dd_i ON dd(id)")
+        return True
+
+    # ------------------------------------------------------------ whole query
+    def hits(self, q):
+        """-> list of (level, id1, id2, ...) in corpus order; cached."""
+        key = repr(sorted((k, repr(v)) for k, v in q.items()
+                          if k in ("terms", "genres", "cth", "doc", "lang", "unit", "anyorder", "attested", "translated", "restore")))
+        with self.lock:
+            if key in self.cache:
+                self.cache.move_to_end(key)
+                return self.cache[key]
+        terms = q.get("terms") or []
+        if not 1 <= len(terms) <= 5:
+            raise QueryError("1–5 words")
+        unit = UNITS.get(q.get("unit"), "line")
+        if unit == "clause":
+            unit = self.clause(q)
+        db = self.connect()
+        try:
+            for i, t in enumerate(terms):
+                self._term(db, i, t, bool(q.get("restore")))
+            join, cond, args = ["h0 JOIN words w0 ON w0.id = h0.id"], [], []
+            for i, t in enumerate(terms[1:], 1):
+                try:
+                    lo, hi = int(t.get("min") or 1), int(t.get("max") or 1)
+                except (TypeError, ValueError):
+                    raise QueryError("distance")
+                if not 1 <= lo <= hi <= 200:
+                    raise QueryError("distance 1–200, min ≤ max")
+                p = f"w{i - 1}"
+                rng = f"h{i}.id BETWEEN {p}.id+{lo} AND {p}.id+{hi}"
+                if q.get("anyorder"):
+                    rng = f"h{i}.id BETWEEN {p}.id-{hi} AND {p}.id+{hi} AND abs(h{i}.id-{p}.id) >= {lo}"
+                join.append(f"CROSS JOIN h{i} ON {rng} CROSS JOIN words w{i} ON w{i}.id = h{i}.id "
+                            f"AND w{i}.doc = {p}.doc AND w{i}.{unit} = {p}.{unit}")
+            if self._docs(db, q):
+                cond.append("w0.doc IN (SELECT id FROM dd)")
+            for i in range(len(terms)):
+                if q.get("lang"):
+                    cond.append(f"w{i}.lang = ?")
+                    args.append(q["lang"])
+                if q.get("attested"):
+                    cond.append(f"w{i}.restored < 2")
+                for j in range(i):
+                    if q.get("anyorder") and i - j > 1:
+                        cond.append(f"h{i}.id <> h{j}.id")
+            if q.get("translated"):
+                cond.append("w0.id IN (SELECT word FROM kola_words)")
+            if len(terms) == 1:
+                lvl = "h0.lvl"
+            else:
+                lvl = "max(" + ",".join(f"h{i}.lvl" for i in range(len(terms))) + ")"
+            sql = (f"SELECT {lvl}, {', '.join(f'h{i}.id' for i in range(len(terms)))} FROM {' '.join(join)} "
+                   + ("WHERE " + " AND ".join(cond) if cond else "") + " ORDER BY h0.id")
+            rows = [tuple(r) for r in db.execute(sql, args)]
+        finally:
+            db.close()
+        with self.lock:
+            self.cache[key] = rows
+            while len(self.cache) > 6:
+                self.cache.popitem(last=False)
+        return rows
+
+    @staticmethod
+    def clause(q):
+        """The column with the clauses: as in the source, or with the boundaries we restore."""
+        return "clause2" if q.get("restore") else "clause"
+
+    @staticmethod
+    def filter(rows, q):
+        levels = set(q.get("levels") or [1])
+        return rows if levels >= {1, 2, 3, 4} else [r for r in rows if r[0] in levels]
+
+    def search(self, q):
+        rows = self.hits(q)
+        counts = collections.Counter(r[0] for r in rows)
+        sel = self.filter(rows, q)
+        size = min(max(int(q.get("size") or 20), 1), 100)
+        pages = max(1, -(-len(sel) // size))
+        page = min(max(int(q.get("page") or 1), 1), pages)
+        if q.get("order") == "random":
+            import random
+            sel = random.Random(int(q.get("seed") or 1)).sample(sel, len(sel))
+        db = self.connect()
+        try:
+            part = sel[(page - 1) * size: page * size]
+            return dict(total=len(sel), counts={str(k): counts[k] for k in (1, 2, 3, 4)},
+                        page=page, pages=pages, signs=[self._signs(t) for t in q["terms"]], hits=[self.context(db, r, q) for r in part])
+        finally:
+            db.close()
+
+    def context(self, db, row, q):
+        lvl, ids = row[0], row[1:]
+        col = self.clause(q)
+        ws = db.execute(f"SELECT id, doc, line, {col} FROM words WHERE id IN ({','.join('?' * len(ids))})",
+                        ids).fetchall()
+        lo, hi = min(w["line"] for w in ws), max(w["line"] for w in ws)
+        clauses = {w[col] for w in ws} - {None}
+        if clauses:                              # show the clauses of all the words found in full
+            a, b = db.execute(f"SELECT min(line), max(line) FROM words WHERE {col} IN ({','.join('?' * len(clauses))})",
+                              list(clauses)).fetchone()
+            lo, hi = max(min(lo, a), lo - 3), min(max(hi, b), hi + 3)
+        ext = min(max(int(q.get("context") or 0), 0), 10)
+        d = db.execute("SELECT * FROM docs WHERE id=?", (ws[0]["doc"],)).fetchone()
+        lines = db.execute("SELECT * FROM lines WHERE id BETWEEN ? AND ? AND doc=? ORDER BY id",
+                           (lo - ext, min(hi, lo + 30) + ext, d["id"])).fetchall()
+        tr = self.translations(db, lines)
+        return dict(level=lvl, doc_id=d["id"], doc=d["name"], cth=d["cth"], genre=d["genre"], ids=ids,
+                    tr=tr, editions=[] if tr else self.edition_links(db, d["id"]),
+                    clauses=sorted(clauses), lines=self.render(db, lines, dict(zip(ids, q["terms"])), q.get("restore")))
+
+    def render(self, db, lines, found=None, restore=False):
+        if not lines:
+            return []
+        span = (lines[0]["id"], lines[-1]["id"])
+        words = db.execute("SELECT * FROM words WHERE line BETWEEN ? AND ? ORDER BY id", span).fetchall()
+        rd = collections.defaultdict(list)
+        if words:
+            for r in db.execute("""SELECT l.word, r.* FROM links l JOIN readings r ON r.id = l.reading
+                                   WHERE l.word BETWEEN ? AND ? ORDER BY l.word, r.id""",
+                                (words[0]["id"], words[-1]["id"])):
+                if len(rd[r["word"]]) < 60:
+                    rd[r["word"]].append([r["lemma"], r["gloss"], r["tag"], r["clitics"], r["cltag"], r["cls"]])
+        for wid, t in (found or {}).items():     # show the readings that match the query first
+            cond, args = self._reading_cond(t)
+            if cond and len(rd[wid]) > 1:
+                good = [[r["lemma"], r["gloss"], r["tag"], r["clitics"], r["cltag"], r["cls"]] for r in db.execute(
+                    "SELECT r.* FROM links l JOIN readings r ON r.id=l.reading WHERE l.word=? AND r.id IN "
+                    f"(SELECT l.reading FROM links l JOIN readings ON id=l.reading WHERE l.word=? AND {' AND '.join(cond)})",
+                    [wid, wid, *args])]
+                rd[wid] = (good + [r for r in rd[wid] if r not in good])[:60]
+        by = collections.defaultdict(list)
+        for w in words:
+            by[w["line"]].append(dict(id=w["id"], html=w["html"], pre=w["pre"], form=w["form"], derived=w["derived"], lang=w["lang"],
+                                      sel=w["selected"], rest=w["restored"], read=rd.get(w["id"], []),
+                                      cl=w["clause2" if restore else "clause"], added=w["added"] if restore else 0, cu=w["cu"]))
+        return [dict(label=l["label"], tail=l["tail"], words=by.get(l["id"], [])) for l in lines]
+
+    def translations(self, db, lines):
+        """Kola of the critical editions on these lines: [{words, text, n, cth, lang, url, cite}], in the order of the text."""
+        if not lines:
+            return []
+        kola = {}
+        for r in db.execute("""SELECT t.word, k.id, k.n, k.text, e.cth, e.lang, e.url, e.cite FROM words w
+                               JOIN kola_words t ON t.word = w.id JOIN kola k ON k.id = t.kolon JOIN editions e ON e.id = k.edition
+                               WHERE w.line BETWEEN ? AND ? ORDER BY w.id, k.id""", (lines[0]["id"], lines[-1]["id"])):
+            k = kola.setdefault(r["id"], dict(words=[], text=r["text"], n=r["n"], cth=r["cth"], lang=r["lang"],
+                                              url=f"{r['url']}#clid{r['n']}", cite=r["cite"]))
+            k["words"].append(r["word"])
+        return list(kola.values())
+
+    @staticmethod
+    def edition_links(db, doc):
+        """Editions with a translation that we may only link to: [[cth, url, cite]]"""
+        return [list(r) for r in db.execute("""SELECT e.cth, e.url, e.cite FROM edition_links l JOIN editions e ON e.id = l.edition
+                                               WHERE l.doc = ? ORDER BY e.id LIMIT 12""", (doc,))]
+
+    # ------------------------------------------------------------ statistics
+    def stats(self, q):
+        """Frequency list for word number q['term'] grouped by q['by']."""
+        by = q.get("by")
+        if by not in GROUPS:
+            raise QueryError("by")
+        k = int(q.get("term") or 0)
+        rows = self.filter(self.hits(q), q)
+        if rows and not 0 <= k < len(rows[0]) - 1:
+            raise QueryError("term")
+        db = self.connect()
+        try:
+            db.execute("CREATE TEMP TABLE s(id INT)")
+            db.executemany("INSERT INTO s VALUES(?)", ((r[k + 1],) for r in rows))
+            if by == "reading":
+                return dict(total=len(rows), rows=self._sign_readings(db, q["terms"][k]), sizes={})
+            if by in ("lemma", "tag", "cltag"):
+                t = q["terms"][k]
+                morph = any(str(t.get(x) or "").strip() for x in ("lemma", "gloss", "tag")) or t.get("feats") or self._clitics(t)[0]
+                if morph:
+                    self._term(db, 9, t)
+                rj = "JOIN r9 ON r9.id = l.reading" if morph else ""
+                val = {"lemma": "r.lemma || CASE WHEN r.gloss<>'' THEN ' «'||r.gloss||'»' ELSE '' END",
+                       "tag": "r.tag", "cltag": "CASE WHEN r.cltag='' THEN '–' ELSE r.cltag END"}[by]
+                # a word with several matching readings counts once for each distinct value
+                sql = f"""SELECT v, count(*) n, count(DISTINCT doc) d FROM
+                          (SELECT DISTINCT s.rowid, w.doc, {val} v FROM s JOIN links l ON l.word = s.id {rj}
+                           JOIN readings r ON r.id = l.reading JOIN words w ON w.id = s.id)
+                          GROUP BY v ORDER BY n DESC, v"""
+            else:
+                val = {"form": "w.form", "translit": "w.translit", "lang": "w.lang",
+                       "genre": "d.genre", "doc": "d.name || ' (CTH ' || d.cth || ')'"}[by]
+                sql = f"""SELECT {val} v, count(*) n, count(DISTINCT w.doc) d FROM s JOIN words w ON w.id = s.id
+                          JOIN docs d ON d.id = w.doc GROUP BY v ORDER BY n DESC, v"""
+            out = [list(r) for r in db.execute(sql)]
+            sizes = dict(db.execute("SELECT genre, sum(words) FROM docs GROUP BY genre")) if by == "genre" else {}
+            return dict(total=len(rows), rows=out, sizes=sizes)
+        finally:
+            db.close()
+
+    def _sign_readings(self, db, t):
+        """Occurrences of the sign by reading, for the words in the temp table s."""
+        alts = self._signs(t)
+        if not alts:
+            raise QueryError("by")
+        n, docs = collections.Counter(), collections.defaultdict(set)
+        col = "coalesce(w.cu_kept, w.cu)" if t.get("kept") else "w.cu"
+        for cu, r, doc, c in db.execute(f"SELECT {col}, w.sign_readings, w.doc, count(*) FROM s JOIN words w ON w.id = s.id "
+                                        "GROUP BY 1, 2, 3"):
+            for x in SIGNS.occurrences(cu, r, alts):
+                n[x] += c
+                docs[x].add(doc)
+        return [[x, c, len(docs[x])] for x, c in sorted(n.items(), key=lambda y: (-y[1], y[0]))]
+
+    def export(self, q):
+        """Yield CSV rows for all hits."""
+        rows = self.filter(self.hits(q), q)
+        n = len(rows[0]) - 1 if rows else 1
+        head = ["level", "document", "CTH", "line"]
+        for i in range(1, n + 1):
+            head += [f"form{i}", f"translit{i}", f"analysis{i}"]
+        yield head + ["context", "translation", "edition", "url"]
+        db = self.connect()
+        try:
+            for r in rows:
+                out, first = [], None
+                for w in r[1:]:
+                    x = db.execute("""SELECT w.*, d.name, d.cth, l.label FROM words w JOIN docs d ON d.id=w.doc
+                                      JOIN lines l ON l.id=w.line WHERE w.id=?""", (w,)).fetchone()
+                    first = first or x
+                    an = [" ".join(filter(None, (a["lemma"], f"‘{a['gloss']}’" if a["gloss"] else "", a["tag"],
+                                                 "=" + a["cltag"] if a["cltag"] else "")))
+                          for a in db.execute("""SELECT r.* FROM links l JOIN readings r ON r.id=l.reading
+                                                 WHERE l.word=? LIMIT 20""", (w,))]
+                    out += [x["form"], x["translit"], " | ".join(an)]
+                col = self.clause(q) if first["clause"] is not None else "line"
+                ctx = " ".join(y[0] or y[1] for y in db.execute(
+                    f"SELECT translit, form FROM words WHERE {col}=? ORDER BY id LIMIT 80", (first[col],)))
+                tr = db.execute("""SELECT group_concat(text, ' / '), group_concat(DISTINCT cite) FROM
+                                   (SELECT DISTINCT k.id, k.text, e.cite FROM kola_words t JOIN kola k ON k.id = t.kolon
+                                    JOIN editions e ON e.id = k.edition WHERE t.word = ?)""", (first["id"],)).fetchone()
+                yield [r[0], first["name"], first["cth"], first["label"], *out, ctx, tr[0] or "", tr[1] or "", tlhdig_url(first["name"])]
+        finally:
+            db.close()
+
+    def document(self, doc_id, restore=False):
+        db = self.connect()
+        try:
+            d = db.execute("SELECT * FROM docs WHERE id=?", (doc_id,)).fetchone()
+            if not d:
+                raise QueryError("no such document")
+            lines = db.execute("SELECT * FROM lines WHERE doc=? ORDER BY id", (d["id"],)).fetchall()
+            return dict(doc=d["name"], cth=d["cth"], genre=d["genre"], project=d["project"],
+                        lines=self.render(db, lines, restore=restore), tr=self.translations(db, lines),
+                        editions=self.edition_links(db, d["id"]))
+        finally:
+            db.close()
+
+    def dictionaries(self, word):
+        """Entries in dictionaries for each lemma a word may have."""
+        db = self.connect()
+        try:
+            out = {}
+            for r in db.execute("""SELECT r.* FROM links l JOIN readings r ON r.id=l.reading WHERE l.word=?
+                                   ORDER BY r.id LIMIT 200""", (word,)).fetchall():
+                x = out.setdefault((r["lemma"], r["gloss"]), dict(lemma=r["lemma"], gloss=r["gloss"], hfr={}, chd={}, kl={}))
+                for e in db.execute("""SELECT h.*, k.sure FROM hfr_links k JOIN hfr h ON h.id=k.entry
+                                       WHERE k.reading=? ORDER BY h.id""", (r["id"],)):
+                    x["hfr"][e["url"]] = [e["lemma"], e["gloss"], dictionary.HFR + e["url"], e["sure"]]
+                x["chd"].update({c[3]: c for c in dictionary.chd(r["lemma"], r["tag"], r["det"], r["cls"])})
+                x["kl"].update({c[1]: c for c in dictionary.kloekhorst(r["lemma"], r["tag"], r["det"], r["cls"])})
+            return [dict(x, kl=list(x["kl"].values()), hfr=list(x["hfr"].values()), chd=[c for c in x["chd"].values() if c[2] or len(x["chd"]) == 1]) for x in out.values()]
+        finally:
+            db.close()
+
+    def info(self):
+        db = self.connect()
+        try:
+            meta = dict(db.execute("SELECT key, value FROM meta"))
+            feats = collections.defaultdict(list)
+            for f, n in db.execute("""SELECT f.feat, count(*) FROM feats f JOIN links l ON l.reading=f.reading
+                                      GROUP BY f.feat ORDER BY 2 DESC"""):
+                k, v = f.split(":", 1)
+                feats[k].append([v, n])
+            genres = [list(r) for r in db.execute("SELECT genre, count(*), sum(words), sum(clauses>0) FROM docs GROUP BY genre")]
+            langs = [list(r) for r in db.execute("SELECT lang, count(*) FROM words GROUP BY lang ORDER BY 2 DESC")]
+            if self.akk is None:
+                self.akk = akkadograms(db)
+            return dict(meta=meta, feats=feats, genres=genres, langs=langs, akk=self.akk)
+        finally:
+            db.close()
+
+
+def akkadograms(db):
+    """Capitals that are Akkadograms rather than Sumerograms, hyphens left out: ANA, LIM, BELU.
+
+    The page sets them in italics. Lemmas carry no such mark, so the list is taken from the writing of the words:
+    what the corpus tags as an Akkadogram more often than as a Sumerogram, and lemmas whose words are Akkadograms.
+    """
+    akk, sum_ = collections.Counter(), collections.Counter()
+    for kind, text, k in db.execute("""SELECT g.kind, g.text, count(*) FROM logograms g JOIN logogram_links k
+                                       ON k.logogram = g.id WHERE g.kind IN ('a', 'p', 's') GROUP BY g.id"""):
+        (sum_ if kind == "s" else akk)[text.strip("-").upper()] += k
+    # DINGIR-LIM tagged as one Akkadogram is a slip of the source: DINGIR alone is a Sumerogram far more often
+    mixed = lambda text, k: any(sum_[p] > 10 * max(k, akk[p], 1) for p in text.split("-"))
+    found = {x.replace("-", "") for x, k in akk.items() if x and k > sum_[x] and not mixed(x, k)}
+    for (lemma,) in db.execute("""SELECT r.lemma FROM readings r JOIN links l ON l.reading = r.id JOIN words w ON w.id = l.word
+                                  WHERE r.lemma GLOB '[A-ZŠḪṢṬÁÉÍÚÀÈÌÙ]*' GROUP BY r.lemma
+                                  HAVING sum(w.script & 3 = 2) > sum(w.script & 1 > 0)"""):
+        if lemma == lemma.upper() and not mixed(lemma, 0):
+            found.add(re.sub(r"[^\w]", "", lemma))
+    return sorted(found)
+
+
+def tlhdig_url(name):
+    from urllib.parse import quote_plus
+    return "https://hethport.net/TLHdig/tlh_xtx.php?d=" + quote_plus(name)

@@ -1,0 +1,254 @@
+"""Download TLHdig from Zenodo and build the local SQLite database."""
+import hashlib
+import multiprocessing as mp
+import os
+import re
+import sqlite3
+import sys
+import time
+import urllib.error
+import urllib.request
+import zipfile
+
+from . import dictionary, editions
+from .genres import genre_of
+from .morph import bound, features, fold, lemma_keys, loose
+from .parse import CLAUSE_MARK, MIDDLE, parse
+
+EDITION = "TLHdig Beta 0.4"
+DOI = "10.5281/zenodo.24373727"
+URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
+MD5 = "a31a1ac9808ac77432466a910ed85969"
+SIZE = 78999594
+SCHEMA_VERSION = "14"
+# Clause marks are used only where they are dense enough to be real clauses
+MAX_WORDS_PER_CLAUSE = 20
+
+SCHEMA = """
+CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE docs(id INTEGER PRIMARY KEY, name TEXT, name_k TEXT, cth INT, genre TEXT, project TEXT,
+                  file TEXT, words INT, clauses INT, wellformed INT);
+CREATE TABLE lines(id INTEGER PRIMARY KEY, doc INT, label TEXT, tail TEXT);
+CREATE TABLE words(id INTEGER PRIMARY KEY, doc INT, line INT, clause INT, para INT, lang TEXT,
+                   form TEXT, form_k TEXT, translit TEXT, translit_k TEXT, html TEXT, pre TEXT,
+                   restored INT, selected INT, nread INT, place INT, script INT, derived INT, plene INT,
+                   clause2 INT, place2 INT, added INT, cu TEXT, cu_kept TEXT,
+                   sign_readings TEXT);
+CREATE TABLE loose_forms(form TEXT PRIMARY KEY, key TEXT) WITHOUT ROWID;
+CREATE TABLE readings(id INTEGER PRIMARY KEY, lemma TEXT, gloss TEXT, gloss_k TEXT, tag TEXT, cls TEXT,
+                      det TEXT, clitics TEXT, cltag TEXT);
+CREATE TABLE lemma_keys(key TEXT, reading INT, PRIMARY KEY(key, reading)) WITHOUT ROWID;
+CREATE TABLE feats(feat TEXT, reading INT, PRIMARY KEY(feat, reading)) WITHOUT ROWID;
+CREATE TABLE logograms(id INTEGER PRIMARY KEY, kind TEXT, text TEXT, text_k TEXT);
+CREATE TABLE logogram_links(logogram INT, word INT, PRIMARY KEY(logogram, word)) WITHOUT ROWID;
+CREATE TABLE links(reading INT, word INT, PRIMARY KEY(reading, word)) WITHOUT ROWID;
+"""
+INDEXES = """
+CREATE INDEX words_line ON words(line);
+CREATE INDEX words_clause ON words(clause);
+CREATE INDEX words_clause2 ON words(clause2);
+CREATE INDEX words_form ON words(form_k);
+CREATE INDEX words_form_exact ON words(form);
+CREATE INDEX loose_key ON loose_forms(key);
+CREATE INDEX links_word ON links(word);
+CREATE INDEX lines_doc ON lines(doc);
+"""
+
+
+def md5sum(path):
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def download(path):
+    """Fetch the corpus unless a verified copy is already there."""
+    if os.path.exists(path) and md5sum(path) == MD5:
+        print(f"Корпус уже скачан / corpus already downloaded: {path}")
+        return
+    print(f"Скачиваю / downloading {EDITION} ({SIZE / 1e6:.0f} MB), doi:{DOI}")
+    part = path + ".part"
+    req = urllib.request.Request(URL, headers={"User-Agent": "hittite-corpus"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+            done = 0
+            for block in iter(lambda: r.read(1 << 18), b""):
+                f.write(block)
+                done += len(block)
+                progress(done, SIZE)
+    except urllib.error.URLError as e:
+        sys.exit(f"\nНе удалось скачать / download failed: {e}\n"
+                 f"Скачайте файл вручную / download it yourself: https://zenodo.org/records/24373727\n"
+                 f"и запустите / then run: python3 hittite.py setup --zip FILE")
+    print()
+    if md5sum(part) != MD5:
+        os.remove(part)
+        sys.exit("Контрольная сумма не совпала / checksum mismatch. Попробуйте ещё раз / try again.")
+    os.replace(part, path)
+
+
+def progress(done, total):
+    if sys.stdout.isatty() or done >= total:
+        print(f"\r  {100 * done / total:5.1f}%", end="", flush=True)
+
+
+# ---------------------------------------------------------------- building
+_zip = None
+
+
+def _open(path):
+    global _zip
+    _zip = zipfile.ZipFile(path)
+
+
+def _work(name):
+    doc, ok = parse(_zip.read(name))
+    return name, doc.name, doc.manuscripts, doc.lines, doc.words, doc.n_clb, ok
+
+
+def corpus_files(path):
+    with zipfile.ZipFile(path) as z:
+        names = [n for n in z.namelist() if n.endswith(".xml") and "__MACOSX" not in n]
+
+    def key(n):
+        m = re.search(r"CTH (\d+)", n)
+        return (int(m[1]) if m else 99999,
+                [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", n.rsplit("/", 1)[-1])])
+    return sorted(names, key=lambda n: (key(n)[0], [str(x).zfill(6) for x in key(n)[1]]))
+
+
+def line_label(label, manuscripts):
+    """'{€2+1} obv. 3' -> 'KUB 5.7 + KBo 55.200, obv. 3'"""
+    m = re.match(r"\{€?([\d+€ ]+)\}\s*(.*)", label)
+    if not m:
+        return label
+    sigla = [manuscripts.get(x.strip("€ "), "") for x in m[1].split("+")]
+    return ((" + ".join(filter(None, sigla)) + ", ") if any(sigla) else "") + m[2]
+
+
+TAG_LANG = {"HITT": "Hit", "HURR": "Hur", "HATT": "Hat", "AKK": "Akk", "LUW": "Luw", "SUM": "Sum", "PAL": "Pal"}
+
+
+def word_lang(w):
+    """Language of a word: what all its analyses say (a Luwian form in a Hittite text), else the language of the passage."""
+    said = [{TAG_LANG[x] for x in re.findall(r"[A-Z]+", r.tag) if x in TAG_LANG} for r in w["readings"]]
+    return said[0].copy().pop() if said and len(said[0]) == 1 and all(x == said[0] for x in said) else w["lang"]
+
+
+def fill_forms(db, stat):
+    """One word in six has no form in the source: take the usual form of the same spelling, else a rule."""
+    known, best = {}, {}
+    for t, f, n in db.execute("SELECT translit, form, count(*) FROM words WHERE form<>'' GROUP BY 1, 2"):
+        if n > best.get(t, 0):
+            known[t], best[t] = f, n
+    missing = [t for t, in db.execute("SELECT DISTINCT translit FROM words WHERE form=''")]
+    forms = [(t, f, fold(f)) for t in missing for f in [known.get(t) or bound(t)]]
+    db.execute("CREATE TEMP TABLE forms(translit TEXT PRIMARY KEY, form TEXT, form_k TEXT)")
+    db.executemany("INSERT INTO forms VALUES(?,?,?)", forms)
+    cur = db.execute("""UPDATE words SET (form, form_k) =
+                        (SELECT form, form_k FROM forms WHERE forms.translit = words.translit) WHERE form=''""")
+    stat["derived_forms"] = cur.rowcount
+
+
+def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
+    """glossary: the entries of HFR-Glossar, see dictionary.load(); translated: the editions, see editions.read()"""
+    t0 = time.time()
+    names = corpus_files(zip_path)
+    if not names:
+        sys.exit("В архиве нет файлов XML / no XML files in the archive")
+    tmp = db_path + ".tmp"
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    db = sqlite3.connect(tmp)
+    db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-200000;" + SCHEMA)
+    logos = {}
+    ids, stat = {}, dict(words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[])
+    wid = lid = cid = cid2 = pid = 0
+    print(f"Строю базу / building the database: {len(names)} files")
+    with mp.Pool(jobs, _open, (zip_path,)) as pool:
+        for did, res in enumerate(pool.imap(_work, names, chunksize=24), 1):
+            name, title, mss, lines, words, n_clb, ok = res
+            folder, base = name.rsplit("/", 2)[-2:]
+            m = re.match(r"CTH (\d+)(?:.*_XML_?(.*))?", folder)
+            cth = int(m[1]) if m else 0
+            title = title or base[:-4]
+            own = sum(not w["prep"] for w in words)
+            use_cl = n_clb > 1 and own / n_clb <= MAX_WORDS_PER_CLAUSE
+            if not use_cl:
+                lines = [(l, t.replace(CLAUSE_MARK, "").strip()) for l, t in lines]
+                for w in words:
+                    w["pre"] = w["pre"].replace(CLAUSE_MARK, "").strip()
+            db.execute("INSERT INTO docs VALUES(?,?,?,?,?,?,?,?,?,?)",
+                       (did, title, fold(title).lower(), cth, genre_of(cth), (m and m[2]) or "", base,
+                        len(words), n_clb if use_cl else 0, int(ok)))
+            db.executemany("INSERT INTO lines VALUES(?,?,?,?)",
+                           [(lid + i, did, line_label(l, mss), t) for i, (l, t) in enumerate(lines, 1)])
+            wrows, links, llinks = [], [], []
+            for w in words:
+                wid += 1
+                rids = []
+                for r in w["readings"]:
+                    rid = ids.get(r)
+                    if rid is None:
+                        rid = ids[r] = len(ids) + 1
+                    rids.append(rid)
+                links += [(r, wid) for r in rids]
+                llinks += [(logos.setdefault(x, len(logos) + 1), wid) for x in w["logograms"]]
+                stat["prepositions"] += w["prep"]
+                if not w["prep"]:                    # its analysis is ours, not from the source
+                    stat["readings"] += bool(rids)
+                    stat["selected"] += w["selected"]
+                stat["single"] += not w["prep"] and w["selected"] and len(rids) == 1
+                wrows.append((wid, did, lid + w["line"] + 1, cid + w["clause"] if use_cl else None,
+                              pid + w["para"], word_lang(w), w["form"], fold(w["form"]), w["translit"],
+                              fold(w["translit"]), w["html"], w["pre"], w["restored"], int(w["selected"]),
+                              len(rids), w["place"] if use_cl else 0, w["script"], int(not w["form"]), w["plene"],
+                              # with the boundaries we restore; a text without marks gets too few of them
+                              # to say that a word is in the middle
+                              cid2 + w["clause2"] if use_cl else None,
+                              w["place2"] if use_cl else w["place2"] & ~MIDDLE, w["added"],
+                              w["cu"], w["cu_kept"] if w["cu_kept"] != w["cu"] else None, w["sign_readings"]))
+                stat["added"] += w["added"]
+                stat["added_marked"] += w["added"] and use_cl
+            db.executemany("INSERT INTO words VALUES(" + ",".join("?" * 25) + ")", wrows)
+            db.executemany("INSERT INTO links VALUES(?,?)", links)
+            db.executemany("INSERT INTO logogram_links VALUES(?,?)", llinks)
+            lid += len(lines)
+            if words:
+                cid += max(w["clause"] for w in words) + 1
+                cid2 += max(w["clause2"] for w in words) + 1
+                pid += max(w["para"] for w in words) + 1
+            stat["clause_docs"] += use_cl
+            if not ok:
+                stat["malformed"].append(f"{folder}/{base}")
+            progress(did, len(names))
+    print("\n  индексы / indexes ...")
+    for r, i in ids.items():
+        db.execute("INSERT INTO readings VALUES(?,?,?,?,?,?,?,?,?)",
+                   (i, r.lemma, r.gloss, fold(r.gloss).lower(), r.tag, r.cls, r.det, r.clitics, r.cltag))
+        db.executemany("INSERT OR IGNORE INTO feats VALUES(?,?)", [(f, i) for f in features(r)])
+        db.executemany("INSERT OR IGNORE INTO lemma_keys VALUES(?,?)", [(k, i) for k in lemma_keys(r.lemma)])
+    db.executemany("INSERT INTO logograms VALUES(?,?,?,?)",
+                   [(i, kind, text, fold(text).replace("+", "-")) for (kind, text), i in logos.items()])
+    fill_forms(db, stat)
+    db.executemany("INSERT INTO loose_forms VALUES(?,?)",
+                   [(f, loose(f)) for f, in db.execute("SELECT DISTINCT form FROM words").fetchall()])
+    db.executescript(INDEXES)
+    stat["hfr"] = dictionary.build(db, glossary)
+    stat["translations"] = editions.build(db, translated)
+    stat.update(docs=len(names), words=wid, lines=lid, distinct=len(ids))
+    stat["malformed"] = "\n".join(stat["malformed"])
+    stat.update(schema=SCHEMA_VERSION, edition=EDITION, doi=DOI)
+    db.executemany("INSERT INTO meta VALUES(?,?)", [(k, str(v)) for k, v in stat.items()])
+    db.commit()
+    db.execute("ANALYZE")
+    db.commit()
+    db.close()
+    os.replace(tmp, db_path)
+    print(f"Готово / done: {wid:,} words, {stat['readings']:,} with analyses, "
+          f"{time.time() - t0:.0f} s, {os.path.getsize(db_path) / 1e6:.0f} MB")
+    bad = stat["malformed"].count("\n") + bool(stat["malformed"])
+    if bad:
+        print(f"Файлов с ошибками XML (прочитаны приблизительно) / malformed files, read leniently: {bad}")
