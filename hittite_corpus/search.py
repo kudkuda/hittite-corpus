@@ -79,6 +79,7 @@ class Corpus:
         self.akk = None
         self.same = self.tied = None             # see copies()
         self.sizes = None
+        self.logograms = None                    # see render()
         self.lock = threading.Lock()
 
     def connect(self, limited=True):
@@ -485,9 +486,12 @@ class Corpus:
                     f"(SELECT l.reading FROM links l JOIN readings ON id=l.reading WHERE l.word=? AND {' AND '.join(cond)})",
                     [wid, wid, *args])]
                 rd[wid] = (good + [r for r in rd[wid] if r not in good])[:60]
+        if self.logograms is None:               # meanings from the glossary for words without analysis
+            self.logograms = dictionary.Logograms(db.execute("SELECT list, lemma, gloss, url FROM hfr").fetchall())
         by = collections.defaultdict(list)
         for w in words:
-            by[w["line"]].append(dict(id=w["id"], html=w["html"], pre=w["pre"], form=w["form"], derived=w["derived"], lang=w["lang"],
+            by[w["line"]].append(dict(own=[] if rd.get(w["id"]) or not w["script"] & 3 else self.logograms.find(w["html"]),
+                                      id=w["id"], html=w["html"], pre=w["pre"], form=w["form"], derived=w["derived"], lang=w["lang"],
                                       sel=w["selected"], rest=w["restored"], read=rd.get(w["id"], []),
                                       cl=w["clause2" if restore else "clause"], added=w["added"] if restore else 0, cu=w["cu"]))
         return [dict(label=l["label"], tail=l["tail"], words=by.get(l["id"], [])) for l in lines]

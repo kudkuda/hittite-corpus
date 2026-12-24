@@ -46,6 +46,8 @@ summary{cursor:pointer;color:var(--acc);margin:4px 0}
 .w .g{display:block;font-size:.74rem;line-height:1.25;color:var(--mut);overflow-wrap:anywhere}
 .w .g.auto{opacity:.75}
 .w .g.auto::before{content:"? "}
+.w .g.own{opacity:.75}
+.w .g.own::before{content:"≈ "}
 .w b.s{font-style:normal;font-weight:400}.w b.a{font-weight:400}.w b.n{font-style:normal;font-weight:400}
 .dim{opacity:.42}.dim:hover,.dim:focus-visible{opacity:1}
 .cb.add{background:repeating-linear-gradient(var(--acc) 0 4px,transparent 4px 9px);opacity:1}

@@ -175,7 +175,7 @@ Click any word in the results. Its window lists where the lemma stands in three 
 | Chicago Hittite Dictionary (CHD) | The volume and page; the link opens the PDF of the volume at that page | Words in L, M, N, P and Š, the letters published so far |
 | Kloekhorst, *The Hittite Inherited Lexicon* (2007) | The page of the entry | Inherited words in any letter |
 
-TLHdig and the dictionaries write lemmas differently (`šipant=` against `šip(p)a(n)t-, išpant-`), so the program matches them by spelling, part of speech and, for HFR, meaning. If only the spelling agrees, the window says so. Namesakes such as *pai-* A and B are all shown.
+TLHdig and the dictionaries write lemmas differently (`šipant=` against `šip(p)a(n)t-, išpant-`), so the program matches them by spelling, part of speech and, for HFR, meaning. If only the spelling agrees, the window says so. Namesakes such as *pai-* A and B are all shown. A word that TLHdig leaves without analysis gets the meaning of its logogram from HFR, marked `≈` ([details](docs/details.md#words-without-analysis)).
 
 ### Kloekhorst’s dictionary as a PDF
 
