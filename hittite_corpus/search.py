@@ -37,6 +37,7 @@ class Limits:
     cells = 2_400_000            # word ids in the list of hits: any query for one word fits, chains of words may not
     cache = 4_800_000            # the same for all the lists kept in memory
     seconds = 20                 # work of the database for one request
+    step = 20_000                # the time is looked at after so many steps of the database
     export = 20_000              # rows of a CSV
 
 
@@ -78,16 +79,16 @@ class Corpus:
         self.akk = None
         self.lock = threading.Lock()
 
-    def connect(self):
+    def connect(self, limited=True):
         db = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)
         db.row_factory = sqlite3.Row
         db.create_function("spelling", 2, lambda s, case: spelling(s) if case else spelling(s).lower(),
                            deterministic=True)
         db.create_function("chain_fits", 3, clitics.reading_fits, deterministic=True)
         db.executescript("PRAGMA temp_store=MEMORY; PRAGMA cache_size=-100000; PRAGMA query_only=OFF;")
-        if self.limits:
+        if self.limits and limited:
             end = time.monotonic() + self.limits.seconds
-            db.set_progress_handler(lambda: time.monotonic() > end, 20000)
+            db.set_progress_handler(lambda: time.monotonic() > end, self.limits.step)
         return db
 
     # ------------------------------------------------------------ one word
@@ -521,7 +522,8 @@ class Corpus:
             db.close()
 
     def info(self):
-        db = self.connect()
+        # asked once when the site starts, not by a visitor: on a cold disk it may take longer than a query may
+        db = self.connect(limited=False)
         try:
             meta = dict(db.execute("SELECT key, value FROM meta"))
             feats = collections.defaultdict(list)

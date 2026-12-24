@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -544,6 +545,13 @@ class Database(unittest.TestCase):
             c.hits(chain)
         with self.assertRaisesRegex(QueryError, "limit:export"):
             list(c.export({"terms": [word]}))
+
+        class Slow(Limits):
+            seconds, step = -1, 1                                     # no time at all
+        c = Corpus(self.db, Slow)
+        with self.assertRaisesRegex(sqlite3.OperationalError, "interrupted"):   # the server answers limit:time
+            c.hits({"terms": [word]})
+        self.assertGreater(int(c.info()["meta"]["words"]), 0)         # the start of the site is not a query
 
     def test_public_site(self):
         srv = make_server(self.db, 0, "example.org")
