@@ -1,24 +1,24 @@
 # Our corrections to the analyses of TLHdig. The columns are described in corrections.py.
 # A row with the status 'draft' is not applied until the editor approves it and it becomes 'ok'.
 # status	file	line	word	n	was	analysis	note
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 1	MU-an-ti			MU@Jahr@FNL(ant).D/L.SG	Holland & Zorman 2007, glossary: MU-anti dat.-loc. sg. of witt(ant)- 'year'; 'in one year'
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 1	ŠI-MA			ŠĪ@sie@DEM2/3.NOM.SG.F	Holland & Zorman 2007, glossary: ŠĪ 'she' (3 sg. fem. nom.), UMMA ŠĪ-MA; the tag follows ŠŪ in TLHdig, with F for the feminine
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 6	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.PL(UNM)@28.1.1.2@	Holland & Zorman 2007: MUNUS.DUMU 'daughter'; 'the queen bore further 30 daughters'
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 8	ta-ma-ar-ma-ra			tamarmar=a-@Tamarmara@GN.ALL(UNM)@39.2@URU	Holland & Zorman 2007: 'when they reach Tamar(mara)'; only ta-ma-ar[ is on the tablet, the name is restored
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 9	ka-a-ni-wa			kāni@hier@ADV += wa@QUOT@@	Hoffner & Melchert 2008, §19.5: kā 'here' (OH kāni); ch. 7 n. 10 names this passage; Puhvel HED K: 47
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 13	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.PL(UNM)@28.1.1.2@	Holland & Zorman 2007: MUNUS.DUMU 'daughter'; 'bore 30 daughters at one time'
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 14	ša-an-ḫi-iš-ki-u-e-ni			šanḫ=išk-@suchen/reinigen@1PL.PRS.IMPF@I.8@	Kassian 2002, s.v. ŠANH- 'to seek': -šk- prs. 1 pl., this passage; Holland & Zorman 2007: 'Whom are we seeking?'
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 16	AMA-ŠU-NU			AMA@Mutter@NOM.SG(UNM)_DEM2/3.GEN.PL	Holland & Zorman 2007: AMA=ŠUNU, 'so that their mother does not recognize (them)'
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 17	DUMU.MUNUS-ŠA			DUMU.MUNUS@Tochter@ACC.PL(UNM)_DEM2/3.GEN.SG.F	Holland & Zorman 2007: 'gave her own daughters to her own sons'; -ŠA 'her' (Hoffner & Melchert 2008, §31.25); the tag of the suffix follows -ŠU in TLHdig, with F for the feminine
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 17	DUMU.NITA-ŠA			DUMU.NITA@Sohn@D/L.PL(UNM)_DEM2/3.GEN.SG.F	Holland & Zorman 2007: 'to her own sons', after A-NA; -ŠA 'her', feminine
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 18	ga-né-eš-šer			kane/iš(š)-@herausfinden@3PL.PST@I.1.2.1@	Kassian 2002, s.v. KANEŠŠ- 'to recognize': prt. 3 pl., this passage; Holland & Zorman 2007: ganeššir 3 pl. pret.
-draft	CTH 3_XML_TLH/KBo 22.2	Vs. 19	né-e-ku-šum-mu-uš			nik=a-@Schwester@ACC.PL.C@1.1@ += šummuš@POSS.1PL.ACC.PL.C@@	Holland & Zorman 2007: nekuš acc. pl. of neka- 'sister', 'our own sisters'; -šummuš: Hoffner & Melchert 2008, §6.4; CHD L-N: 425 f.
-draft	CTH 3_XML_TLH/KBo 22.2	Rs. 2′	IK-KIR			NAKĀRU@feindlich werden@3SG.PST	Holland & Zorman 2007, glossary: IKKIR 'he was inimical'; '(Zalpa) became inimical'
-draft	CTH 3_XML_TLH/KBo 22.2	Rs. 3′	ḫa-ap-pí-iš-ša			ḫapp=i-@Ḫappi@PNm.NOM.SG.C@38.3@m += ya@CNJadd@@	Holland & Zorman 2007, index: mḪappišš=a under -(y)a 'and'; the name is restored from KBo 3.38 rev. 19′
-draft	CTH 3_XML_TLH/KBo 22.2	Rs. 3′	al-ḫi-ú-ta			alḫiut=a-@Alḫiuta@GN.ALL(UNM)@39.2@URU	Holland & Zorman 2007: 'And Ḫappi to Alḫiuta'; KBo 3.38 rev. 19′ has URUAlḫiuti; the line breaks off after the name
-draft	CTH 3_XML_TLH/KBo 22.2	Rs. 4′	ḫa-a-ap-pí-iš			ḫapp=i-@Ḫappi@PNm.NOM.SG.C@38.3@m	Holland & Zorman 2007: mḪappiš nom. sg. com., 'Ḫappi says to the men of Zalpa'
-draft	CTH 3_XML_TLH/KBo 22.2	Rs. 7′	ḫa-ra-aḫ-šu-aš			ḫaraḫšuw=a-@Ḫaraḫšu@GN.ALL(UNM)@39.2@URU += aš@PPRO.3SG.C.NOM@@	Otten 1973: 47: the enclitic pronoun -aš; Starke 1977: 29: Ḫaraḫšua directive + -aš (Holland & Zorman 2007, commentary); 'he reached Ḫaraḫšu'; RGTC 6/2 s.v. Ḫaraḫšu
-draft	CTH 3_XML_TLH/KBo 22.2	Rs. 8′	ḫa-a-ap-pí-ša			ḫapp=i-@Ḫappi@PNm.NOM.SG.C@38.3@m += a@CNJctr@@	Holland & Zorman 2007, index: mḪappiš=a under -a 'but'; 'Ḫappi escaped'
-draft	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	ta-am-na-aš-šu-na			tamnaššu=@Tamnaššu@PNm.ACC.SG.C@@m += a@CNJctr@@	Holland & Zorman 2007, index: mTamnaššun=a under -a 'but'; 'But they captured Tamnaššu alive'
-draft	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	IṢ-BA-TU			ṢABĀTU@packen@3PL.PST	Holland & Zorman 2007, glossary: IṢBATU (eppir) 'they took, seized', 3 pl.; a construction ad sensum or an error after the singular verbs
-draft	CTH 3_XML_TLH/KBo 22.2	Rs. 11′	ḫa-ap-pí-in-na			ḫapp=i-@Ḫappi@PNm.ACC.SG.C@38.3@m += ya@CNJadd@@	Holland & Zorman 2007, index: mḪappinn=a under -(y)a 'and'; 'He demanded Tabarna and Ḫappi'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 1	MU-an-ti			MU@Jahr@FNL(ant).D/L.SG	Holland & Zorman 2007, glossary: MU-anti dat.-loc. sg. of witt(ant)- 'year'; 'in one year'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 1	ŠI-MA			ŠĪ@sie@DEM2/3.NOM.SG.F	Holland & Zorman 2007, glossary: ŠĪ 'she' (3 sg. fem. nom.), UMMA ŠĪ-MA; the tag follows ŠŪ in TLHdig, with F for the feminine
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.PL(UNM)@28.1.1.2@	Holland & Zorman 2007: MUNUS.DUMU 'daughter'; 'the queen bore further 30 daughters'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 8	ta-ma-ar-ma-ra			tamarmar=a-@Tamarmara@GN.ALL(UNM)@39.2@URU	Holland & Zorman 2007: 'when they reach Tamar(mara)'; only ta-ma-ar[ is on the tablet, the name is restored
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 9	ka-a-ni-wa			kāni@hier@ADV += wa@QUOT@@	Hoffner & Melchert 2008, §19.5: kā 'here' (OH kāni); ch. 7 n. 10 names this passage; Puhvel HED K: 47
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 13	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.PL(UNM)@28.1.1.2@	Holland & Zorman 2007: MUNUS.DUMU 'daughter'; 'bore 30 daughters at one time'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 14	ša-an-ḫi-iš-ki-u-e-ni			šanḫ=išk-@suchen/reinigen@1PL.PRS.IMPF@I.8@	Kassian 2002, s.v. ŠANH- 'to seek': -šk- prs. 1 pl., this passage; Holland & Zorman 2007: 'Whom are we seeking?'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 16	AMA-ŠU-NU			AMA@Mutter@NOM.SG(UNM)_DEM2/3.GEN.PL	Holland & Zorman 2007: AMA=ŠUNU, 'so that their mother does not recognize (them)'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 17	DUMU.MUNUS-ŠA			DUMU.MUNUS@Tochter@ACC.PL(UNM)_DEM2/3.GEN.SG.F	Holland & Zorman 2007: 'gave her own daughters to her own sons'; -ŠA 'her' (Hoffner & Melchert 2008, §31.25); the tag of the suffix follows -ŠU in TLHdig, with F for the feminine
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 17	DUMU.NITA-ŠA			DUMU.NITA@Sohn@D/L.PL(UNM)_DEM2/3.GEN.SG.F	Holland & Zorman 2007: 'to her own sons', after A-NA; -ŠA 'her', feminine
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 18	ga-né-eš-šer			kane/iš(š)-@herausfinden@3PL.PST@I.1.2.1@	Kassian 2002, s.v. KANEŠŠ- 'to recognize': prt. 3 pl., this passage; Holland & Zorman 2007: ganeššir 3 pl. pret.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 19	né-e-ku-šum-mu-uš			nik=a-@Schwester@ACC.PL.C@1.1@ += šummuš@POSS.1PL.ACC.PL.C@@	Holland & Zorman 2007: nekuš acc. pl. of neka- 'sister', 'our own sisters'; -šummuš: Hoffner & Melchert 2008, §6.4; CHD L-N: 425 f.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 2′	IK-KIR			NAKĀRU@feindlich werden@3SG.PST	Holland & Zorman 2007, glossary: IKKIR 'he was inimical'; '(Zalpa) became inimical'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 3′	ḫa-ap-pí-iš-ša			ḫapp=i-@Ḫappi@PNm.NOM.SG.C@38.3@m += ya@CNJadd@@	Holland & Zorman 2007, index: mḪappišš=a under -(y)a 'and'; the name is restored from KBo 3.38 rev. 19′
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 3′	al-ḫi-ú-ta			alḫiut=a-@Alḫiuta@GN.ALL(UNM)@39.2@URU	Holland & Zorman 2007: 'And Ḫappi to Alḫiuta'; KBo 3.38 rev. 19′ has URUAlḫiuti; the line breaks off after the name
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 4′	ḫa-a-ap-pí-iš			ḫapp=i-@Ḫappi@PNm.NOM.SG.C@38.3@m	Holland & Zorman 2007: mḪappiš nom. sg. com., 'Ḫappi says to the men of Zalpa'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 7′	ḫa-ra-aḫ-šu-aš			ḫaraḫšuw=a-@Ḫaraḫšu@GN.ALL(UNM)@39.2@URU += aš@PPRO.3SG.C.NOM@@	Otten 1973: 47: the enclitic pronoun -aš; Starke 1977: 29: Ḫaraḫšua directive + -aš (Holland & Zorman 2007, commentary); 'he reached Ḫaraḫšu'; RGTC 6/2 s.v. Ḫaraḫšu
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 8′	ḫa-a-ap-pí-ša			ḫapp=i-@Ḫappi@PNm.NOM.SG.C@38.3@m += a@CNJctr@@	Holland & Zorman 2007, index: mḪappiš=a under -a 'but'; 'Ḫappi escaped'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	ta-am-na-aš-šu-na			tamnaššu=@Tamnaššu@PNm.ACC.SG.C@@m += a@CNJctr@@	Holland & Zorman 2007, index: mTamnaššun=a under -a 'but'; 'But they captured Tamnaššu alive'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	IṢ-BA-TU			ṢABĀTU@packen@3PL.PST	Holland & Zorman 2007, glossary: IṢBATU (eppir) 'they took, seized', 3 pl.; a construction ad sensum or an error after the singular verbs
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 11′	ḫa-ap-pí-in-na			ḫapp=i-@Ḫappi@PNm.ACC.SG.C@38.3@m += ya@CNJadd@@	Holland & Zorman 2007, index: mḪappinn=a under -(y)a 'and'; 'He demanded Tabarna and Ḫappi'

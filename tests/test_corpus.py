@@ -399,6 +399,26 @@ class Dictionary(unittest.TestCase):
                                                              ["hit", "a", "(u. B.)", "glossar_suche.php?l=a"]])
 
 
+class Possessives(unittest.TestCase):
+    """Akkadian possessive suffixes are found by the spelling of the word."""
+    def test_suffix(self):
+        from hittite_corpus.parse import possessive
+        for text, before, want in (("-ŠU", "s", "ŠU"), ("-ŠA", "s", "ŠA"), ("-SÚ-NU", "s", "ŠUNU"), ("-IA-", "s", "IA"),
+                                   ("-KU-NU", "a", "KUNU"), ("A-BI-ŠU", "", "ŠU"), ("BE-LÍ-IA", "", "IA"), ("QA-AS-SÚ", "", "ŠU"),
+                                   ("-ŠU", "n", None), ("-ŠU", "", None), ("PA-NI", "", None), ("IL-KI", "", None),
+                                   ("PA-A-ŠU", "", None), ("x-ŠU", "", None), ("ŠU", "s", None), ("-LIM", "s", None)):
+            self.assertEqual(possessive(text, before), want, (text, before))
+        self.assertEqual(possessive("-NI", "s", "EN"), "NI")
+        self.assertIsNone(possessive("-NI", "s", "EGIR.KASKAL"))          # ḫarrāni 'of the road'
+
+    def test_word(self):
+        xml = XML.replace("<w>x x<del_fin/></w>", "<w><sGr>DUMU.MUNUS</sGr><d>MEŠ</d><aGr>-ŠA</aGr></w> "
+                          "<w><num>3</num><aGr>-ŠU</aGr></w> <w><aGr>A-BI-KA</aGr>-ma</w><del_fin/>")
+        doc, _ = parse(xml.encode())
+        got = {w["translit"]: {x[1] for x in w["logograms"] if x[0] == "x"} for w in doc.words}
+        self.assertEqual({k: v for k, v in got.items() if v}, {"DUMU.MUNUS-ŠA": {"ŠA"}, "A-BI-KA-ma": {"KA"}})
+
+
 class Corrections(unittest.TestCase):
     """Our analyses are laid over the corpus when the database is built (corrections.py)."""
     ROW = "{}\ttop/Test 1\tTest 1a, obv. 2\t{}\t{}\t{}\t{}\twhy\n"

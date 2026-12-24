@@ -110,7 +110,7 @@ select,.multi summary{appearance:none;-webkit-appearance:none;padding-right:26px
 .signs{margin:10px 0 2px}
 /* fields that describe one thing stand in one frame, which takes no room of its own */
 .group{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px;outline:1px solid var(--line);outline-offset:6px;border-radius:3px}
-@media(min-width:900px){.group{grid-column:span 4;grid-template-columns:subgrid}}
+@media(min-width:900px){.group{grid-column:span 5;grid-template-columns:subgrid}}
 .grid input:is([data-k=lemma],[data-k=form],[data-k=translit])::placeholder{font-style:italic}
 sup{font-style:normal}
 .public .local,body:not(.public) .site{display:none}

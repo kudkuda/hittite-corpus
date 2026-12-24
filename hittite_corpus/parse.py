@@ -30,6 +30,36 @@ _DET = re.compile("|".join(map(re.escape, sorted(DETERMINATIVES, key=len, revers
 _EMPTY = re.compile(r"^[\sxX….\-?!˽]*$")
 
 
+# Akkadian possessive suffixes as they are written: sign(s) -> suffix. -SÚ and -ZU are -ŠU after a dental or sibilant.
+POSSESSIVES = {"IA": "IA", "YA": "IA", "KA": "KA", "KI": "KI", "ŠU": "ŠU", "SÚ": "ŠU", "ZU": "ŠU", "ŠA": "ŠA", "NI": "NI",
+               "KU-NU": "KUNU", "KI-NA": "KINA", "ŠU-NU": "ŠUNU", "SÚ-NU": "ŠUNU", "ZU-NU": "ŠUNU", "ŠI-NA": "ŠINA"}
+_POSS = re.compile(r"^(.*?)-(" + "|".join(sorted(POSSESSIVES, key=len, reverse=True)) + r")-?$")
+# Akkadograms that only end like a suffix: pāšu 'axe', iškunū 'they placed', the goddess Damkina
+NOT_POSSESSIVE = {"PA-A-ŠU", "PA-ŠU", "IŠ-KU-NU", "DAM-KI-NA", "A-ŠA"}
+# after these Sumerograms -NI is the end of the Akkadian word: KASKAL-NI is ḫarrāni, EZEN₄-NI isinni, NA₄-NI abni
+NI_IS_COMPLEMENT = {"KASKAL", "EZEN₄", "NA₄"}
+
+
+def possessive(text, before, logogram=""):
+    """The possessive suffix that an Akkadographic piece of a word ends in, or None. before: the style of the piece
+    in front of it, logogram: its text. DUMU-ŠU and A-BI-ŠU have one; 3-ŠU 'three times' and x-ŠU do not. Inside an Akkadogram
+    -NI and -KI are not looked for: PA-NI, UP-NI, IL-KI are words, and BE-LÍ-NI 'our lord' is lost with them."""
+    text = re.sub(r"[〈〉⟨⟩()?!\s]", "", normalize("NFC", text)).translate(_PLAIN_DIGITS)
+    m = _POSS.match(text)
+    if not m:
+        return None
+    if not m[1]:                                 # the suffix alone: it must follow a logogram
+        if m[2] == "NI" and normalize("NFC", logogram).strip("-. ").split(".")[-1] in NI_IS_COMPLEMENT:
+            return None
+        return POSSESSIVES[m[2]] if before in ("s", "a") else None
+    if m[2] in ("NI", "KI") or text.strip("-") in NOT_POSSESSIVE or not re.search(r"[^\W\d_xX]", m[1]):
+        return None
+    return POSSESSIVES[m[2]]
+
+
+_PLAIN_DIGITS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+
+
 class Word:
     __slots__ = ("parts", "attrs", "clause", "para", "lang", "prep")
 
@@ -417,7 +447,13 @@ class Reader:
             else:
                 runs.append((p[2], p[1]))
         out = set()
+        before = last = ""                       # what the word is written with before this run, determinatives aside
         for st, s in runs:
+            if st == "a":
+                x = possessive(s, before, last)
+                if x:
+                    out.add(("x", x))
+            before, last = (before, last) if st == "d" or not re.search(r"\w", s) else (st, s)
             if st == "d":
                 out |= {("d", DETERMINATIVES[x]) for x in _DET.findall(re.sub(r"[〈〉⟨⟩()?!]", "", normalize("NFC", s)))}
             if st in ("s", "a"):

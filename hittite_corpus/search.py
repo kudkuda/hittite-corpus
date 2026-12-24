@@ -201,15 +201,16 @@ class Corpus:
             if not set(scripts) <= set(SCRIPTS):
                 raise QueryError("script")
             cond.append("(" + " OR ".join(f"({SCRIPTS[x]})" for x in scripts) + ")")
-        preps = t.get("prep") or []
-        preps = [preps] if isinstance(preps, str) else [str(x) for x in preps]
-        if preps:
-            sql = "SELECT k.word FROM logograms g JOIN logogram_links k ON k.logogram = g.id WHERE g.kind = 'p'"
-            if "ANY" in preps:
-                cond.append(f"w.id IN ({sql})")
-            else:
-                cond.append(f"w.id IN ({sql} AND g.text IN ({','.join('?' * len(preps))}))")
-                args += preps
+        for field, kind in (("prep", "p"), ("poss", "x")):   # an Akkadian preposition before the word, a possessive suffix
+            chosen = t.get(field) or []
+            chosen = [chosen] if isinstance(chosen, str) else [str(x) for x in chosen]
+            if chosen:
+                sql = f"SELECT k.word FROM logograms g JOIN logogram_links k ON k.logogram = g.id WHERE g.kind = '{kind}'"
+                if "ANY" in chosen:
+                    cond.append(f"w.id IN ({sql})")
+                else:
+                    cond.append(f"w.id IN ({sql} AND g.text IN ({','.join('?' * len(chosen))}))")
+                    args += chosen
         rcond, rargs = self._reading_cond(t)
         if not cond and not rcond:
             raise QueryError("empty")
