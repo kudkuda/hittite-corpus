@@ -15,7 +15,7 @@ ru: {title:"Хеттский корпус с поиском: слова, фор�
  clauseNote:"Границы клауз размечены только в {n} текстах из {m}: остальные в этом поиске не участвуют.",
  whole:"весь текст", by:"Группировать", forWord:"для слова", n:"Вхождений", d:"Текстов", ipm:"На 1000 слов", shown:"показаны первые {n} из {m}", multi:"Слово с несколькими подходящими разборами учтено в каждой строке.",
  byreading:"по чтениям знака", occ:"Считаются вхождения знака: в одном слове их может быть несколько", st_:"слоговое", st_x:"заглавными, без пометы в TLHdig", st_s:"шумерограмма", st_a:"аккадограмма", st_d:"детерминатив", st_n:"число", bylemma:"по лемме", byform:"по форме", bytranslit:"по написанию", bytag:"по разбору", bycltag:"по энклитикам", bygenre:"по жанру", bydoc:"по тексту", bylang:"по языку",
- chosen:"Разбор выбран в корпусе", auto:"Автоматические варианты, выбор не сделан", noan:"Разбора нет", derived:"форма восстановлена программой", cls:"тип", texts:"текстов",
+ chosen:"Разбор выбран в корпусе", auto:"Автоматические варианты, выбор не сделан", noan:"Разбора в TLHdig нет", ownGloss:"значение логограммы по HFR-Glossar: подставлено программой, в TLHdig его нет", derived:"форма восстановлена программой", cls:"тип", texts:"текстов",
  dicts:"Словари", noDict:"В словарях такой леммы не нашлось.", page_:"с. {n}", noPdf:"свой PDF можно подключить: см. README", otherMeaning:"написание то же, значение другое: проверьте", hfrOnly:"только праздничные ритуалы", volume:"том {v}", chdPage:"{v}, с. {n}", noHead:"статьи с таким заголовком нет в нашем указателе",
  foot:"Данные: {e}, CC BY 4.0. Слов: {w}, с разбором: {r}, из них разбор выбран: {s}.", footHfr:"Глоссарий: {g}, CC BY-SA 4.0.", footTr:"Переводы: {g}, CC BY-SA 4.0.",
  footPublic:"Корпус TLHdig составили G. Müller, D. Prechel, E. Rieken, D. Schwemer. Программа добавила от себя: границы клауз там, где они не размечены; связную запись слова (<i>appa</i> для <i>a-ap-pa</i>) там, где корпус её не даёт; разбивку клинописных строк на слова. Сайт не сохраняет IP-адреса и запросы и не использует cookie. {g}", code:"Код программы и сообщения об ошибках",
@@ -35,7 +35,7 @@ en: {title:"Searchable Hittite corpus: words, forms, signs", other:"Русски
  clauseNote:"Clause boundaries are marked in {n} of {m} texts only: the others are left out of this search.",
  whole:"whole text", by:"Group", forWord:"for word", n:"Hits", d:"Texts", ipm:"Per 1000 words", shown:"first {n} of {m} shown", multi:"A word with several matching readings is counted in each row.",
  byreading:"by reading of the sign", occ:"Occurrences of the sign are counted: a word may have several", st_:"syllabic", st_x:"in capitals, kind not marked in TLHdig", st_s:"Sumerogram", st_a:"Akkadogram", st_d:"determinative", st_n:"number", bylemma:"by lemma", byform:"by form", bytranslit:"by spelling", bytag:"by analysis", bycltag:"by enclitics", bygenre:"by genre", bydoc:"by text", bylang:"by language",
- chosen:"Analysis selected in the corpus", auto:"Automatic candidates, none selected", noan:"No analysis", derived:"form restored by the program", cls:"class", texts:"texts",
+ chosen:"Analysis selected in the corpus", auto:"Automatic candidates, none selected", noan:"No analysis in TLHdig", ownGloss:"meaning of the logogram from the HFR glossary: added by this program, not in TLHdig", derived:"form restored by the program", cls:"class", texts:"texts",
  dicts:"Dictionaries", noDict:"No such lemma was found in the dictionaries.", page_:"p. {n}", noPdf:"you can connect your own PDF, see the README", otherMeaning:"same spelling, other meaning: please check", hfrOnly:"festival rituals only", volume:"volume {v}", chdPage:"{v}, p. {n}", noHead:"our index has no such headword",
  foot:"Data: {e}, CC BY 4.0. Words: {w}, analysed: {r}, with a selected analysis: {s}.", footHfr:"Glossary: {g}, CC BY-SA 4.0.", footTr:"Translations: {g}, CC BY-SA 4.0.",
  footPublic:"TLHdig was compiled by G. Müller, D. Prechel, E. Rieken and D. Schwemer. The program adds three things of its own: clause boundaries where none are marked, the bound transcription of a word (<i>appa</i> for <i>a-ap-pa</i>) where the corpus gives none, and the division of cuneiform lines into words. The site does not store IP addresses or queries and does not use cookies. {g}", code:"Source code and bug reports",
@@ -356,15 +356,17 @@ function linesHTML(lines, ids = [], clauses = [], tr = []) {
     n++;
     const f = w.read[0];
     const gl = f ? esc(f[1] || f[0]) + (f[2] ? ":" + tagged(f[2]) : "") + (f[4] ? "=" + tagged(f[4]) : "") + (w.read.length > 1 ? ` +${w.read.length - 1}` : "") : "";
+    // no analysis in the corpus: the meaning of the logogram from the glossary, marked as ours
+    const og = !f && w.own.length ? esc(w.own[0][1]) + (w.own.length > 1 ? ` +${w.own.length - 1}` : "") : "";
     return between(w.pre, w.pre.includes("<wbr>") || w.added ? last : w.cl, w.added ? last : w.cl) +
       (w.added ? `<span class="cb add" title="${t("addedEdge")}"></span>` : "") +
-      `<button type="button" class="w l-${esc(w.lang)} r${w.rest} ${pale(w.cl)} ${ids.includes(w.id) ? "hitw" : ""}" data-w="${w.id}"><span class="f">${w.html}</span>${cunei(w)}${g && gl ? `<span class="g ${w.sel ? "" : "auto"}">${gl}</span>` : ""}</button>`;
+      `<button type="button" class="w l-${esc(w.lang)} r${w.rest} ${pale(w.cl)} ${ids.includes(w.id) ? "hitw" : ""}" data-w="${w.id}"><span class="f">${w.html}</span>${cunei(w)}${g && gl ? `<span class="g ${w.sel ? "" : "auto"}">${gl}</span>` : g && og ? `<span class="g own" title="${t("ownGloss")}">${og}</span>` : ""}</button>`;
   }).join("") + between(l.tail, all[n - 1]?.cl ?? all[n]?.cl, all[n]?.cl) + "</div>" +
     ($("showtr").checked ? tr.filter(k => l.words.some(w => w.id === k.words[0])).map(kolonHTML).join("") : "")).join("");
 }
 function showWord(w) {
   $("dlgbody").innerHTML = `<h2><span class="w"><span class="f">${w.html}</span></span></h2><p class="mut">${hx(w.form)}${w.derived ? ` (${t("derived")})` : ""} · ${esc((WL[w.lang] || [w.lang, w.lang])[li()])}</p>` +
-    (w.read.length ? `<p>${t(w.sel ? "chosen" : "auto")}:</p><table>` + w.read.map(r => `<tr><td><strong>${hx(r[0])}</strong></td><td>${esc(r[1])}</td><td>${tagged(r[2])}${r[4] ? "=" + tagged(r[4]) : ""}</td><td class="mut">${r[5] ? t("cls") + " " + esc(r[5]) : ""}</td></tr>`).join("") + "</table>" + `<section id="dict"></section><details open><summary>${t("legend")}</summary>${legend([...new Set(w.read.flatMap(r => tagParts(r[2] + "=" + r[4])))])}</details>` : `<p>${t("noan")}</p>`);
+    (w.read.length ? `<p>${t(w.sel ? "chosen" : "auto")}:</p><table>` + w.read.map(r => `<tr><td><strong>${hx(r[0])}</strong></td><td>${esc(r[1])}</td><td>${tagged(r[2])}${r[4] ? "=" + tagged(r[4]) : ""}</td><td class="mut">${r[5] ? t("cls") + " " + esc(r[5]) : ""}</td></tr>`).join("") + "</table>" + `<section id="dict"></section><details open><summary>${t("legend")}</summary>${legend([...new Set(w.read.flatMap(r => tagParts(r[2] + "=" + r[4])))])}</details>` : `<p>${t("noan")}</p>` + (w.own.length ? `<p>${t("ownGloss")}:</p><table>` + w.own.map(([lemma, gloss, url]) => `<tr><td><strong>${ext(url, hx(lemma))}</strong></td><td>‘${esc(gloss)}’</td></tr>`).join("") + "</table>" : ""));
   if (!$("dlg").open) $("dlg").showModal();
   if (w.read.length) showDictionaries(w.id, $("dict"));
 }

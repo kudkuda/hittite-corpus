@@ -60,6 +60,12 @@ The share of selected analyses depends strongly on the genre. Where it is small,
 
 TLHdig and HFR write the same lemma differently: `šipant=` and `šip(p)a(n)t-, išpant- (II, I)`. The program compares the spelling, with its variants, and the German meaning. Among Hittite words with a selected analysis, 82% of the occurrences have an entry: 73% of those written syllabically, 89% of Sumerograms and Akkadograms. For another 1% only the spelling agrees, and the window of the word says so. There are no entries for `nu`, for most place names and for some derived stems (`mem=išk-`). The matches were checked by hand only in samples.
 
+#### Words without analysis
+
+TLHdig leaves some words without any analysis, for example `DUMU.MUNUS{MEŠ}-ŠA` in KBo 22.2 obv. 17. If such a word begins with a Sumerogram or an Akkadogram, the program looks the logogram up in the HFR lists `sgr` and `agr` and shows the German meaning under the word, marked `≈`. The window of the word names the entry and says that the meaning is not from TLHdig. Of the 68,000 words of this kind, 43,000 get a meaning.
+
+The logogram must be whole and must have the accents of the entry, because the accents tell signs apart (`GUB` is not `GÙB`). A logogram of four letters or more may differ in accents if only one entry fits: `DUMU.NITA` is `DUMU.NÍTA` in HFR. An Akkadogram is found in its dictionary form only. Names of gods and persons, broken logograms and suffixes such as `-ŠA` get nothing. A phonetic complement chooses the entry: `EGIR-pa` is the entry `EGIR-pa`, not `EGIR`. This meaning is only shown: the search for a meaning and the statistics do not use it.
+
 ### Chicago Hittite Dictionary
 
 The link opens the PDF of the volume (L–N, P or Š) on the ISAC site at the page where the entry begins. The pages come from the index `hittite_corpus/chd.tsv`. It has only headwords, parts of speech and page numbers, no definitions. The PDFs are not in this repository.

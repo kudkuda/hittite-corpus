@@ -209,6 +209,66 @@ class Matcher:
         return [(i, 0) for i, e in sorted(same.items()) if fits(e)]
 
 
+class Logograms:
+    """The meaning of a logogram for a word that the corpus leaves without analysis: DUMU.MUNUS{MEŠ}-ŠA → ‚Tochter‘.
+
+    Only the logogram that begins the word is looked up, whole and with its accents, which tell signs apart
+    (GUB is not GÙB). A longer one may differ in accents if the glossary has only one such entry (DUMU.NITA is
+    DUMU.NÍTA there). An Akkadogram is found in its dictionary form only; -ŠA after a Sumerogram is not ŠA.
+    Names of gods and persons are left alone: the glossary has UTU as a title, not the Sun-god."""
+    WORD = re.compile(r'^((?:<sup>[^<]*</sup>)*)<b class="([sa])">([^<]*)</b>(.*)$')
+
+    def __init__(self, entries):
+        """entries: (list, lemma, meaning, address) of the glossary"""
+        self.exact, self.near = collections.defaultdict(list), collections.defaultdict(list)
+        for name, lemma, gloss, url in entries:
+            if name not in ("sgr", "agr") or "˽" in lemma:      # LÚ˽É.GAL: two words of the text
+                continue
+            for part in split_lemma(lemma)[0].split(", "):
+                m = re.match(r"(.*?)(?:-(\(?[a-zšḫāēīū].*))?$", part)   # NINDA-a- is NINDA with the stem a-
+                key = self.key(m[1], name)
+                # the ending the entry names: 'pa' of EGIR-pa, 'a-' of a stem, '' of the bare logogram
+                e = (lemma, gloss, HFR + url, fold(m[2] or "").lower())
+                if key and e not in self.exact[name, key]:
+                    self.exact[name, key].append(e)
+                    self.near[name, fold(key)].append(e)
+
+    @staticmethod
+    def key(text, name):
+        text = re.sub(r"[\s°]", "", text.translate(_DIGITS))
+        return fold(text.replace("-", "")) if name == "agr" else exact(text)
+
+    def find(self, html):
+        """[(lemma, meaning, address)] for the HTML of a word"""
+        html = re.sub(r"[\[\]⸢⸣]", "", html)
+        html = re.sub(r'(<b class="([sa])">[^<]*)</b><b class="\2">', r"\1", html)   # [EGI]R is EGIR
+        html = re.sub(r'(<b class="([sa])">[^<]*)</b><b class="\2">', r"\1", html)   # every other join
+        m = self.WORD.match(html)
+        # a name; -ŠA; a broken É.[ or an unread sign; ZAG-ŠEŠ
+        if not m or re.search(r"[Dmf]", re.sub(r"<[^>]+>|[A-Z.]{2,}", "", m[1])) or \
+                re.search(r"^[-.+]|[.+]$|[x?()…]", m[3]) or re.match(r'-?<b class="s">', m[4]):
+            return []
+        name = "sgr" if m[2] == "s" else "agr"
+        key = self.key(m[3].rstrip("-"), name)
+        found = self.exact.get((name, key), [])
+        if not found and name == "sgr" and len(key) > 3:
+            near = self.near.get((name, fold(key)), [])
+            found = near if len({e[:3] for e in near}) == 1 else []
+        end = re.match(r"(?:<sup>[^<]*</sup>)*((?:-?[a-zšḫ₀-₉áàéèíìúù]+)*)", m[4])[1]
+        end = fold(end.replace("-", "")).lower()
+        # EGIR-pa is the entry EGIR-pa; LÚ-na-tar the stem LÚ-natar-; else the entries of the bare logogram
+        best = [e for e in found if end and e[3] == end] or \
+               [e for e in found if end and len(e[3]) > 2 and e[3].endswith("-") and "(" not in e[3] and end.startswith(e[3][:-1])] or \
+               [e for e in found if not e[3]] or found
+        out = {}
+        for e in best:
+            out.setdefault(e[1], e[:3])                      # one line for each meaning
+        return list(out.values())
+
+
+_DIGITS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+
+
 def read_chd():
     """The index of the CHD: spelling → [(volume, page, headword, part of speech)], strict and loose."""
     strict, near = collections.defaultdict(list), collections.defaultdict(list)

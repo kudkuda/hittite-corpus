@@ -399,6 +399,44 @@ class Dictionary(unittest.TestCase):
                                                              ["hit", "a", "(u. B.)", "glossar_suche.php?l=a"]])
 
 
+class LogogramMeanings(unittest.TestCase):
+    """Words that the corpus leaves without analysis get the meaning of their logogram from the glossary."""
+    def setUp(self):
+        self.g = dictionary.Logograms([
+            ["sgr", "DUMU.MUNUS, DUMU.MUNUS-la-", "Tochter", "a"], ["sgr", "DUMU.NÍTA-la-", "Sohn", "b"],
+            ["sgr", "GUB", "stehen", "c"], ["sgr", "GÙB-la ADV", "links", "d"], ["sgr", "UTU", "Meine Sonne", "e"],
+            ["sgr", "EGIR", "hinter", "f"], ["sgr", "EGIR-pa ADV", "zurück", "g"], ["sgr", "LÚ˽É.GAL", "Palastbediensteter", "h"],
+            ["sgr", "LÚ, LÚ-(n)a-", "Mann", "i"], ["sgr", "LÚ-natar-", "Menschheit", "j"], ["sgr", "É", "Haus", "k"],
+            ["agr", "ŠA", "des/der", "l"], ["agr", "QĀTAMMA", "ebenso", "m"], ["hit", "DUMU", "no logogram list", "n"]])
+
+    def meanings(self, html):
+        return [e[1] for e in self.g.find(html)]
+
+    def test_possessive_and_damage(self):
+        # KBo 22.2 obv. 17: the Akkadian suffix is not the preposition ŠA
+        self.assertEqual(self.meanings('<b class="s">DUMU.MUNUS</b>⸢<sup>MEŠ</sup><b class="a">-ŠA</b>⸣'), ["Tochter"])
+        self.assertEqual(self.meanings('<b class="s">DUMU.</b>⸢<b class="s">NITA</b>⸣<sup>MEŠ</sup><b class="a">-ŠA</b>'), ["Sohn"])
+        self.assertEqual(self.g.find('<b class="s">DUMU.MUNUS</b>')[0][2], dictionary.HFR + "a")
+        self.assertEqual(self.meanings('<b class="a">-ŠA</b>'), [])
+        self.assertEqual(self.meanings('<b class="a">QA-TAM-MA</b>'), ["ebenso"])
+
+    def test_signs_are_not_mixed(self):
+        self.assertEqual(self.meanings('<b class="s">GUB</b>-ri'), ["stehen"])
+        self.assertEqual(self.meanings('<b class="s">GÙB</b>-la'), ["links"])
+        self.assertEqual(self.meanings('<b class="s">GÙB.BU</b>'), [])
+
+    def test_endings(self):
+        self.assertEqual(self.meanings('<b class="s">EGIR</b>-pa'), ["zurück"])
+        self.assertEqual(self.meanings('<b class="s">EGIR</b>'), ["hinter"])
+        self.assertEqual(self.meanings('<b class="s">LÚ</b>-na-tar'), ["Menschheit"])
+        self.assertEqual(self.meanings('<b class="s">LÚ</b><sup>MEŠ</sup>-eš'), ["Mann"])
+
+    def test_left_alone(self):
+        for html in ('<sup>D</sup><b class="s">UTU</b>', '<sup>m</sup><b class="s">GUB</b>-<b class="s">LÚ</b>',
+                     '<b class="s">É.</b>[', '<b class="s">x</b>', '<b class="s">LÚ.É.GAL</b>', 'pa-iz-zi'):
+            self.assertEqual(self.meanings(html), [], html)
+
+
 class Database(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
