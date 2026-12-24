@@ -222,7 +222,10 @@ class Corpus:
         return bool(rcond)
 
     def _docs(self, db, q):
-        """Temp table of admitted documents, or None for the whole corpus."""
+        """Temp table of admitted documents; False for the whole corpus.
+
+        A tablet that the source holds twice with the same text (docs.same) is admitted once. Its other copy
+        is admitted only if the filters leave out the first one: the same tablet under another CTH number."""
         cond, args = [], []
         genres = [g for g in q.get("genres") or [] if isinstance(g, str)]
         if genres:
@@ -240,10 +243,13 @@ class Corpus:
         names = tablet_names(q.get("doc"))
         if not cond and not names:
             return False
+        found = {i: same for i, name, same in db.execute(
+            "SELECT id, name_k, same FROM docs" + (" WHERE " + " AND ".join(cond) if cond else ""), args)
+            if not names or names.search(name)}
         db.execute("CREATE TEMP TABLE dd(id INTEGER PRIMARY KEY)")
-        db.executemany("INSERT INTO dd VALUES(?)", [(i,) for i, name in db.execute(
-            "SELECT id, name_k FROM docs" + (" WHERE " + " AND ".join(cond) if cond else ""), args)
-            if not names or names.search(name)])
+        once = set()                             # of several copies without the first one, one is enough
+        db.executemany("INSERT INTO dd VALUES(?)", [(i,) for i, same in found.items() if same is None or not (
+            same in found or same in once or once.add(same))])
         return True
 
     # ------------------------------------------------------------ whole query
@@ -281,6 +287,8 @@ class Corpus:
                             f"AND w{i}.doc = {p}.doc AND w{i}.{unit} = {p}.{unit}")
             if self._docs(db, q):
                 cond.append("w0.doc IN (SELECT id FROM dd)")
+            else:
+                cond.append("w0.doc NOT IN (SELECT id FROM docs WHERE same IS NOT NULL)")
             if not isinstance(q.get("lang") or "", str):
                 raise QueryError("lang")
             for i in range(len(terms)):
@@ -473,7 +481,7 @@ class Corpus:
                 sql = f"""SELECT {val} v, count(*) n, count(DISTINCT w.doc) d FROM s JOIN words w ON w.id = s.id
                           JOIN docs d ON d.id = w.doc GROUP BY v ORDER BY n DESC, v"""
             out = [list(r) for r in db.execute(sql)]
-            sizes = dict(db.execute("SELECT genre, sum(words) FROM docs GROUP BY genre")) if by == "genre" else {}
+            sizes = dict(db.execute("SELECT genre, sum(words) FROM docs WHERE same IS NULL GROUP BY genre")) if by == "genre" else {}
             return dict(total=len(rows), rows=out, sizes=sizes)
         finally:
             db.close()

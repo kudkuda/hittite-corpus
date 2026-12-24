@@ -98,7 +98,7 @@ The four fields in the frame describe heterograms and work together.
 | Field | What it finds | Example |
 |---|---|---|
 | **Heterogram** | Words written with a Sumerogram or Akkadogram: **any**; **no syllabic part** (LUGAL, DINGIR-*LIM*); **with a syllabic part** (LUGAL-*uš*, LUGAL-*ma*). Determinatives and digits do not count | “with a syllabic part” |
-| **Sumerogram** | A Sumerogram inside the word; `*` means any Sumerogram | `LUGAL`, `*` |
+| **Sumerogram** | A Sumerogram inside the word; `*` means any Sumerogram. A compound is one Sumerogram: `LUGAL` does not find MUNUS.LUGAL or DUMU.LUGAL, `*LUGAL*` finds them all, `*.LUGAL` only the compounds that end in LUGAL | `LUGAL`, `*LUGAL*`, `*` |
 | **Akkadogram** | An Akkadogram inside the word; `*` means any Akkadogram | `LIM` finds DINGIR-*LIM* |
 | **With Akk. preposition** | The word governed by an Akkadian preposition: any, *ŠA*, *A-NA*, *I-NA*, *IŠ-TU* / *TA*, *IT-TI*, *QA-DU*, *AŠ-ŠUM*, *PA-NI*, *ŠA-PAL* | *ŠA* finds LUGAL in *ŠA* LUGAL |
 | **Determinative** | A determinative in the writing of the word. The list is grouped: names (D, m, f), people, places, objects and materials, food and plants, animals, and the plural marks MEŠ, ḪI.A | `URU` finds <sup>URU</sup>*ḫa-at-tu-ša*, but not the word URU ‘town’ |
@@ -235,6 +235,7 @@ In the results a boundary from the corpus is a solid bar and a restored one is d
 - **Clause boundaries are not marked everywhere.** A search “within a clause” covers 3,548 of the 24,131 texts.
 - **Few texts have a translation.** Only 276 tablets have one, about 41,000 words: mostly oracles, then festival rituals, the laws and a few letters. For 1,165 more the program links to an online edition instead, because that edition states no licence.
 - **Some information comes from this program,** not from the editors: clause boundaries where none are marked, the bound transcription of a word (*appa* for *a-ap-pa*) where the corpus gives none, the division of cuneiform lines into words, the matches with dictionaries and translations.
+- **A tablet that TLHdig holds twice is found once.** 55 files repeat another file of the same tablet with the same text: in a second project, or under a second CTH number. The search shows the copy with more selected analyses. The other copy appears only if you filter by a CTH number or genre that it alone has.
 
 Exact figures, rules and other limitations: [docs/details.md](docs/details.md).
 

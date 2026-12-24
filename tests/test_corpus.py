@@ -521,11 +521,11 @@ class Database(unittest.TestCase):
             self.count({})
 
     def other(self, name, files):
-        """A database of its own: {file name: body of the text}"""
+        """A database of its own: {file name, or folder/file name: body of the text}"""
         z, db = os.path.join(self.dir.name, name + ".zip"), os.path.join(self.dir.name, name + ".sqlite")
         with zipfile.ZipFile(z, "w") as f:
             for title, body in files.items():
-                f.writestr(f"top/CTH 1_XML_TLH/{title}.xml", f"<t>{body}</t>")
+                f.writestr("top/" + ("" if "/" in title else "CTH 1_XML_TLH/") + f"{title}.xml", f"<t>{body}</t>")
         with contextlib.redirect_stdout(io.StringIO()):
             build.build(z, db, 1)
         return Corpus(db)
@@ -564,6 +564,30 @@ class Database(unittest.TestCase):
         self.assertEqual(find("dai-/te-/ti(ya)-"), {"dai-/te-/ti(ya)-"})
         self.assertEqual(find("ḫalz=ai-"), {"ḫalz=ai-"})
         self.assertEqual(find("/"), set())
+
+    def test_tablet_held_twice_is_found_once(self):
+        nu = '<lb lnr="1" lg="Hit"/><w>nu</w> <w{}>ta</w>'
+        c = self.other("copies", {
+            "CTH 390_XML_TLH/A 1": nu.format(""), "CTH 390_XML_HFR/A 1": nu.format(' mrp0sel="1" mrp1="ta@@CONNt@@"'),   # two projects
+            "CTH 999_XML_TLH/A 1": nu.format(""), "CTH 998_XML_TLH/A 1": nu.format(""),                               # other numbers
+            "CTH 390_XML_TLH/A 2": nu.format("") + " <w>šu</w>", "CTH 999_XML_TLH/A 2": nu.format(""),                # not the same text
+            "CTH 500_XML_TLH/B 1": nu.format("")})                                                                    # not the same tablet
+
+        def find(**k):
+            q = dict(k, terms=[{"form": "nu"}], size=100)
+            hits = sorted((h["doc"], h["cth"]) for h in c.search(q)["hits"])
+            self.assertEqual(len(hits), len(list(c.export(q))) - 1)
+            self.assertEqual(len(hits), sum(r[1] for r in c.stats(dict(q, by="doc"))["rows"]))
+            return hits
+        self.assertEqual(find(), [("A 1", 390), ("A 2", 390), ("A 2", 999), ("B 1", 500)])
+        self.assertEqual(find(doc="A 1"), [("A 1", 390)])
+        self.assertEqual(find(cth="390"), [("A 1", 390), ("A 2", 390)])
+        self.assertEqual(find(cth="999"), [("A 1", 999), ("A 2", 999)])          # the copy is still there for its number
+        self.assertEqual(find(cth="998-999"), [("A 1", 998), ("A 2", 999)])
+        self.assertEqual(find(cth="390, 999"), [("A 1", 390), ("A 2", 390), ("A 2", 999)])
+        # the copy shown is the one with the analysis
+        self.assertEqual(c.search({"terms": [{"lemma": "ta"}]})["total"], 1)
+        self.assertEqual(c.info()["meta"]["copies"], "3")
 
     def test_tablet_filter(self):
         names = ["KUB 1.1+", "KUB 1.13", "KUB 41.1", "KUB 1.1a", "KBo 69.1", "Bo 69", "Bo 6903", "KBo 3.22", "KUB 3.22", "DBH 46_2.13"]

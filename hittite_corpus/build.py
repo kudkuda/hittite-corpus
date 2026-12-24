@@ -20,14 +20,14 @@ DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "14"
+SCHEMA_VERSION = "15"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
 SCHEMA = """
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE docs(id INTEGER PRIMARY KEY, name TEXT, name_k TEXT, cth INT, genre TEXT, project TEXT,
-                  file TEXT, words INT, clauses INT, wellformed INT);
+                  file TEXT, words INT, clauses INT, wellformed INT, same INT);
 CREATE TABLE lines(id INTEGER PRIMARY KEY, doc INT, label TEXT, tail TEXT);
 CREATE TABLE words(id INTEGER PRIMARY KEY, doc INT, line INT, clause INT, para INT, lang TEXT,
                    form TEXT, form_k TEXT, translit TEXT, translit_k TEXT, html TEXT, pre TEXT,
@@ -152,6 +152,14 @@ def fill_forms(db, stat):
     stat["derived_forms"] = cur.rowcount
 
 
+def mark_copies(db, copies):
+    """A tablet that the source holds twice with the same text, in two projects or under two CTH numbers:
+    docs.same of every further copy names the copy that is shown. Returns the number of further copies."""
+    same = [(min(group)[2], did) for group in copies.values() for _, _, did in group if did != min(group)[2]]
+    db.executemany("UPDATE docs SET same = ? WHERE id = ?", same)
+    return len(same)
+
+
 def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
     """glossary: the entries of HFR-Glossar, see dictionary.load(); translated: the editions, see editions.read()"""
     t0 = time.time()
@@ -166,6 +174,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
     logos = {}
     ids, stat = {}, dict(words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[])
     wid = lid = cid = cid2 = pid = 0
+    copies = {}                                  # (name, text): the files that hold it
     print(f"Строю базу / building the database: {len(names)} files")
     with mp.Pool(jobs, _open, (zip_path,)) as pool:
         for did, res in enumerate(pool.imap(_work, names, chunksize=24), 1):
@@ -180,9 +189,13 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
                 lines = [(l, t.replace(CLAUSE_MARK, "").strip()) for l, t in lines]
                 for w in words:
                     w["pre"] = w["pre"].replace(CLAUSE_MARK, "").strip()
-            db.execute("INSERT INTO docs VALUES(?,?,?,?,?,?,?,?,?,?)",
+            db.execute("INSERT INTO docs VALUES(?,?,?,?,?,?,?,?,?,?,NULL)",
                        (did, title, fold(title).lower(), cth, genre_of(cth), (m and m[2]) or "", base,
                         len(words), n_clb if use_cl else 0, int(ok)))
+            if words:                            # the best analysed copy goes first, then the one with clauses
+                text = hashlib.md5(repr([(w["line"], w["html"]) for w in words]).encode()).digest()
+                copies.setdefault((title, text), []).append(
+                    (-sum(w["selected"] and not w["prep"] for w in words), -(n_clb if use_cl else 0), did))
             db.executemany("INSERT INTO lines VALUES(?,?,?,?)",
                            [(lid + i, did, line_label(l, mss), t) for i, (l, t) in enumerate(lines, 1)])
             wrows, links, llinks = [], [], []
@@ -232,6 +245,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
         db.executemany("INSERT OR IGNORE INTO lemma_keys VALUES(?,?)", [(k, i) for k in lemma_keys(r.lemma)])
     db.executemany("INSERT INTO logograms VALUES(?,?,?,?)",
                    [(i, kind, text, fold(text).replace("+", "-")) for (kind, text), i in logos.items()])
+    stat["copies"] = mark_copies(db, copies)
     fill_forms(db, stat)
     db.executemany("INSERT INTO loose_forms VALUES(?,?)",
                    [(f, loose(f)) for f, in db.execute("SELECT DISTINCT form FROM words").fetchall()])
