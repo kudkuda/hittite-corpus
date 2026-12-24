@@ -28,7 +28,7 @@ If the build stops at the download, run the last command again: what has been do
 |---|---|
 | See if it works | `docker compose ps`: the service `search` must be “healthy” |
 | Read the messages | `docker compose logs` |
-| Update the program | `git pull && docker compose up -d --build` |
+| Update the program | `git pull && docker compose up -d --build`. It takes under a minute; the database is built again (six minutes) only if the files it is built from have changed |
 | Update the glossary | `docker builder prune -a`, then `docker compose build --no-cache && docker compose up -d` |
 | Stop | `docker compose down` |
 

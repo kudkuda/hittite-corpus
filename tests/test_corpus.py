@@ -272,6 +272,24 @@ class Files(unittest.TestCase):
         self.assertEqual(len(doc.words), 5)
 
 
+class Image(unittest.TestCase):
+    def test_dockerfile_copies_what_the_database_is_built_from(self):
+        # the build stage lists its modules by name, so that other changes do not build the database again
+        import re
+        import subprocess
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        code = "import sys; from hittite_corpus import build, dictionary, editions; " \
+               "print(' '.join(m.split('.')[-1] for m in sys.modules if m.startswith('hittite_corpus.')))"
+        used = set(subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, check=True).stdout.split())
+        stage = open(os.path.join(root, "Dockerfile"), encoding="utf-8").read().split("\nFROM ")[1]
+        copied = set(re.findall(r"hittite_corpus/(\w+)\.py", stage))
+        self.assertEqual(used - copied, set())
+        self.assertNotIn("server", copied)
+        self.assertNotIn("hittite_corpus hittite_corpus", stage)
+        data = {f.rsplit(".", 1)[1] for f in os.listdir(os.path.join(root, "hittite_corpus")) if "." in f and not f.endswith(".py")}
+        self.assertEqual({e for e in data if f"hittite_corpus/*.{e}" not in stage}, set())
+
+
 class Dictionary(unittest.TestCase):
     ENTRIES = [["hit", "šip(p)a(n)t-, išpant- (II, I)", "libieren, weihen", "1"], ["hit", "išpant- gen. c.", "Nacht", "2"],
                ["sgr", "ŠÀ", "in", "3"], ["agr", "ŠA", "des/der", "4"], ["hit", "nu(t)- luw. gen. n.", "Zustimmung", "5"],
