@@ -400,23 +400,51 @@ class Dictionary(unittest.TestCase):
 
 
 class Possessives(unittest.TestCase):
-    """Akkadian possessive suffixes are found by the spelling of the word."""
-    def test_suffix(self):
+    """Akkadian possessive suffixes: found in the spelling, written in one way in the tag."""
+    def test_spelling(self):
         from hittite_corpus.parse import possessive
-        for text, before, want in (("-ŠU", "s", "ŠU"), ("-ŠA", "s", "ŠA"), ("-SÚ-NU", "s", "ŠUNU"), ("-IA-", "s", "IA"),
-                                   ("-KU-NU", "a", "KUNU"), ("A-BI-ŠU", "", "ŠU"), ("BE-LÍ-IA", "", "IA"), ("QA-AS-SÚ", "", "ŠU"),
-                                   ("-ŠU", "n", None), ("-ŠU", "", None), ("PA-NI", "", None), ("IL-KI", "", None),
-                                   ("PA-A-ŠU", "", None), ("x-ŠU", "", None), ("ŠU", "s", None), ("-LIM", "s", None)):
-            self.assertEqual(possessive(text, before), want, (text, before))
-        self.assertEqual(possessive("-NI", "s", "EN"), "NI")
-        self.assertIsNone(possessive("-NI", "s", "EGIR.KASKAL"))          # ḫarrāni 'of the road'
+        for text, before, logogram, want in (
+                ("-ŠU", "s", "DUMU", ("ŠU", "DUMU-ŠU", True)), ("-ŠÚ", "s", "NUMUN", ("ŠU", "NUMUN-ŠÚ", True)),
+                ("-SÚ-NU", "s", "É", ("ŠUNU", "É-SÚ-NU", True)), ("-KA-MA", "s", "ARAD", ("KA", "ARAD-KA", True)),
+                ("A-BI-ŠU", "", "", ("ŠU", "A-BI-ŠU", True)), ("BE-LÍ-NI", "", "", ("NI", "BE-LÍ-NI", False)),
+                ("PA-NI", "", "", ("NI", "PA-NI", False)), ("-NI", "s", "EGIR.KASKAL", ("NI", "EGIR.KASKAL-NI", False)),
+                ("-NI", "s", "EN", ("NI", "EN-NI", True)), ("-ŠI", "s", "UTU", ("IA", "UTU-ŠI", True)),
+                ("-ŠU", "n", "3", None), ("-ŠU", "", "", None), ("PA-A-ŠU", "", "", None), ("x-ŠU", "", "", None),
+                ("ŠU", "s", "DUMU", None), ("-LIM", "s", "DINGIR", None), ("-ŠI", "s", "IGI", None)):
+            self.assertEqual(possessive(text, before, logogram), want, (text, before))
+
+    def test_tags(self):
+        from hittite_corpus.morph import Reading, possessive_tags
+        def tags(tag, *spelt):
+            got, suffix = possessive_tags([Reading("x", "", tag, "", "", "", "")], *spelt)
+            return got[0].tag, suffix
+        for tag, spelt, want in (
+                ("NOM.SG(UNM)_DEM2/3.GEN.SG", ("ŠU", True), ("NOM.SG(UNM)_PPRO.3SG.M.GEN", "ŠU")),
+                ("NOM.SG(UNM)_PPRO.3SG.GEN", (), ("NOM.SG(UNM)_PPRO.3SG.M.GEN", "ŠU")),
+                ("ACC.PL(UNM)_DEM2/3.GEN.SG.F", ("ŠA", True), ("ACC.PL(UNM)_PPRO.3SG.F.GEN", "ŠA")),
+                ("D/L.SG_DEM2/2.GEN.PL", ("KUNU", True), ("D/L.SG_PPRO.2PL.M.GEN", "KUNU")),     # the spelling decides
+                ("GEN.SG(UNM)_DEM2/3.GEN.P", (), ("GEN.SG(UNM)_PPRO.3PL.M.GEN", "ŠUNU")),
+                ("VOC.SG_PPRO.1SG.GEN.SG", (), ("VOC.SG_PPRO.1SG.GEN", "IA")),
+                ("VOC.SG(UNM)_ PPRO.1SG.GEN.SG", ("NI", False), ("VOC.SG(UNM)_PPRO.1PL.GEN", "NI")),
+                ("POSP_PPRO.3SG.D/L", ("ŠU", True), ("POSP_PPRO.3SG.M.GEN", "ŠU")),
+                ("NOM.SG(UNM)_PPRO.2SG.GEN_QUOT", ("KA", True), ("NOM.SG(UNM)_PPRO.2SG.M.GEN_QUOT", "KA")),
+                ("…:D/L.SG", ("ŠU", True), ("…:D/L.SG_PPRO.3SG.M.GEN", "ŠU")),                   # the tag had no suffix
+                ("ACC.SG(UNM)=POSS.3SG.ACC.SG.N", ("ŠU", True), ("ACC.SG(UNM)_PPRO.3SG.M.GEN", "ŠU")),
+                ("…:D/L.SG", ("NI", False), ("…:D/L.SG", None)),                                 # KASKAL-NI
+                ("ADV", ("ŠU", True), ("ADV", None)),                                             # EGIR-ŠU 'afterwards'
+                ("3PL.PST", ("ŠU", True), ("3PL.PST", None)),
+                ("DEM2/3.NOM.SG.C", (), ("DEM2/3.NOM.SG.C", None))):                              # apāš itself
+            self.assertEqual(tags(tag, *spelt), want, tag)
+        juniper = [Reading("BURĀŠU", "Wacholder", "ACC.SG(UNM)", "", "", "", "")]
+        self.assertEqual(possessive_tags(juniper, "ŠU", True), (juniper, None))
 
     def test_word(self):
         xml = XML.replace("<w>x x<del_fin/></w>", "<w><sGr>DUMU.MUNUS</sGr><d>MEŠ</d><aGr>-ŠA</aGr></w> "
                           "<w><num>3</num><aGr>-ŠU</aGr></w> <w><aGr>A-BI-KA</aGr>-ma</w><del_fin/>")
         doc, _ = parse(xml.encode())
-        got = {w["translit"]: {x[1] for x in w["logograms"] if x[0] == "x"} for w in doc.words}
-        self.assertEqual({k: v for k, v in got.items() if v}, {"DUMU.MUNUS-ŠA": {"ŠA"}, "A-BI-KA-ma": {"KA"}})
+        got = {w["translit"]: [x[1] for x in w["logograms"] if x[0] == "x?"] for w in doc.words}
+        self.assertEqual({k: v for k, v in got.items() if v}, {"DUMU.MUNUS-ŠA": [("ŠA", "DUMU.MUNUS-ŠA", True)],
+                                                               "A-BI-KA-ma": [("KA", "A-BI-KA", True)]})
 
 
 class Corrections(unittest.TestCase):

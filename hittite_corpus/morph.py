@@ -125,6 +125,61 @@ def features(r):
     return out
 
 
+# One way to write an Akkadian possessive suffix in a tag. TLHdig has six: _DEM2/3.GEN.SG, _PPRO.3SG.GEN,
+# _PPRO.3SG.M.GEN, _PPRO.3SG.D/L, =POSS.3SG…, and nothing at all.
+POSSESSIVE_TAGS = {"IA": "PPRO.1SG.GEN", "KA": "PPRO.2SG.M.GEN", "KI": "PPRO.2SG.F.GEN", "ŠU": "PPRO.3SG.M.GEN",
+                   "ŠA": "PPRO.3SG.F.GEN", "NI": "PPRO.1PL.GEN", "KUNU": "PPRO.2PL.M.GEN", "KINA": "PPRO.2PL.F.GEN",
+                   "ŠUNU": "PPRO.3PL.M.GEN", "ŠINA": "PPRO.3PL.F.GEN"}
+_SUFFIX_PART = re.compile(r"_ ?(?:(?:PPRO|POSS)\.([123])(SG|PL)(?:\.([CMF]))?|DEM2/[23])\.(?:GEN|D/L)"
+                          r"((?:\.(?:SG|PL|P|F|M))*)(?:\(UNM\))?(?![A-Za-z0-9/])")
+_PERSONS = {"1SG": "IA", "2SG": "KA", "3SG": "ŠU", "1PL": "NI", "2PL": "KUNU", "3PL": "ŠUNU"}
+_FEMININE = {"KA": "KI", "ŠU": "ŠA", "KUNU": "KINA", "ŠUNU": "ŠINA"}
+_CASE = re.compile(r"(?<![\w/])(?:NOM|ACC|GEN|D/L|DAT|LOC|ABL|INS|ALL|VOC|STF|POSP)(?![\w/])")
+
+
+def _tagged_suffix(m):
+    s = _PERSONS[m[1] + m[2]] if m[1] else "ŠUNU" if ".P" in m[4] else "ŠU"
+    return _FEMININE.get(s, s) if m[3] == "F" or ".F" in m[4] else s
+
+
+_PLAIN = str.maketrans("ĀĒĪŪÂÊÎÛ", "AEIUAEIU")
+_STEM_ENDS = {"IA": ("IA", "YA"), "ŠU": ("ŠU", "SU", "ZU"), "ŠUNU": ("ŠUNU", "SUNU")}
+
+
+def _ends_so(lemma, suffix):
+    """BURĀŠU 'juniper' written BU-RA-A-ŠU ends in -ŠU itself. A lemma given as a spelling, A-BU-KA, says nothing."""
+    return "-" not in lemma and lemma.upper().translate(_PLAIN).endswith(_STEM_ENDS.get(suffix, (suffix,)))
+
+
+def possessive_tags(readings, written=None, sure=False):
+    """The readings of a logographic word with the possessive suffix written in one way: (readings, suffix or None).
+    written: the suffix that the spelling shows, see parse.possessive(). It decides where the tag says otherwise
+    (DINGIR-LIM-KU-NU tagged _DEM2/2.GEN.PL). If the spelling is sure and a nominal reading names no suffix, the
+    suffix is added to its tag; =POSS.3SG…, the Hittite enclitic that TLHdig sometimes gives for it, is taken out.
+    Adverbs (EGIR-ŠU 'afterwards'), verbs and words whose stem ends so (burāšu) are left alone."""
+    out, found = [], None
+    for r in readings:
+        tag = r.tag
+        if _SUFFIX_PART.search(tag):
+            def one(m):
+                nonlocal found
+                found = written or _tagged_suffix(m)
+                return "_" + POSSESSIVE_TAGS[found]
+            tag = _SUFFIX_PART.sub(one, tag)
+        elif written and sure and not _ends_so(r.lemma, written):
+            alts = []
+            for alt in tag.split("||"):
+                base, *inside = alt.split("=")
+                if _CASE.search(base):
+                    found = written
+                    base = base.rstrip() + "_" + POSSESSIVE_TAGS[written]
+                    inside = [x for x in inside if not x.strip().startswith("POSS")]
+                alts.append("=".join([base] + inside))
+            tag = "||".join(alts)
+        out.append(r if tag == r.tag else r._replace(tag=tag))
+    return list(dict.fromkeys(out)), found
+
+
 def _tag_features(tag):
     out = set()
     if not tag:

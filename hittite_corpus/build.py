@@ -14,7 +14,7 @@ import zipfile
 
 from . import corrections, dictionary, editions
 from .genres import genre_of
-from .morph import bound, features, fold, lemma_keys, loose
+from .morph import bound, features, fold, lemma_keys, loose, possessive_tags
 from .parse import CLAUSE_MARK, MIDDLE, parse
 
 EDITION = "TLHdig Beta 0.4"
@@ -22,7 +22,7 @@ DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "16"
+SCHEMA_VERSION = "17"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
@@ -237,8 +237,9 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     db = sqlite3.connect(tmp)
     db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-200000;" + SCHEMA)
     logos = {}
+    poss_known, poss_denied, poss_wait, poss_again = set(), set(), [], []   # spellings analysed with a possessive suffix and without; words waiting
     lost = []
-    ids, stat = {}, dict(corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
+    ids, stat = {}, dict(possessive_tags=0, corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
     wid = lid = cid = cid2 = pid = 0
     print(f"Строю базу / building the database: {len(names)} files")
     with mp.Pool(jobs, _open, (zip_path,)) as pool:
@@ -267,6 +268,23 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
             wrows, links, llinks = [], [], []
             for w in words:
                 wid += 1
+                # an Akkadian possessive suffix: one tag for it, and the word is found by it
+                spelt = next((x[1] for x in w["logograms"] if x[0] == "x?"), None)
+                w["logograms"] = {x for x in w["logograms"] if x[0] != "x?"}
+                if not w["prep"] and w["script"] & 3:
+                    suffix, key, sure = spelt or (None, None, False)
+                    was = w["readings"]
+                    w["readings"], tagged = possessive_tags(was, suffix, sure)
+                    stat["possessive_tags"] += w["readings"] != was
+                    if tagged:
+                        w["logograms"].add(("x", tagged))
+                        poss_known.add(key)
+                    elif suffix and (not was or any(not r.tag for r in was)):
+                        poss_wait.append((wid, key, suffix, sure))   # no analysis: the spelling is all there is
+                    elif suffix and not sure:
+                        poss_again.append((wid, key, suffix, was))
+                    elif suffix:
+                        poss_denied.add(key)
                 rids = []
                 for r in w["readings"]:
                     rid = ids.get(r)
@@ -303,6 +321,18 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
             if ok != 1:
                 stat["repaired" if ok else "malformed"].append(f"{folder}/{base}")
             progress(did, len(names))
+    # A word without analysis goes by its spelling and by the same spelling analysed elsewhere: BE-LÍ-NI has
+    # a suffix because it is tagged so, PA-NI has none; BU-RA-A-ŠU is juniper, EGIR-ŠU both 'behind him' and 'then'
+    late = [(logos.setdefault(("x", suffix), len(logos) + 1), w) for w, key, suffix, sure in poss_wait
+            if key in poss_known or sure and key not in poss_denied]
+    for w, key, suffix, was in poss_again:       # analysed, but this BE-LÍ-NI was left without the suffix
+        new, tagged = possessive_tags(was, suffix, True) if key in poss_known else (was, None)
+        if tagged:
+            db.execute("DELETE FROM links WHERE word = ?", (w,))
+            db.executemany("INSERT INTO links VALUES(?,?)", [(ids.setdefault(r, len(ids) + 1), w) for r in new])
+            late.append((logos.setdefault(("x", tagged), len(logos) + 1), w))
+            stat["possessive_tags"] += 1
+    db.executemany("INSERT INTO logogram_links VALUES(?,?)", late)
     lost += [c for rows in corrected.values() for c in rows]     # no such file
     stat["corrections_lost"] = len(lost)
     print("\n  индексы / indexes ...")

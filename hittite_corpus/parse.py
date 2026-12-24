@@ -31,30 +31,37 @@ _EMPTY = re.compile(r"^[\sxX….\-?!˽]*$")
 
 
 # Akkadian possessive suffixes as they are written: sign(s) -> suffix. -SÚ and -ZU are -ŠU after a dental or sibilant.
-POSSESSIVES = {"IA": "IA", "YA": "IA", "KA": "KA", "KI": "KI", "ŠU": "ŠU", "SÚ": "ŠU", "ZU": "ŠU", "ŠA": "ŠA", "NI": "NI",
-               "KU-NU": "KUNU", "KI-NA": "KINA", "ŠU-NU": "ŠUNU", "SÚ-NU": "ŠUNU", "ZU-NU": "ŠUNU", "ŠI-NA": "ŠINA"}
-_POSS = re.compile(r"^(.*?)-(" + "|".join(sorted(POSSESSIVES, key=len, reverse=True)) + r")-?$")
-# Akkadograms that only end like a suffix: pāšu 'axe', iškunū 'they placed', the goddess Damkina
-NOT_POSSESSIVE = {"PA-A-ŠU", "PA-ŠU", "IŠ-KU-NU", "DAM-KI-NA", "A-ŠA"}
+POSSESSIVES = {"IA": "IA", "YA": "IA", "KA": "KA", "KI": "KI", "ŠU": "ŠU", "ŠÚ": "ŠU", "SÚ": "ŠU", "ZU": "ŠU", "ŠA": "ŠA",
+               "NI": "NI", "KU-NU": "KUNU", "KI-NA": "KINA", "ŠU-NU": "ŠUNU", "ŠÚ-NU": "ŠUNU", "SÚ-NU": "ŠUNU",
+               "ZU-NU": "ŠUNU", "ŠI-NA": "ŠINA"}
+_POSS = re.compile(r"^(.*?)-(" + "|".join(sorted(POSSESSIVES, key=len, reverse=True)) + r")(?:-MA)?-?$")
+# Akkadograms that only end like a suffix: pāšu 'axe', iškunū 'they placed', the goddess Damkina, umma šunu-ma
+NOT_POSSESSIVE = {"PA-A-ŠU", "PA-ŠU", "IŠ-KU-NU", "DAM-KI-NA", "A-ŠA", "UM-MA-ŠU-NU-MA", "UM-MA-ŠU-NU"}
 # after these Sumerograms -NI is the end of the Akkadian word: KASKAL-NI is ḫarrāni, EZEN₄-NI isinni, NA₄-NI abni
 NI_IS_COMPLEMENT = {"KASKAL", "EZEN₄", "NA₄"}
 
 
 def possessive(text, before, logogram=""):
-    """The possessive suffix that an Akkadographic piece of a word ends in, or None. before: the style of the piece
-    in front of it, logogram: its text. DUMU-ŠU and A-BI-ŠU have one; 3-ŠU 'three times' and x-ŠU do not. Inside an Akkadogram
-    -NI and -KI are not looked for: PA-NI, UP-NI, IL-KI are words, and BE-LÍ-NI 'our lord' is lost with them."""
+    """The possessive suffix that an Akkadographic piece of a word ends in: (suffix, key, sure) or None.
+    before: the style of the piece in front of it, logogram: its text. key names the spelling, 'A-BI-ŠU' or 'EN-NI'.
+    DUMU-ŠU and A-BI-ŠU have a suffix for sure; 3-ŠU 'three times' and x-ŠU have none. Not sure: -NI and -KI at the
+    end of an Akkadogram (PA-NI, IL-KI are words, BE-LÍ-NI is 'our lord') and KASKAL-NI: build.py asks how the same
+    spelling is analysed elsewhere. UTU-ŠI 'My Majesty' is Šamšī 'my Sun'."""
     text = re.sub(r"[〈〉⟨⟩()?!\s]", "", normalize("NFC", text)).translate(_PLAIN_DIGITS)
+    logogram = re.sub(r"[〈〉⟨⟩()?!\s]", "", normalize("NFC", logogram)).strip("-.")
+    if text.strip("-") == "ŠI" and text.startswith("-") and before == "s" and logogram.split(".")[-1] == "UTU":
+        return "IA", "UTU-ŠI", True
     m = _POSS.match(text)
     if not m:
         return None
     if not m[1]:                                 # the suffix alone: it must follow a logogram
-        if m[2] == "NI" and normalize("NFC", logogram).strip("-. ").split(".")[-1] in NI_IS_COMPLEMENT:
+        if before not in ("s", "a"):
             return None
-        return POSSESSIVES[m[2]] if before in ("s", "a") else None
-    if m[2] in ("NI", "KI") or text.strip("-") in NOT_POSSESSIVE or not re.search(r"[^\W\d_xX]", m[1]):
+        sure = not (m[2] == "NI" and logogram.split(".")[-1] in NI_IS_COMPLEMENT)
+        return POSSESSIVES[m[2]], logogram + "-" + m[2], sure
+    if text.strip("-") in NOT_POSSESSIVE or not re.search(r"[^\W\d_xX]", m[1]):
         return None
-    return POSSESSIVES[m[2]]
+    return POSSESSIVES[m[2]], text.strip("-"), m[2] not in ("NI", "KI")
 
 
 _PLAIN_DIGITS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
@@ -451,8 +458,8 @@ class Reader:
         for st, s in runs:
             if st == "a":
                 x = possessive(s, before, last)
-                if x:
-                    out.add(("x", x))
+                if x:                            # build.py takes it out again and decides
+                    out.add(("x?", x))
             before, last = (before, last) if st == "d" or not re.search(r"\w", s) else (st, s)
             if st == "d":
                 out |= {("d", DETERMINATIVES[x]) for x in _DET.findall(re.sub(r"[〈〉⟨⟩()?!]", "", normalize("NFC", s)))}
