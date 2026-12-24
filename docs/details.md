@@ -82,6 +82,14 @@ The index `hittite_corpus/kloekhorst.tsv` has 2,435 rows: headwords, derivatives
 - The match goes by spelling and by noun or verb, not by meaning. Namesakes are all shown: *āšš-* ‘to be loved’ and *āšš-* ‘to remain’.
 - The page numbers were made and checked with a copy of 1,247 pages in which one page of the PDF is one printed page. If your copy has up to five pages more, the program takes them for a cover at the beginning and shifts the pages.
 
+## Our corrections
+
+TLHdig leaves some words without analysis and gives others a wrong one. `hittite_corpus/corrections.tsv` holds our analyses for such words, one row for each word, written as TLHdig writes its records. `setup` lays them over the corpus when it builds the database; the archive of TLHdig is not changed. A corrected word is found, counted and exported as any other. In the results it looks like any other too; the window of the word says that the analysis is ours and shows what TLHdig has there.
+
+Each row names the file, the line, the word and the first analysis that TLHdig has for it. If a later edition of the corpus has something else there, the row is not applied and `setup` reports it.
+
+A row is a `draft` until the editor approves it; then it becomes `ok`. Drafts are not applied. To look at them in the search page, build the database with `python3 hittite.py setup --drafts`: the window of the word then says that the analysis is a draft. Do not do this for a public site. The columns of the file are described in `hittite_corpus/corrections.py`.
+
 ## Translations
 
 The critical editions of the Hethitologie-Portal Mainz divide a text into cola, each with a translation, and say which words of a colon stand on which line of which tablet. `tools/learn_editions.py` has put this into `hittite_corpus/editions.jsonl`. During `setup` each line is compared with the same line of the corpus, and each word gets its colon.

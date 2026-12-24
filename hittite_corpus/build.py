@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-from . import dictionary, editions
+from . import corrections, dictionary, editions
 from .genres import genre_of
 from .morph import bound, features, fold, lemma_keys, loose
 from .parse import CLAUSE_MARK, MIDDLE, parse
@@ -22,7 +22,7 @@ DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "15"
+SCHEMA_VERSION = "16"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
@@ -44,6 +44,7 @@ CREATE TABLE feats(feat TEXT, reading INT, PRIMARY KEY(feat, reading)) WITHOUT R
 CREATE TABLE logograms(id INTEGER PRIMARY KEY, kind TEXT, text TEXT, text_k TEXT);
 CREATE TABLE logogram_links(logogram INT, word INT, PRIMARY KEY(logogram, word)) WITHOUT ROWID;
 CREATE TABLE links(reading INT, word INT, PRIMARY KEY(reading, word)) WITHOUT ROWID;
+CREATE TABLE corrections(word INTEGER PRIMARY KEY, status TEXT, was TEXT, note TEXT);
 """
 INDEXES = """
 CREATE INDEX words_line ON words(line);
@@ -222,8 +223,10 @@ def mark_copies(db):
     return len(docs), len(words)
 
 
-def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
-    """glossary: the entries of HFR-Glossar, see dictionary.load(); translated: the editions, see editions.read()"""
+def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=None):
+    """glossary: the entries of HFR-Glossar, see dictionary.load(); translated: the editions, see editions.read();
+    corrected: our analyses, see corrections.read()"""
+    corrected = dict(corrected or {})
     t0 = time.time()
     names = corpus_files(zip_path)
     if not names:
@@ -234,7 +237,8 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
     db = sqlite3.connect(tmp)
     db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-200000;" + SCHEMA)
     logos = {}
-    ids, stat = {}, dict(words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
+    lost = []
+    ids, stat = {}, dict(corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
     wid = lid = cid = cid2 = pid = 0
     print(f"Строю базу / building the database: {len(names)} files")
     with mp.Pool(jobs, _open, (zip_path,)) as pool:
@@ -255,6 +259,11 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
                         len(words), n_clb if use_cl else 0, int(ok)))
             db.executemany("INSERT INTO lines VALUES(?,?,?,?)",
                            [(lid + i, did, line_label(l, mss), t) for i, (l, t) in enumerate(lines, 1)])
+            ours, missed = corrections.apply(corrected.pop(f"{folder}/{base[:-4]}", ()),
+                                             [line_label(l, mss) for l, _ in lines], words)
+            lost += missed
+            stat["corrections"] += len(ours)
+            db.executemany("INSERT INTO corrections VALUES(?,?,?,?)", [(wid + i + 1, *x) for i, x in ours.items()])
             wrows, links, llinks = [], [], []
             for w in words:
                 wid += 1
@@ -294,6 +303,8 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
             if ok != 1:
                 stat["repaired" if ok else "malformed"].append(f"{folder}/{base}")
             progress(did, len(names))
+    lost += [c for rows in corrected.values() for c in rows]     # no such file
+    stat["corrections_lost"] = len(lost)
     print("\n  индексы / indexes ...")
     for r, i in ids.items():
         db.execute("INSERT INTO readings VALUES(?,?,?,?,?,?,?,?,?)",
@@ -320,6 +331,10 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
     os.replace(tmp, db_path)
     print(f"Готово / done: {wid:,} words, {stat['readings']:,} with analyses, "
           f"{time.time() - t0:.0f} s, {os.path.getsize(db_path) / 1e6:.0f} MB")
+    if stat["corrections"] or lost:
+        print(f"Наших правок разбора / our corrections applied: {stat['corrections']}")
+    for c in lost:
+        print(f"  правка не подошла, корпус изменился? / a correction fits no word: {c.file}, {c.line}, {c.word}")
     for key, text in (("repaired", "Файлов с ошибками XML, исправлены при чтении / malformed files, repaired"),
                       ("malformed", "Файлов, которые не удалось прочитать как следует / files that could not be read properly")):
         if stat[key]:

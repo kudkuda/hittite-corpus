@@ -27,6 +27,7 @@ def main():
     s = sub.add_parser("setup", help="download the corpus and build the database")
     s.add_argument("--zip", help="use an already downloaded TLHdig archive")
     s.add_argument("--jobs", type=int, help="number of processes (default: all cores)")
+    s.add_argument("--drafts", action="store_true", help="apply the draft corrections too, to look at them: not for a public site")
     v = sub.add_parser("serve", help="open the search page")
     v.add_argument("--port", type=int, default=8765)
     v.add_argument("--no-browser", action="store_true")
@@ -44,7 +45,7 @@ def main():
             sys.exit(f"Не подключено / not connected: {e}")
         return print("Словарь подключён / the dictionary is connected")
     if a.cmd == "setup":
-        from hittite_corpus import build, dictionary, editions
+        from hittite_corpus import build, corrections, dictionary, editions
         os.makedirs(DATA, exist_ok=True)
         path = a.zip or os.path.join(DATA, "tlhdig.zip")
         if a.zip:
@@ -54,7 +55,8 @@ def main():
                 print(f"Внимание: это не {build.EDITION} / warning: the archive is not {build.EDITION}")
         else:
             build.download(path)
-        build.build(path, DB, a.jobs, dictionary.load(os.path.join(DATA, "hfr.json")), editions.read())
+        build.build(path, DB, a.jobs, dictionary.load(os.path.join(DATA, "hfr.json")), editions.read(),
+                    corrections.read(drafts=a.drafts))
         print("Теперь / now: python3 hittite.py serve")
     else:
         if not os.path.exists(DB):

@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from urllib.parse import quote
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from hittite_corpus import build, dictionary, editions  # noqa: E402
+from hittite_corpus import build, corrections, dictionary, editions  # noqa: E402
 from hittite_corpus.clitics import chains, fits, kinds  # noqa: E402
 from hittite_corpus.morph import bound, features, form_query, lemma_keys, loose, parse_record, plene, readings, spelling  # noqa: E402
 from hittite_corpus.parse import SIGNS, parse  # noqa: E402
@@ -397,6 +397,61 @@ class Dictionary(unittest.TestCase):
                 "   [x] ‚trinken‘</p>\n<p><span class='ivs' id='_A'>hit_a</span><b> <a href='glossar_suche.php?l=a'>a</a></b> (u. B.)</p>")
         self.assertEqual(dictionary.read_list(page, "hit"), [["hit", "eku-/aku- (I)", "trinken", "glossar_suche.php?l=eku-&c=&b=trinken&g="],
                                                              ["hit", "a", "(u. B.)", "glossar_suche.php?l=a"]])
+
+
+class Corrections(unittest.TestCase):
+    """Our analyses are laid over the corpus when the database is built (corrections.py)."""
+    ROW = "{}\ttop/Test 1\tTest 1a, obv. 2\t{}\t{}\t{}\t{}\twhy\n"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory()
+        cls.tsv = os.path.join(cls.dir.name, "c.tsv")
+        with open(cls.tsv, "w", encoding="utf-8") as f:
+            f.write("# a comment\n" +
+                    cls.ROW.format("ok", "ḫal-za-a-i", "", "ḫalz=ai-@rufen@3SG.PRS", "ḫalz=ai-@schreien@2SG.IMP@II.6@ += wa@QUOT@@") +
+                    cls.ROW.format("ok", "na-aš", "", "", "x@y@ADV") +                 # the corpus has an analysis there
+                    cls.ROW.format("ok", "ḫal-za-a-i", "2", "ḫalz=ai-@rufen@3SG.PRS", "x@y@ADV") +   # no second such word
+                    cls.ROW.format("draft", "na-aš", "", "n=aš@@CONNn", "nu@@CONNn"))
+        z, cls.db = os.path.join(cls.dir.name, "t.zip"), os.path.join(cls.dir.name, "t.sqlite")
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("top/Test 1.xml", XML)
+        cls.out = io.StringIO()
+        with contextlib.redirect_stdout(cls.out):
+            build.build(z, cls.db, 1, corrected=corrections.read(cls.tsv))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def test_read(self):
+        self.assertEqual(len(corrections.read(self.tsv)["top/Test 1"]), 3)
+        self.assertEqual(len(corrections.read(self.tsv, drafts=True)["top/Test 1"]), 4)
+        self.assertEqual(corrections.read(os.path.join(self.dir.name, "none.tsv")), {})
+        bad = os.path.join(self.dir.name, "bad.tsv")
+        for row in (self.ROW.format("yes", "a", "", "", "x@y@ADV"), self.ROW.format("ok", "a", "", "", "@@")):
+            with open(bad, "w", encoding="utf-8") as f:
+                f.write(row)
+            self.assertRaises(ValueError, corrections.read, bad)
+
+    def test_the_real_file_can_be_read(self):
+        corrections.read(drafts=True)
+
+    def test_applied_and_shown(self):
+        c = Corpus(self.db)
+        hit = c.search({"terms": [{"gloss": "schreien"}]})["hits"]
+        self.assertEqual(len(hit), 1)                            # found as any analysis of the corpus is
+        w = [w for l in hit[0]["lines"] for w in l["words"] if w["id"] in hit[0]["ids"]][0]
+        self.assertEqual((w["form"], w["sel"], w["read"]), ("ḫalzai", 1, [["ḫalz=ai-", "schreien", "2SG.IMP", "wa", "QUOT", "II.6"]]))
+        self.assertEqual(w["ours"], [False, [["ḫalz=ai-", "rufen", "3SG.PRS", ""]], "why"])
+        others = [w["ours"] for l in hit[0]["lines"] for w in l["words"] if w["id"] not in hit[0]["ids"]]
+        self.assertEqual(set(others), {None})
+
+    def test_rows_that_fit_no_word_are_reported(self):
+        self.assertEqual(self.out.getvalue().count("a correction fits no word"), 2)
+        with contextlib.closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(dict(db.execute("SELECT key, value FROM meta WHERE key LIKE 'corrections%'")),
+                             {"corrections": "1", "corrections_lost": "2"})
 
 
 class LogogramMeanings(unittest.TestCase):

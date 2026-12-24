@@ -7,6 +7,7 @@ Every hit has a level of certainty:
   4  nothing is selected, and only some candidates match
 """
 import collections
+import json
 import re
 import sqlite3
 import threading
@@ -488,9 +489,14 @@ class Corpus:
                 rd[wid] = (good + [r for r in rd[wid] if r not in good])[:60]
         if self.logograms is None:               # meanings from the glossary for words without analysis
             self.logograms = dictionary.Logograms(db.execute("SELECT list, lemma, gloss, url FROM hfr").fetchall())
+        ours = {}
+        if words:                                # our analyses, see corrections.py: [draft, what the corpus had, why]
+            ours = {r["word"]: [r["status"] == "draft", json.loads(r["was"]), r["note"]] for r in db.execute(
+                "SELECT * FROM corrections WHERE word BETWEEN ? AND ?", (words[0]["id"], words[-1]["id"]))}
         by = collections.defaultdict(list)
         for w in words:
-            by[w["line"]].append(dict(own=[] if rd.get(w["id"]) or not w["script"] & 3 else self.logograms.find(w["html"]),
+            by[w["line"]].append(dict(ours=ours.get(w["id"]),
+                                      own=[] if rd.get(w["id"]) or not w["script"] & 3 else self.logograms.find(w["html"]),
                                       id=w["id"], html=w["html"], pre=w["pre"], form=w["form"], derived=w["derived"], lang=w["lang"],
                                       sel=w["selected"], rest=w["restored"], read=rd.get(w["id"], []),
                                       cl=w["clause2" if restore else "clause"], added=w["added"] if restore else 0, cu=w["cu"]))

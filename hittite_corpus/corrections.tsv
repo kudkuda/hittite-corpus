@@ -1,0 +1,23 @@
+# Our corrections to the analyses of TLHdig. The columns are described in corrections.py.
+# A row with the status 'draft' is not applied until the editor approves it and it becomes 'ok'.
+# status	file	line	word	n	was	analysis	note
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 1	MU-an-ti			MU-ant-@Jahr@D/L.SG	«в (один) год»; wittant-
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 1	ŠI-MA			ŠĪ@sie@DEM2/3.NOM.SG.C	UMMA ŠĪ-MA «так (говорит) она»; тег по образцу ŠŪ в TLHdig
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 6	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.PL(UNM)@28.1.1.2@	30 дочерей; написано MUNUS.DUMU
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 8	ta-ma-ar-ma-ra			tamarmar=a-@Tamarmara@GN.ALL(UNM)@39.2@URU	«когда пришли в Тамармару»
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 9	ka-a-ni-wa			kāni@hier@ADV += wa@QUOT@@	kāni=wa «вот здесь»; леммы kāni в TLHdig нет
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 13	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.PL(UNM)@28.1.1.2@	30 дочерей; написано MUNUS.DUMU
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 14	ša-an-ḫi-iš-ki-u-e-ni			šanḫ=išk-@suchen/reinigen@1PL.PRS.IMPF@I.8@	«которую мы ищем»
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 16	AMA-ŠU-NU			AMA@Mutter@NOM.SG(UNM)_DEM2/3.GEN.PL	«их мать (их не узнаёт)»
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 17	DUMU.MUNUS-ŠA			DUMU.MUNUS@Tochter@ACC.PL(UNM)_DEM2/3.GEN.SG	«своих дочерей (отдала)»; тег суффикса по образцу -ŠU в TLHdig
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 17	DUMU.NITA-ŠA			DUMU.NITA@Sohn@D/L.PL(UNM)_DEM2/3.GEN.SG	после A+NA: «своим сыновьям»
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 18	ga-né-eš-šer			kane/iš(š)-@herausfinden@3PL.PST@I.1.2.1@	«не узнали»; как ga-né-eš-zi в Vs. 17
+draft	CTH 3_XML_TLH/KBo 22.2	Vs. 19	né-e-ku-šum-mu-uš			nik=a-@Schwester@ACC.PL.C@1.1@ += šummuš@POSS.1PL.ACC.PL.C@@	nēkuš=šummuš «наших сестёр»
+draft	CTH 3_XML_TLH/KBo 22.2	Rs. 2′	IK-KIR			NAKĀRU@feindlich werden@3SG.PST	«(Цальпа) стала враждебной»; леммы NAKĀRU в TLHdig нет
+draft	CTH 3_XML_TLH/KBo 22.2	Rs. 3′	ḫa-ap-pí-iš-ša			ḫapp=i-@Ḫappi@PNm.NOM.SG.C@38.3@m += ya@CNJadd@@	имя восстановлено в скобках; удвоение š перед =a
+draft	CTH 3_XML_TLH/KBo 22.2	Rs. 4′	ḫa-a-ap-pí-iš			ḫapp=i-@Ḫappi@PNm.NOM.SG.C@38.3@m	«Хаппи говорит людям Цальпы»
+draft	CTH 3_XML_TLH/KBo 22.2	Rs. 7′	ḫa-ra-aḫ-šu-aš			ḫaraḫšu=@Ḫaraḫšu@GN.D/L.PL@@URU	«дошёл до Харахсу»; падеж формы на -aš неочевиден
+draft	CTH 3_XML_TLH/KBo 22.2	Rs. 8′	ḫa-a-ap-pí-ša			ḫapp=i-@Ḫappi@PNm.NOM.SG.C@38.3@m += a@CNJctr@@	«а Хаппи ускользнул»
+draft	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	ta-am-na-aš-šu-na			tamnaššu=@Tamnaššu@PNm.ACC.SG.C@@m += a@CNJctr@@	«а Тамнассу (взяли) живым»
+draft	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	IṢ-BA-TU			ṢABĀTU@packen@3PL.PST	IṢBATU, мн. ч.; ед. ч. было бы IṢ-BAT
+draft	CTH 3_XML_TLH/KBo 22.2	Rs. 11′	ḫa-ap-pí-in-na			ḫapp=i-@Ḫappi@PNm.ACC.SG.C@38.3@m += ya@CNJadd@@	«и Хаппи» (вин. п.)
