@@ -3,7 +3,9 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"Noto Sans","Noto Sans Cuneiform",sans-serif}
 header,main,footer{max-width:1080px;margin:0 auto;padding:0 16px}
 header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-h1{font-size:1.35rem;margin:18px 0 10px}h1 i{color:var(--acc);margin-right:.25em}
+/* the word nešili: Gentium Book Plus Bold Italic, cut down to its letters (title.woff2) */
+@font-face{font-family:"nesili";font-style:italic;font-weight:700;font-display:swap;src:url(title.woff2) format("woff2")}
+h1{font-size:1.35rem;margin:18px 0 10px}h1 i{color:var(--acc);margin-right:.25em;font:italic 700 1.22em/1 "nesili","Gentium Book Plus",Georgia,serif}
 button,input,select{font:inherit;color:inherit}
 input:not([type=checkbox]),select{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
 button{cursor:pointer}

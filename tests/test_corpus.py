@@ -886,7 +886,7 @@ class Database(unittest.TestCase):
         base = f"http://127.0.0.1:{srv.server_address[1]}"
         try:
             q = quote(json.dumps({"terms": [{"lemma": "nu"}]}))
-            for path in ("/", "/app.js", "/tags.js", "/clitics.js", "/api/info", "/api/dictionaries?q=" + quote('{"word": 1}'), f"/api/search?q={q}", f"/api/export?q={q}"):
+            for path in ("/", "/app.js", "/tags.js", "/clitics.js", "/style.css", "/title.woff2", "/api/info", "/api/dictionaries?q=" + quote('{"word": 1}'), f"/api/search?q={q}", f"/api/export?q={q}"):
                 with urllib.request.urlopen(base + path) as r:
                     self.assertEqual(r.status, 200)
             req = urllib.request.Request(base + "/api/info", headers={"Host": "example.com"})
