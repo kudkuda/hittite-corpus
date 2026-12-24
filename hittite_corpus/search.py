@@ -77,6 +77,8 @@ class Corpus:
         self.limits = limits
         self.cache = collections.OrderedDict()
         self.akk = None
+        self.same = self.tied = None             # see copies()
+        self.sizes = None
         self.lock = threading.Lock()
 
     def connect(self, limited=True):
@@ -222,10 +224,7 @@ class Corpus:
         return bool(rcond)
 
     def _docs(self, db, q):
-        """Temp table of admitted documents; False for the whole corpus.
-
-        A tablet that the source holds twice with the same text (docs.same) is admitted once. Its other copy
-        is admitted only if the filters leave out the first one: the same tablet under another CTH number."""
+        """Temp table of admitted documents; False for the whole corpus."""
         cond, args = [], []
         genres = [g for g in q.get("genres") or [] if isinstance(g, str)]
         if genres:
@@ -243,13 +242,10 @@ class Corpus:
         names = tablet_names(q.get("doc"))
         if not cond and not names:
             return False
-        found = {i: same for i, name, same in db.execute(
-            "SELECT id, name_k, same FROM docs" + (" WHERE " + " AND ".join(cond) if cond else ""), args)
-            if not names or names.search(name)}
         db.execute("CREATE TEMP TABLE dd(id INTEGER PRIMARY KEY)")
-        once = set()                             # of several copies without the first one, one is enough
-        db.executemany("INSERT INTO dd VALUES(?)", [(i,) for i, same in found.items() if same is None or not (
-            same in found or same in once or once.add(same))])
+        db.executemany("INSERT INTO dd VALUES(?)", [(i,) for i, name in db.execute(
+            "SELECT id, name_k FROM docs" + (" WHERE " + " AND ".join(cond) if cond else ""), args)
+            if not names or names.search(name)])
         return True
 
     # ------------------------------------------------------------ whole query
@@ -287,8 +283,6 @@ class Corpus:
                             f"AND w{i}.doc = {p}.doc AND w{i}.{unit} = {p}.{unit}")
             if self._docs(db, q):
                 cond.append("w0.doc IN (SELECT id FROM dd)")
-            else:
-                cond.append("w0.doc NOT IN (SELECT id FROM docs WHERE same IS NOT NULL)")
             if not isinstance(q.get("lang") or "", str):
                 raise QueryError("lang")
             for i in range(len(terms)):
@@ -322,6 +316,17 @@ class Corpus:
                     if k not in best or r[0] < best[k][0]:
                         best[k] = r
                 rows = [r for r in rows if best[tuple(sorted(r[1:]))] is r]
+            same = self.copies(db)
+            if same:
+                # a tablet that the source holds twice: the same words found in two copies are one hit,
+                # of the copy where the analysis fits better, then of the better analysed copy
+                best = {}
+                for r in rows:
+                    k = tuple(same.get(i, i) for i in r[1:])
+                    if k not in best or (r[0], r[1:] != k) < (best[k][0], best[k][1:] != k):
+                        best[k] = r
+                if len(best) < len(rows):
+                    rows = [r for r in rows if best[tuple(same.get(i, i) for i in r[1:])] is r]
         finally:
             db.close()
         with self.lock:
@@ -330,6 +335,66 @@ class Corpus:
                                           sum(len(r) * len(r[0]) for r in self.cache.values() if r) > self.limits.cache):
                 self.cache.popitem(last=False)
         return rows
+
+    def copies(self, db):
+        """{word: the same word in the best copy of its tablet}, see mark_copies() in build.py"""
+        if self.same is None:
+            self.tied = {d for r in db.execute("SELECT id, same FROM docs WHERE same IS NOT NULL") for d in r}
+            self.same = dict(db.execute("SELECT id, same FROM words WHERE same IS NOT NULL"))
+        return self.same
+
+    def parallels(self, db, doc, ids, restore=False):
+        """The other copies of the tablet at the place of the words found: [{doc_id, cth, genre, project, kind, ...}]
+
+        kind "same": the copy reads and analyses the passage alike, it is only named. "analysis": the text is
+        the same, the analysis is not. "reading": the text differs, or the copy has no such word. For the last
+        two: lines, as render() gives them, and ids, the words found in that copy, None where it has none."""
+        same = self.copies(db)
+        if doc not in self.tied:                 # nearly always
+            return []
+        lines = sorted(r[0] for r in db.execute(f"SELECT DISTINCT line FROM words WHERE id IN ({','.join('?' * len(ids))})", ids))
+        out = []
+        for wide in (0, 2):                      # no word of these lines in a copy: look around them
+            mine = db.execute("SELECT id FROM words WHERE doc = ? AND line BETWEEN ? AND ? ORDER BY id",
+                              (doc, lines[0] - wide, lines[-1] + wide)).fetchall()
+            heads = {same.get(w["id"], w["id"]): w["id"] for w in mine}
+            hm = ",".join("?" * len(heads))
+            twins = collections.defaultdict(dict)    # copy: {its word: my word}
+            for r in db.execute(f"SELECT id, doc, coalesce(same, id) head FROM words WHERE doc <> ? AND "
+                                f"(same IN ({hm}) OR id IN ({hm}))", [doc, *heads, *heads]):
+                twins[r["doc"]][r["id"]] = heads[r["head"]]
+            done = {x["doc_id"] for x in out}
+            for other, pairs in twins.items():
+                if other in done:
+                    continue
+                d = db.execute("SELECT * FROM docs WHERE id = ?", (other,)).fetchone()
+                span = db.execute("SELECT min(line), max(line) FROM words WHERE id IN (%s)" % ",".join("?" * len(pairs)),
+                                  list(pairs)).fetchone()
+                shown = db.execute("SELECT * FROM lines WHERE id BETWEEN ? AND ? AND doc = ? ORDER BY id LIMIT 12",
+                                   (span[0], span[1], other)).fetchall()
+                theirs = self.render(db, shown, restore=restore)
+                back = {m: w for w, m in pairs.items()}
+                hit = [back.get(i) for i in ids]             # in the order of the query; None: the copy has no such word
+                # whole lines are compared: what differs may stand at their edge
+                a = self._text(db, mine[0]["id"], mine[-1]["id"])
+                b = self._text(db, *[f(w["id"] for l in theirs for w in l["words"]) for f in (min, max)])
+                kind = ("reading" if None in hit or [x[0] for x in a] != [x[0] for x in b] else
+                        "analysis" if a != b else "same")
+                x = dict(doc_id=d["id"], cth=d["cth"], genre=d["genre"], project=d["project"], kind=kind)
+                if kind != "same":
+                    x.update(lines=theirs, ids=hit, text=" ".join(t or f for t, f in db.execute(
+                        "SELECT translit, form FROM words WHERE line BETWEEN ? AND ? ORDER BY id", (shown[0]["id"], shown[-1]["id"]))))
+                out.append(x)
+        return sorted(out, key=lambda x: x["doc_id"])
+
+    def _text(self, db, first, last):
+        """What a stretch of words looks like: [(writing, analyses)]"""
+        rd = collections.defaultdict(list)
+        for r in db.execute("""SELECT l.word, r.lemma, r.gloss, r.tag, r.cltag FROM links l JOIN readings r ON r.id = l.reading
+                               WHERE l.word BETWEEN ? AND ? ORDER BY l.word, r.id""", (first, last)):
+            rd[r[0]].append(tuple(r)[1:])
+        return [(w["html"], w["selected"], rd[w["id"]]) for w in db.execute(
+            "SELECT id, html, selected FROM words WHERE id BETWEEN ? AND ? ORDER BY id", (first, last))]
 
     @staticmethod
     def clause(q):
@@ -395,7 +460,8 @@ class Corpus:
                 shown.append(dict(label="…", tail="", words=[]))
             shown += self.render(db, lines, found, q.get("restore"))
         tr = [{k: v for k, v in x.items() if k != "id"} for x in tr.values()]
-        return dict(level=lvl, doc_id=d["id"], doc=d["name"], cth=d["cth"], genre=d["genre"], ids=ids,
+        return dict(level=lvl, doc_id=d["id"], doc=d["name"], cth=d["cth"], genre=d["genre"], project=d["project"], ids=ids,
+                    also=self.parallels(db, d["id"], ids, q.get("restore")),
                     tr=tr, editions=[] if tr else self.edition_links(db, d["id"]),
                     clauses=sorted(clauses), lines=shown)
 
@@ -481,7 +547,10 @@ class Corpus:
                 sql = f"""SELECT {val} v, count(*) n, count(DISTINCT w.doc) d FROM s JOIN words w ON w.id = s.id
                           JOIN docs d ON d.id = w.doc GROUP BY v ORDER BY n DESC, v"""
             out = [list(r) for r in db.execute(sql)]
-            sizes = dict(db.execute("SELECT genre, sum(words) FROM docs WHERE same IS NULL GROUP BY genre")) if by == "genre" else {}
+            if by == "genre" and self.sizes is None:      # a word that stands in two copies of a tablet is one word
+                self.sizes = dict(db.execute("""SELECT d.genre, count(*) FROM words w JOIN docs d ON d.id = w.doc
+                                                WHERE w.same IS NULL GROUP BY d.genre"""))
+            sizes = self.sizes if by == "genre" else {}
             return dict(total=len(rows), rows=out, sizes=sizes)
         finally:
             db.close()
@@ -511,7 +580,7 @@ class Corpus:
         head = ["level", "document", "CTH", "line"]
         for i in range(1, n + 1):
             head += [f"form{i}", f"translit{i}", f"analysis{i}"]
-        yield head + ["context", "translation", "edition", "url"]
+        yield head + ["context", "translation", "edition", "other copies", "other reading", "url"]
         db = self.connect()
         try:
             for r in rows:
@@ -549,7 +618,11 @@ class Corpus:
                 tr = db.execute("""SELECT group_concat(text, ' / '), group_concat(DISTINCT cite) FROM
                                    (SELECT DISTINCT k.id, k.text, e.cite FROM kola_words t JOIN kola k ON k.id = t.kolon
                                     JOIN editions e ON e.id = k.edition WHERE t.word = ?)""", (first["id"],)).fetchone()
-                yield [r[0], first["name"], first["cth"], first["label"], *out, ctx, tr[0] or "", tr[1] or "", tlhdig_url(first["name"])]
+                also = self.parallels(db, first["doc"], r[1:], q.get("restore"))
+                yield [r[0], first["name"], first["cth"], first["label"], *out, ctx, tr[0] or "", tr[1] or "",
+                       "; ".join(f"CTH {x['cth']}" + (f" ({x['project']})" if x["project"] else "") + (
+                           "" if x["kind"] == "same" else ": other " + x["kind"]) for x in also),
+                       " / ".join(x["text"] for x in also if x["kind"] == "reading"), tlhdig_url(first["name"])]
         finally:
             db.close()
 

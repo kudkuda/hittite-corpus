@@ -1,4 +1,6 @@
 """Download TLHdig from Zenodo and build the local SQLite database."""
+import collections
+import difflib
 import hashlib
 import multiprocessing as mp
 import os
@@ -33,7 +35,7 @@ CREATE TABLE words(id INTEGER PRIMARY KEY, doc INT, line INT, clause INT, para I
                    form TEXT, form_k TEXT, translit TEXT, translit_k TEXT, html TEXT, pre TEXT,
                    restored INT, selected INT, nread INT, place INT, script INT, derived INT, plene INT,
                    clause2 INT, place2 INT, added INT, cu TEXT, cu_kept TEXT,
-                   sign_readings TEXT);
+                   sign_readings TEXT, same INT);
 CREATE TABLE loose_forms(form TEXT PRIMARY KEY, key TEXT) WITHOUT ROWID;
 CREATE TABLE readings(id INTEGER PRIMARY KEY, lemma TEXT, gloss TEXT, gloss_k TEXT, tag TEXT, cls TEXT,
                       det TEXT, clitics TEXT, cltag TEXT);
@@ -52,6 +54,7 @@ CREATE INDEX words_form_exact ON words(form);
 CREATE INDEX loose_key ON loose_forms(key);
 CREATE INDEX links_word ON links(word);
 CREATE INDEX lines_doc ON lines(doc);
+CREATE INDEX words_same ON words(same) WHERE same IS NOT NULL;
 """
 
 
@@ -152,12 +155,70 @@ def fill_forms(db, stat):
     stat["derived_forms"] = cur.rowcount
 
 
-def mark_copies(db, copies):
-    """A tablet that the source holds twice with the same text, in two projects or under two CTH numbers:
-    docs.same of every further copy names the copy that is shown. Returns the number of further copies."""
-    same = [(min(group)[2], did) for group in copies.values() for _, _, did in group if did != min(group)[2]]
-    db.executemany("UPDATE docs SET same = ? WHERE id = ?", same)
-    return len(same)
+COPY_RUN, COPY_SHARE = 3, 0.1
+
+
+def mark_copies(db):
+    """Tie together the files that hold the same tablet: in two projects, or under two CTH numbers.
+
+    Files of one name are laid side by side word by word. Two of them are copies if runs of at least COPY_RUN
+    equal words make up COPY_SHARE of the shorter one; the readings may differ elsewhere. Line numbers are of
+    no use here, the projects count the lines differently.
+
+    words.same of a word names the same word in the best analysed copy; docs.same names that copy.
+    Returns (files that are further copies, words in them that have a word in another copy).
+    """
+    names = collections.defaultdict(list)
+    for d, name, clauses in db.execute("""SELECT id, name, clauses FROM docs WHERE words > 0 AND name IN
+                                          (SELECT name FROM docs WHERE words > 0 GROUP BY name HAVING count(*) > 1)"""):
+        names[name].append((d, clauses))
+    text, analysed, of = collections.defaultdict(list), collections.Counter(), {}
+    held = {d for docs in names.values() for d, _ in docs}
+    for w, d, translit, sure in db.execute("SELECT id, doc, translit, selected AND nread > 0 FROM words ORDER BY id"):
+        if d in held:                            # the table has no index yet: one pass
+            text[d].append((w, translit))
+            analysed[d] += sure
+            of[w] = d
+    up = {}                                      # word or file -> another of its set
+
+    def top(x):
+        while up.get(x, x) != x:
+            up[x] = x = up.get(up[x], up[x])
+        return x
+
+    def join(x, y):
+        x, y = top(x), top(y)
+        if x != y:
+            up[x] = y
+    # the best analysed copy goes first, then the one with clauses
+    rank = {d: (-analysed[d], -clauses, d) for docs in names.values() for d, clauses in docs}
+    for docs in names.values():
+        docs = [d for d, _ in docs]
+        for i, a in enumerate(docs):
+            for b in docs[i + 1:]:
+                runs = difflib.SequenceMatcher(None, [t for _, t in text[a]], [t for _, t in text[b]],
+                                               autojunk=False).get_matching_blocks()
+                long = sum(r.size for r in runs if r.size >= COPY_RUN)
+                if long < COPY_RUN or long < COPY_SHARE * min(len(text[a]), len(text[b])):
+                    continue
+                join(("d", a), ("d", b))
+                for r in runs:
+                    for k in range(r.size):
+                        join(text[a][r.a + k][0], text[b][r.b + k][0])
+    sets = {}
+    for x in list(up):
+        sets.setdefault(top(x), [top(x)]).append(x)
+    words, docs = [], []
+    for members in sets.values():
+        if isinstance(members[0], tuple):
+            best = min((m[1] for m in members), key=rank.get)
+            docs += [(best, m[1]) for m in members if m[1] != best]
+        else:
+            best = min(members, key=lambda w: (rank[of[w]], w))
+            words += [(best, w) for w in members if w != best]
+    db.executemany("UPDATE docs SET same = ? WHERE id = ?", docs)
+    db.executemany("UPDATE words SET same = ? WHERE id = ?", words)
+    return len(docs), len(words)
 
 
 def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
@@ -174,7 +235,6 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
     logos = {}
     ids, stat = {}, dict(words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[])
     wid = lid = cid = cid2 = pid = 0
-    copies = {}                                  # (name, text): the files that hold it
     print(f"Строю базу / building the database: {len(names)} files")
     with mp.Pool(jobs, _open, (zip_path,)) as pool:
         for did, res in enumerate(pool.imap(_work, names, chunksize=24), 1):
@@ -192,10 +252,6 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
             db.execute("INSERT INTO docs VALUES(?,?,?,?,?,?,?,?,?,?,NULL)",
                        (did, title, fold(title).lower(), cth, genre_of(cth), (m and m[2]) or "", base,
                         len(words), n_clb if use_cl else 0, int(ok)))
-            if words:                            # the best analysed copy goes first, then the one with clauses
-                text = hashlib.md5(repr([(w["line"], w["html"]) for w in words]).encode()).digest()
-                copies.setdefault((title, text), []).append(
-                    (-sum(w["selected"] and not w["prep"] for w in words), -(n_clb if use_cl else 0), did))
             db.executemany("INSERT INTO lines VALUES(?,?,?,?)",
                            [(lid + i, did, line_label(l, mss), t) for i, (l, t) in enumerate(lines, 1)])
             wrows, links, llinks = [], [], []
@@ -222,10 +278,10 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
                               # to say that a word is in the middle
                               cid2 + w["clause2"] if use_cl else None,
                               w["place2"] if use_cl else w["place2"] & ~MIDDLE, w["added"],
-                              w["cu"], w["cu_kept"] if w["cu_kept"] != w["cu"] else None, w["sign_readings"]))
+                              w["cu"], w["cu_kept"] if w["cu_kept"] != w["cu"] else None, w["sign_readings"], None))
                 stat["added"] += w["added"]
                 stat["added_marked"] += w["added"] and use_cl
-            db.executemany("INSERT INTO words VALUES(" + ",".join("?" * 25) + ")", wrows)
+            db.executemany("INSERT INTO words VALUES(" + ",".join("?" * 26) + ")", wrows)
             db.executemany("INSERT INTO links VALUES(?,?)", links)
             db.executemany("INSERT INTO logogram_links VALUES(?,?)", llinks)
             lid += len(lines)
@@ -245,7 +301,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
         db.executemany("INSERT OR IGNORE INTO lemma_keys VALUES(?,?)", [(k, i) for k in lemma_keys(r.lemma)])
     db.executemany("INSERT INTO logograms VALUES(?,?,?,?)",
                    [(i, kind, text, fold(text).replace("+", "-")) for (kind, text), i in logos.items()])
-    stat["copies"] = mark_copies(db, copies)
+    stat["copies"], stat["copy_words"] = mark_copies(db)
     fill_forms(db, stat)
     db.executemany("INSERT INTO loose_forms VALUES(?,?)",
                    [(f, loose(f)) for f, in db.execute("SELECT DISTINCT form FROM words").fetchall()])

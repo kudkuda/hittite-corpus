@@ -113,3 +113,6 @@ select,.multi summary{appearance:none;-webkit-appearance:none;padding-right:26px
 .grid input:is([data-k=lemma],[data-k=form],[data-k=translit])::placeholder{font-style:italic}
 sup{font-style:normal}
 .public .local,body:not(.public) .site{display:none}
+
+.copy { margin: .5em 0 0; padding-left: .8em; border-left: 3px solid color-mix(in srgb, currentColor 25%, transparent); }
+.copy > p { margin: 0 0 .2em; }

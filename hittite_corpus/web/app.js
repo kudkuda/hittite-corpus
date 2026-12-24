@@ -6,6 +6,7 @@ ru: {title:"Хеттский корпус с поиском: слова, фор�
  filters:"Фильтры: жанр, номер CTH, табличка, язык", cth:"CTH", docname:"Табличка", lang:"Язык слова", attested:"без полностью восстановленных слов",
  search:"Искать", reset:"очистить", order:"Порядок", corpus:"по каталогу", random:"случайный", context:"Соседние строки", glosses:"показывать глоссы (значение и форма)",
  showtr:"показывать переводы", translated:"только места с переводом", trNote:"Перевод издания; колон {n}", edition:"Критическое издание на сайте HPM (перевод есть не у всех фрагментов)",
+ also:"та же табличка в корпусе ещё раз", alsoSame:"текст и разбор те же", otherReading:"Другое чтение", otherAnalysis:"Другой разбор",
  stats:"Частоты", csv:"Скачать CSV", form:"Форма", lemma:"Лемма", pos:"Часть речи", translit:"Транслитерация", tag:"Тег целиком",
  case:"Падеж", number:"Число", gender:"Род", person:"Лицо", vform:"Время, форма глагола", sumPh:"LUGAL, * – любая", akkPh:"ŠA, * – любая", vOne:"Подойдёт любое из отмеченных", vAlso:"И при этом обязательно", det:"Детерминатив",
  sign:"Клинописный знак", pickSign:"выбрать знак из списка", filterSign:"отбор по чтению: an, kur, gur4", byFreq:"по частоте", byAbc:"по алфавиту", signRow:"несколько знаков подряд", kept:"знак сохранился", keptHint:"не считать знаки, восстановленные в скобках", cunei:"показывать клинопись", noSign:"такого чтения или знака нет", restore:"восстанавливать пропущенные границы клауз", partClauses:"клаузы размечены частично", addedEdge:"граница клаузы: в TLHdig её нет, восстановлена программой", noClauses:"клаузы не размечены", clauseEdge:"граница клаузы", place:"Место в клаузе", prep:"С аккад. предлогом", script:"Гетерограмма", akk:"Аккадограмма", sum:"Шумерограмма", ownTag:"нет в списке TLHdig, расшифровка наша", legend:"Сокращения", clitics:"Энклитики", clitic:"энклитика", addClitic:"+ ещё энклитика", chain:"цепочка", mode_has:"среди энклитик слова есть такая", mode_order:"в этом порядке, между ними могут быть другие", mode_adjacent:"именно подряд", mode_whole:"это вся цепочка, других нет", mode_any:"порядок не важен", loose:"форма в любом написании", looseHint:"не различать двойные и одиночные буквы, <i>e</i> и <i>i</i>, <i>w</i> и <i>u</i>", plene:"Plene", clear:"снять всё", dist:"расстояние от предыдущего слова: от", to:"до", any:"—",
@@ -25,6 +26,7 @@ en: {title:"Searchable Hittite corpus: words, forms, signs", other:"Русски
  filters:"Filters: genre, CTH number, tablet, language", cth:"CTH", docname:"Tablet", lang:"Word language", attested:"skip fully restored words",
  search:"Search", reset:"clear", order:"Order", corpus:"catalogue", random:"random", context:"Extra lines", glosses:"show glosses (meaning and form)",
  showtr:"show translations", translated:"only passages with a translation", trNote:"Translation of the edition; colon {n}", edition:"Critical edition at HPM (some fragments have no translation)",
+ also:"the same tablet once more in the corpus", alsoSame:"same text and analysis", otherReading:"Another reading", otherAnalysis:"Another analysis",
  stats:"Frequencies", csv:"Download CSV", form:"Form", lemma:"Lemma", pos:"Part of speech", translit:"Transliteration", tag:"Whole tag",
  case:"Case", number:"Number", gender:"Gender", person:"Person", vform:"Tense, verb form", sumPh:"LUGAL, * for any", akkPh:"ŠA, * for any", vOne:"Any of those ticked", vAlso:"And in addition", det:"Determinative",
  sign:"Cuneiform sign", pickSign:"choose a sign from the list", filterSign:"filter by reading: an, kur, gur4", byFreq:"by frequency", byAbc:"alphabetically", signRow:"several signs in a row", kept:"sign preserved", keptHint:"leave out signs restored in brackets", cunei:"show cuneiform", noSign:"no such reading or sign", restore:"restore missing clause boundaries", partClauses:"clauses marked in part", addedEdge:"clause boundary: not in TLHdig, restored by this program", noClauses:"clauses not marked", clauseEdge:"clause boundary", place:"Place in clause", prep:"With Akk. preposition", script:"Heterogram", akk:"Akkadogram", sum:"Sumerogram", ownTag:"not in the TLHdig list, our explanation", legend:"Abbreviations", clitics:"Enclitics", clitic:"enclitic", addClitic:"+ another enclitic", chain:"chain", mode_has:"the word has it among its enclitics", mode_order:"in this order, others may stand between", mode_adjacent:"directly one after another", mode_whole:"this is the whole chain", mode_any:"in any order", loose:"form in any spelling", looseHint:"ignore double letters, <i>e</i> or <i>i</i>, <i>w</i> or <i>u</i>", plene:"Plene", clear:"clear", dist:"distance from the previous word: from", to:"to", any:"—",
@@ -289,16 +291,25 @@ async function run(fresh) {
     fail(e);
   }
 }
+// a tablet that the corpus holds twice: under which number and in which project
+const copyName = (d, project) => `CTH ${d.cth} · ${esc(genre(d.genre))}${project && d.project ? ` (${esc(d.project)})` : ""}`;
+// the other copies of the tablet: only named if they read the passage alike, else shown
+function copiesHTML(h) {
+  const same = h.also.filter(x => x.kind === "same"), other = h.also.filter(x => x.kind !== "same");
+  const whole = x => `<button type="button" class="link" data-doc="${x.doc_id}">${t("whole")}</button>`;
+  return other.map(x => `<div class="copy"><p class="mut">${t(x.kind === "reading" ? "otherReading" : "otherAnalysis")}: ${copyName(x, true)} ${whole(x)}</p>${linesHTML(x.lines, x.ids)}</div>`).join("") +
+    (same.length ? `<p class="copy mut">${t("also")}: ${same.map(x => `${copyName(x, true)} ${whole(x)}`).join("; ")} – ${t("alsoSame")}</p>` : "");
+}
 function show(r) {
   const all = Object.values(r.counts).reduce((a, b) => a + b, 0);
   $("status").textContent = !all ? t("none") : !r.total ? t("noneLevel") : `${t("found")}: ${num(r.total)}` + (r.total < all ? ` ${t("of")} ${num(all)}` : "");
   if (query.terms.length > 1 && query.unit === "clause" || !query.restore && query.terms.some(x => x.place)) $("status").insertAdjacentHTML("beforeend", `<br><small class="mut">${t("clauseNote", {n: num(info.meta.clause_docs), m: num(info.meta.docs)})}</small>`);
   $("levels").innerHTML = all && byReading() ? [1, 2, 3, 4].map(l => `<label><input type="checkbox" value="${l}" ${levels.includes(l) ? "checked" : ""}> ${t("l" + l)} <span class="mut">${num(r.counts[l])}</span></label>`).join("") : "";
   $("tools").hidden = !r.total;
-  $("results").innerHTML = r.hits.map(h => `<article class="hit"><div class="hithead"><strong>${esc(h.doc)}</strong><span>CTH ${h.cth} · ${esc(genre(h.genre))}</span>` +
+  $("results").innerHTML = r.hits.map(h => `<article class="hit"><div class="hithead"><strong>${esc(h.doc)}</strong><span>${copyName(h, h.also.length)}</span>` +
     (h.clauses.length ? "" : `<span class="mut">${t(h.lines.some(l => l.words.some(w => w.added)) ? "partClauses" : "noClauses")}</span>`) +
     (lv().length > 1 ? `<span class="mut">${t("l" + h.level)}</span>` : "") +
-    `<button type="button" class="link" data-doc="${h.doc_id}">${t("whole")}</button><a href="https://hethport.net/TLHdig/tlh_xtx.php?d=${encodeURIComponent(h.doc).replace(/%20/g, "+")}" target="_blank" rel="noopener">TLHdig</a></div>${linesHTML(h.lines, h.ids, h.clauses)}${hitTranslation(h)}</article>`).join("");
+    `<button type="button" class="link" data-doc="${h.doc_id}">${t("whole")}</button><a href="https://hethport.net/TLHdig/tlh_xtx.php?d=${encodeURIComponent(h.doc).replace(/%20/g, "+")}" target="_blank" rel="noopener">TLHdig</a></div>${linesHTML(h.lines, h.ids, h.clauses)}${hitTranslation(h)}${copiesHTML(h)}</article>`).join("");
   $("pager").innerHTML = r.pages > 1 ? `<button type="button" class="link" data-p="${r.page - 1}" ${r.page < 2 ? "disabled" : ""}>${t("prev")}</button><span>${t("page")} ${num(r.page)} ${t("of")} ${num(r.pages)}</span><button type="button" class="link" data-p="${r.page + 1}" ${r.page >= r.pages ? "disabled" : ""}>${t("next")}</button>` : "";
 }
 const store = new Map();

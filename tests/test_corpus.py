@@ -514,7 +514,7 @@ class Database(unittest.TestCase):
         self.assertEqual([len(k["words"]) for k in d["tr"]], [3, 2])                # nu LUGAL-uš ḫalzai; naš ḫalzai
         self.assertEqual(d["editions"], [["2", "https://x/2", "B"]])
         rows = list(self.c.export(dict(terms=[dict(form="ḫalzai")], levels=[1])))
-        self.assertEqual(rows[1][-3:-1], ["Und der König ruft.", "A. Nonym"])
+        self.assertEqual([rows[1][rows[0].index(k)] for k in ("translation", "edition")], ["Und der König ruft.", "A. Nonym"])
 
     def test_empty(self):
         with self.assertRaises(QueryError):
@@ -566,28 +566,50 @@ class Database(unittest.TestCase):
         self.assertEqual(find("/"), set())
 
     def test_tablet_held_twice_is_found_once(self):
-        nu = '<lb lnr="1" lg="Hit"/><w>nu</w> <w{}>ta</w>'
+        ta = ' mrp0sel="1" mrp1="ta@@CONNt@@"'
+        text = '<lb lnr="1" lg="Hit"/><w>nu</w> <w{}>ta</w> <w>šu</w> <lb lnr="2" lg="Hit"/><w>{}</w> <w>mi</w>'
         c = self.other("copies", {
-            "CTH 390_XML_TLH/A 1": nu.format(""), "CTH 390_XML_HFR/A 1": nu.format(' mrp0sel="1" mrp1="ta@@CONNt@@"'),   # two projects
-            "CTH 999_XML_TLH/A 1": nu.format(""), "CTH 998_XML_TLH/A 1": nu.format(""),                               # other numbers
-            "CTH 390_XML_TLH/A 2": nu.format("") + " <w>šu</w>", "CTH 999_XML_TLH/A 2": nu.format(""),                # not the same text
-            "CTH 500_XML_TLH/B 1": nu.format("")})                                                                    # not the same tablet
-
-        def find(**k):
-            q = dict(k, terms=[{"form": "nu"}], size=100)
-            hits = sorted((h["doc"], h["cth"]) for h in c.search(q)["hits"])
-            self.assertEqual(len(hits), len(list(c.export(q))) - 1)
-            self.assertEqual(len(hits), sum(r[1] for r in c.stats(dict(q, by="doc"))["rows"]))
-            return hits
-        self.assertEqual(find(), [("A 1", 390), ("A 2", 390), ("A 2", 999), ("B 1", 500)])
-        self.assertEqual(find(doc="A 1"), [("A 1", 390)])
-        self.assertEqual(find(cth="390"), [("A 1", 390), ("A 2", 390)])
-        self.assertEqual(find(cth="999"), [("A 1", 999), ("A 2", 999)])          # the copy is still there for its number
-        self.assertEqual(find(cth="998-999"), [("A 1", 998), ("A 2", 999)])
-        self.assertEqual(find(cth="390, 999"), [("A 1", 390), ("A 2", 390), ("A 2", 999)])
-        # the copy shown is the one with the analysis
-        self.assertEqual(c.search({"terms": [{"lemma": "ta"}]})["total"], 1)
+            # the same text in two projects and under two numbers; one copy has an analysis
+            "CTH 390_XML_TLH/A 1": text.format("", "ki"), "CTH 390_XML_HFR/A 1": text.format(ta, "ki"), "CTH 999_XML_TLH/A 1": text.format("", "ki"),
+            # two readings of one tablet, and the lines are numbered differently
+            "CTH 391_XML_TLH/A 2": text.format(ta, "ki"), "CTH 999_XML_TLH/A 2": text.format(ta, "ku").replace('lnr="', 'lnr="x'),
+            # other tablets
+            "CTH 500_XML_TLH/B 1": text.format("", "ki"), "CTH 501_XML_TLH/A 3": "<lb lnr='1'/><w>nu</w> <w>a</w> <w>nu</w>",
+            "CTH 502_XML_TLH/A 3": "<lb lnr='1'/><w>nu</w> <w>i</w> <w>nu</w>"})
         self.assertEqual(c.info()["meta"]["copies"], "3")
+
+        def find(form, **k):
+            q = dict(k, terms=[{"form": form}], size=100)
+            hits = c.search(q)["hits"]
+            rows = list(c.export(q))
+            self.assertEqual(len(hits), len(rows) - 1)
+            self.assertEqual(len(hits), sum(r[1] for r in c.stats(dict(q, by="doc"))["rows"]))
+            return [(h["doc"], h["cth"], h["project"], [(x["cth"], x["project"], x["kind"]) for x in h["also"]]) for h in hits], rows
+        hits, rows = find("nu")
+        self.assertEqual(hits, [("A 1", 390, "HFR", [(390, "TLH", "analysis"), (999, "TLH", "analysis")]),      # the analysed copy is shown
+                                ("A 2", 391, "TLH", [(999, "TLH", "same")]),                                    # line 1 is the same in both
+                                ("B 1", 500, "TLH", []), ("A 3", 501, "TLH", []), ("A 3", 501, "TLH", []),
+                                ("A 3", 502, "TLH", []), ("A 3", 502, "TLH", [])])
+        copies = rows[0].index("other copies")
+        self.assertEqual([r[copies] for r in rows[1:4]], ["CTH 390 (TLH): other analysis; CTH 999 (TLH): other analysis", "CTH 999 (TLH)", ""])
+        # a filter that leaves only the other copy: the tablet is still found, and its first copy is named
+        self.assertEqual(find("nu", cth="999")[0], [("A 1", 999, "TLH", [(390, "TLH", "same"), (390, "HFR", "analysis")]),
+                                                    ("A 2", 999, "TLH", [(391, "TLH", "same")])])
+        self.assertEqual(c.search({"terms": [{"lemma": "ta"}], "size": 100})["total"], 2)
+        # the copies read the word differently: both readings are shown, whichever has the word found
+        for form, cth, other in (("ki", 391, "xku mi"), ("ku", 999, "ki mi")):
+            hits, rows = find(form, doc="A 2")
+            self.assertEqual([(h[1], [x[2] for x in h[3]]) for h in hits], [(cth, ["reading"])], form)
+            self.assertEqual(rows[1][rows[0].index("other reading")], other.lstrip("x"))
+            hit, = c.search({"terms": [{"form": form}], "doc": "A 2"})["hits"]
+            self.assertEqual([[w["form"] for w in l["words"]] for l in hit["also"][0]["lines"]], [other.lstrip("x").split()])
+            self.assertEqual(hit["also"][0]["ids"], [None])
+        # the word found is marked in the other reading too, where it has it
+        hit, = c.search({"terms": [{"form": "mi"}], "doc": "A 2"})["hits"]
+        twin, = hit["also"][0]["ids"]
+        self.assertEqual([w["form"] for l in hit["also"][0]["lines"] for w in l["words"] if w["id"] == twin], ["mi"])
+        # two words in two copies: one hit
+        self.assertEqual(c.search({"terms": [{"form": "nu"}, {"form": "šu", "min": 2, "max": 2}], "doc": "A 1, A 2"})["total"], 2)
 
     def test_tablet_filter(self):
         names = ["KUB 1.1+", "KUB 1.13", "KUB 41.1", "KUB 1.1a", "KBo 69.1", "Bo 69", "Bo 6903", "KBo 3.22", "KUB 3.22", "DBH 46_2.13"]
