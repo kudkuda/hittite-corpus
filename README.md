@@ -1,5 +1,7 @@
 # Searchable Hittite corpus: words, forms, signs
 
+**Web version: <https://nesi.li/>.** You can search there without installing anything. The site limits wide queries and the size of a CSV; the program on your own computer has no limits.
+
 A search tool for Hittite cuneiform texts with a convenient graphical interface. It runs on your own computer: the program downloads the corpus [TLHdig](https://hethport.net/TLHdig/) (Beta 0.4: 24,131 texts, 1.13 million words), builds a database and opens a search page in your browser. After the installation you need the internet only for links to dictionaries, editions and the TLHdig site.
 
 You can search
