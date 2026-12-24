@@ -71,8 +71,8 @@ General rules for text fields:
 
 | Field | What it finds | Example |
 |---|---|---|
-| **Lemma** | All forms of a dictionary word, as TLHdig writes it | `pai-`, `halzai-`, `LUGAL` |
-| **Form** | The word in bound transcription. The corpus writes *anta*, *tai*, *paizi*; you may also type `anda`, `dai`, `paizzi` | `*anzi` finds every form ending in *-anzi* |
+| **Lemma** | All forms of a dictionary word, as TLHdig writes it. `pai-` finds every lemma with this stem, the whole citation form `pai-/pā-` only this lemma | `pai-`, `halzai-`, `LUGAL` |
+| **Form** | The word in bound transcription. The corpus writes *anta*, *tai*, *paizi*, *appa*; you may also type `anda`, `dai`, `paizzi`, `āppa` | `*anzi` finds every form ending in *-anzi* |
 | **Transliteration** | The word sign by sign | `ši-pa-an-*` |
 | **form in any spelling** (tick box) | Makes “Form” ignore double letters and the difference of *e*/*i* and *w*/*u*. It ignores diacritics and may join different words | `šipanti` also finds *ši-ip-pa-an-ti* |
 
@@ -135,7 +135,7 @@ Wackernagel enclitics here are *=(m)a*, *=man*, *=wa(r)*, the pronouns, *=za* an
 “+ another word” adds a word with its own fields, and for each one after the first you set the **distance from the previous word** (1 to 1 means adjacent; 1 to 10 means up to ten words later). Lacunae do not count as words; an Akkadian preposition does.
 
 - **Search within** a clause, a line, a paragraph or a text says how far apart the words may be at most. Paragraphs are the stretches between rulings on the tablet.
-- **in any order** drops the requirement that word 2 follows word 1.
+- **in any order** drops the requirement that word 2 follows word 1. A passage is still one hit, even if its words fit the query in two ways.
 
 ### Filters and settings
 
@@ -143,7 +143,7 @@ Wackernagel enclitics here are *=(m)a*, *=man*, *=wa(r)*, the pronouns, *=za* an
 |---|---|
 | **Genres** | The sections of the CTH catalogue: historical texts, letters, law, myths, hymns and prayers, rituals, festival rituals, divination, cult inventories and others |
 | **CTH** | Numbers and ranges: `291-292, 40` |
-| **Tablet** | The publication number: `KBo 3.22` |
+| **Tablet** | The publication number: `KBo 3.22`. The number is taken whole: `KUB 1.1` finds KUB 1.1 and the join KUB 1.1+, not KUB 1.13. A volume finds all its tablets: `KBo 3`. Several numbers go with commas; `*` stands for any text |
 | **Word language** | Hittite, Akkadian, Hurrian, Hattic, Luwian, Sumerian, Palaic. The language of the passage counts, unless the analysis of the word says otherwise: a Luwian form in a Hittite text is Luwian |
 | **skip fully restored words** | Leaves out words that stand wholly in brackets |
 | **only passages with a translation** | Keeps the hits that have a translation |
@@ -234,7 +234,7 @@ In the results a boundary from the corpus is a solid bar and a restored one is d
 - **Frequencies in different genres are not directly comparable.** In festival rituals 92% of the analysed words have a selected analysis, in historical texts 25%.
 - **Clause boundaries are not marked everywhere.** A search “within a clause” covers 3,548 of the 24,131 texts.
 - **Few texts have a translation.** Only 276 tablets have one, about 41,000 words: mostly oracles, then festival rituals, the laws and a few letters. For 1,165 more the program links to an online edition instead, because that edition states no licence.
-- **Some information comes from this program,** not from the editors: clause boundaries where none are marked, the bound transcription of a word (*āppa* for *a-ap-pa*) where the corpus gives none, the division of cuneiform lines into words, the matches with dictionaries and translations.
+- **Some information comes from this program,** not from the editors: clause boundaries where none are marked, the bound transcription of a word (*appa* for *a-ap-pa*) where the corpus gives none, the division of cuneiform lines into words, the matches with dictionaries and translations.
 
 Exact figures, rules and other limitations: [docs/details.md](docs/details.md).
 

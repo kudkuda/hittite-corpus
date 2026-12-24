@@ -7,6 +7,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+import unicodedata
 import unittest
 import urllib.error
 import urllib.request
@@ -17,9 +18,9 @@ from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from hittite_corpus import build, dictionary, editions  # noqa: E402
 from hittite_corpus.clitics import chains, fits, kinds  # noqa: E402
-from hittite_corpus.morph import bound, features, form_query, lemma_keys, loose, parse_record, plene, readings  # noqa: E402
+from hittite_corpus.morph import bound, features, form_query, lemma_keys, loose, parse_record, plene, readings, spelling  # noqa: E402
 from hittite_corpus.parse import SIGNS, parse  # noqa: E402
-from hittite_corpus.search import Corpus, Limits, QueryError  # noqa: E402
+from hittite_corpus.search import Corpus, Limits, QueryError, tablet_names  # noqa: E402
 from hittite_corpus.server import Guard, make_server  # noqa: E402
 
 HALZAI = "ḫalz=ai-@rufen@{ a → 3SG.PRS} { b → 2SG.IMP}@II.6@"
@@ -80,8 +81,14 @@ class Morph(unittest.TestCase):
 
     def test_form_query(self):
         for q, f in {"anda": "anta", "dai": "tai", "paizzi": "paizi", "awan": "auan", "uwanzi": "uanzi", "uezzi": "wezi",
-                     "watar": "watar", "aniyanzi": "anianzi", "LUGALuš": "LUGALuš", "*anda?": "*anta?"}.items():
+                     "watar": "watar", "aniyanzi": "anianzi", "LUGALuš": "LUGALuš", "*anda?": "*anta?",
+                     "āppa": "appa", "ēšzi": "ešzi", "kī": "ki", "kūn": "kun"}.items():   # the source writes no length
             self.assertEqual(form_query(q), f)
+
+    def test_spelling_of_pasted_text(self):
+        # ḫ may arrive as h with a separate breve, š as s with a separate caron
+        self.assertEqual(spelling(unicodedata.normalize("NFD", "ḫaššu")), spelling("ḫaššu"))
+        self.assertEqual(spelling(unicodedata.normalize("NFD", "ḪA")), "HA")
 
     def test_loose(self):
         for a, b in (("šipanti", "šippanti"), ("peran", "piran"), ("wezi", "uizi"), ("paizzi", "paizi")):
@@ -513,6 +520,128 @@ class Database(unittest.TestCase):
         with self.assertRaises(QueryError):
             self.count({})
 
+    def other(self, name, files):
+        """A database of its own: {file name: body of the text}"""
+        z, db = os.path.join(self.dir.name, name + ".zip"), os.path.join(self.dir.name, name + ".sqlite")
+        with zipfile.ZipFile(z, "w") as f:
+            for title, body in files.items():
+                f.writestr(f"top/CTH 1_XML_TLH/{title}.xml", f"<t>{body}</t>")
+        with contextlib.redirect_stdout(io.StringIO()):
+            build.build(z, db, 1)
+        return Corpus(db)
+
+    def test_pasted_diacritics(self):
+        nfd = lambda s: unicodedata.normalize("NFD", s)
+        self.assertNotEqual(nfd("ḫal-za-a-i"), "ḫal-za-a-i")
+        for t in ({"translit": "ḫal-za-a-i"}, {"form": "ḫalzai"}, {"lemma": "ḫalzai-"}, {"sum": "LUGAL"}):
+            k, v = next(iter(t.items()))
+            self.assertEqual(self.count({k: nfd(v)}), self.count(t), t)
+            self.assertTrue(sum(self.count(t).values()), t)
+        self.assertEqual(self.count({"form": "ḫalzāi"})["1"], 2)      # a long vowel, as scholars write the word
+        c = self.other("nfd", {"N": '<lb lnr="1" lg="Hit"/><w><aGr>ḪA-AN</aGr></w> <w>ḫa-an</w> <w><aGr>ḪA-AṢ</aGr></w>'})
+        for q in ("ḪA-*", nfd("ḪA-*"), "ḫa-*"):
+            self.assertEqual(c.search({"terms": [{"akk": q}]})["total"], 2, q)
+        self.assertEqual(c.search({"terms": [{"translit": nfd("ḫa-an")}]})["total"], 2)
+        self.assertEqual(c.search({"terms": [{"translit": nfd("ḪA-AṢ")}]})["total"], 1)
+
+    def test_lemma_as_the_corpus_writes_it(self):
+        lemmas = ["pai-/pā-@gehen", "pai-/pe-/piya-@geben", "pā-@x", "iye/a-@machen", "dai-/te-/ti(ya)-@setzen", "ti(ya)-@treten", "ḫalz=ai-@rufen"]
+        c = self.other("lemma", {"L": '<lb lnr="1" lg="Hit"/>' + " ".join(
+            f'<w trans="w{i}" mrp0sel="1" mrp1="{x}@3SG.PRS@@">w{i}</w>' for i, x in enumerate(lemmas))})
+
+        def find(lemma):
+            return {r[0].split(" «")[0] for r in c.stats({"terms": [{"lemma": lemma}], "by": "lemma"})["rows"]}
+        for lemma in lemmas:                              # the lemma copied from the results finds itself
+            name = lemma.split("@")[0]
+            self.assertIn(name, find(name), name)
+        self.assertEqual(find("pai-/pā-"), {"pai-/pā-"})
+        self.assertEqual(find("pai-/pa-"), {"pai-/pā-"})
+        self.assertEqual(find("pai-"), {"pai-/pā-", "pai-/pe-/piya-"})
+        self.assertEqual(find("pa"), {"pai-/pā-", "pā-"})
+        self.assertEqual(find("iye/a-"), {"iye/a-"})
+        self.assertEqual(find("iya"), {"iye/a-"})
+        self.assertEqual(find("ti(ya)-"), {"dai-/te-/ti(ya)-", "ti(ya)-"})
+        self.assertEqual(find("dai-/te-/ti(ya)-"), {"dai-/te-/ti(ya)-"})
+        self.assertEqual(find("ḫalz=ai-"), {"ḫalz=ai-"})
+        self.assertEqual(find("/"), set())
+
+    def test_tablet_filter(self):
+        names = ["KUB 1.1+", "KUB 1.13", "KUB 41.1", "KUB 1.1a", "KBo 69.1", "Bo 69", "Bo 6903", "KBo 3.22", "KUB 3.22", "DBH 46_2.13"]
+        c = self.other("tablets", {n: '<lb lnr="1" lg="Hit"/><w>nu</w>' for n in names})
+
+        def find(doc):
+            return sorted(h["doc"] for h in c.search({"terms": [{"form": "nu"}], "doc": doc, "size": 100})["hits"])
+        for doc, want in {"KUB 1.1": ["KUB 1.1+"], "kub 1.1+": ["KUB 1.1+"], "KUB1.1": ["KUB 1.1+"], "KUB  1.1": ["KUB 1.1+"],
+                          "KUB 1": ["KUB 1.1+", "KUB 1.13", "KUB 1.1a"], "KUB 1.1*": ["KUB 1.1+", "KUB 1.13", "KUB 1.1a"],
+                          "Bo 69": ["Bo 69"], "Bo 69*": ["Bo 69", "Bo 6903"], "kbo 69": ["KBo 69.1"], "3.22": ["KBo 3.22", "KUB 3.22"],
+                          "KBo 3.22, Bo 69; KUB 41.1": ["Bo 69", "KBo 3.22", "KUB 41.1"], "KBo 3.2": [], "K?o 3.22": ["KBo 3.22"],
+                          "%": [], "k_o 3.22": [], "DBH 46": ["DBH 46_2.13"], "": sorted(names), " , ": sorted(names)}.items():
+            self.assertEqual(find(doc), want, doc)
+        self.assertIsNone(tablet_names(None))
+        with self.assertRaises(QueryError):
+            tablet_names(5)
+
+    def far(self):
+        """Two words 59 lines apart and two more next to each other."""
+        lines = {1: "pa-a", 60: "ta-a", 70: "ki-i ku-u"}
+        return self.other("far", {"F": "".join(f'<lb lnr="{i}" lg="Hit"/>' + "".join(f"<w>{w}</w> " for w in lines.get(i, "mi").split())
+                                               for i in range(1, 81))})
+
+    def test_all_words_found_are_shown(self):
+        c = self.far()
+        q = {"terms": [{"translit": "pa-a"}, {"translit": "ta-a", "min": 1, "max": 200}], "unit": "doc"}
+        hit, = c.search(q)["hits"]
+        labels = [l["label"] for l in hit["lines"]]
+        shown = {w["id"] for l in hit["lines"] for w in l["words"]}
+        self.assertLessEqual(set(hit["ids"]), shown)
+        self.assertEqual(labels, ["1", "…", "60"])                      # not sixty lines of text
+        self.assertEqual([l["label"] for l in c.search(dict(q, context=1))["hits"][0]["lines"]], ["1", "2", "…", "59", "60", "61"])
+        near, = c.search({"terms": [{"translit": "pa-a"}, {"form": "mi", "min": 20, "max": 20}], "unit": "doc"})["hits"]
+        self.assertEqual([l["label"] for l in near["lines"]], [str(i) for i in range(1, 22)])     # a short passage has no break
+        one, = c.search({"terms": [{"translit": "ki-i"}, {"translit": "ku-u"}], "context": 2})["hits"]
+        self.assertEqual([l["label"] for l in one["lines"]], ["68", "69", "70", "71", "72"])
+
+    def test_export_context_has_all_words_found(self):
+        c = self.far()
+        head, row = c.export({"terms": [{"translit": "pa-a"}, {"translit": "ta-a", "min": 1, "max": 200}], "unit": "doc"})
+        self.assertEqual(row[head.index("context")], "pa-a … ta-a")
+        head, row = c.export({"terms": [{"translit": "ki-i"}, {"translit": "ku-u"}]})
+        self.assertEqual(row[head.index("context")], "ki-i ku-u")
+        # a line of 200 words: the word found and its neighbours, not the first words of the line
+        long = self.other("long", {"L": '<lb lnr="1" lg="Hit"/>' + " ".join(f"<w>{'ta' if i == 150 else 'mi'}</w>" for i in range(200))})
+        head, row = long.export({"terms": [{"form": "ta"}]})
+        self.assertEqual(row[head.index("context")], "… " + "mi " * 40 + "ta" + " mi" * 40 + " …")
+        head, row, *_ = long.export({"terms": [{"form": "mi"}]})
+        self.assertEqual(row[head.index("context")], "mi" + " mi" * 40 + " …")
+        # words in one clause, and in clauses that follow each other: no break
+        rows = list(self.c.export({"terms": [{"form": "nu"}, {"form": "ḫalzai", "min": 1, "max": 5}], "unit": "doc", "levels": [1, 2, 3, 4]}))
+        self.assertEqual([r[rows[0].index("context")] for r in rows[1:]], ["nu LUGAL-uš ḫal-za-a-i", "nu LUGAL-uš ḫal-za-a-i na-aš ḫal-za-a-i"])
+
+    def test_any_order_gives_a_passage_once(self):
+        word = {"form": "ḫalzai", "min": 1, "max": 9}
+        q = {"terms": [word, word], "unit": "doc", "levels": [1, 2, 3, 4]}
+        ordered = self.c.search(q)
+        self.assertEqual(ordered["total"], 1)
+        both = self.c.search(dict(q, anyorder=True))
+        self.assertEqual(both["total"], 1)
+        self.assertEqual(sorted(both["hits"][0]["ids"]), sorted(ordered["hits"][0]["ids"]))
+        # the words still may stand in the other order
+        self.assertEqual(self.c.search({"terms": [{"form": "ḫalzai"}, {"form": "nu", "min": 1, "max": 2}], "unit": "doc", "anyorder": True})["total"], 1)
+        three = self.c.search({"terms": [{"form": "*a*"}, {"form": "*a*", "max": 9}, {"form": "*a*", "max": 9}], "unit": "doc", "anyorder": True, "size": 100})
+        self.assertEqual(len({tuple(sorted(h["ids"])) for h in three["hits"]}), three["total"])
+
+    def test_frequencies_of_a_wrong_query(self):
+        for q in ({"terms": [{"form": "nothing"}], "by": "lemma", "term": 3}, {"terms": [{"form": "nu"}], "by": "form", "term": 1},
+                  {"terms": [{"form": "nu"}], "by": "form", "term": -1}, {"terms": [{"form": "nu"}], "by": "x"}):
+            with self.assertRaises(QueryError, msg=q):
+                self.c.stats(q)
+        with self.assertRaises(QueryError):
+            self.c.search({"terms": [{"form": "nu"}], "lang": ["Hit"]})
+        # an empty list of features is no condition
+        self.assertEqual(self.c.stats({"terms": [{"form": "nu", "feats": [[]]}], "by": "lemma"})["rows"], [["nu", 1, 1]])
+        # only the readings that fit the query are counted
+        self.assertEqual(self.c.stats({"terms": [{"feats": ["mood:IMP"]}], "by": "tag", "levels": [1, 2, 3, 4]})["rows"], [["2SG.IMP", 1, 1]])
+
     def test_server(self):
         srv = make_server(self.db, 0)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -526,6 +655,13 @@ class Database(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(req)
             e.exception.close()
+            # a wrong query gets an answer, the connection is not dropped
+            for path, bad in (("stats", {"terms": [{"form": "nothing"}], "by": "lemma", "term": 3}), ("search", {"terms": [{"form": "nu"}], "lang": ["Hit"]}),
+                              ("search", {"terms": [{"form": "nu"}], "doc": 5}), ("search", {"terms": "nu"}), ("export", {"terms": []})):
+                with self.assertRaises(urllib.error.HTTPError, msg=bad) as e:
+                    urllib.request.urlopen(f"{base}/api/{path}?q=" + quote(json.dumps(bad)))
+                self.assertEqual(e.exception.code, 400, bad)
+                e.exception.close()
         finally:
             srv.shutdown()
             srv.server_close()

@@ -126,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send(*answer) if answer else self.send({"error": "not found"}, status=404)
         except QueryError as e:
             self.send({"error": str(e)}, status=400)
-        except (ValueError, TypeError, AttributeError, KeyError, OverflowError, RecursionError) as e:
+        except (ValueError, TypeError, AttributeError, LookupError, OverflowError, RecursionError) as e:
             self.send({"error": f"query: {e}"}, status=400)
         except (BrokenPipeError, ConnectionResetError):
             pass

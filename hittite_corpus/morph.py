@@ -218,7 +218,8 @@ def preposition(text):
 
 def spelling(s):
     """Like fold(), but keeps the diacritics that make a difference: ŠA and ŠÀ, ša and sa. ḫ is h."""
-    return unicodedata.normalize("NFC", s.translate(_SUB).replace("ḫ", "h").replace("Ḫ", "H"))
+    # composed first: a pasted ḫ may be h with a separate breve
+    return unicodedata.normalize("NFC", s).translate(_SUB).replace("ḫ", "h").replace("Ḫ", "H")
 
 
 def lemma_keys(lemma):
@@ -285,7 +286,7 @@ def form_query(s):
     """A bound form as scholars write it, in the spelling of the source: anda → anta, paizzi → paizi,
     awan → auan, aniyanzi → anianzi. Capitals and the wildcards * ? stay."""
     s = unicodedata.normalize("NFC", s.strip())
-    s = s.translate(str.maketrans("bdgq", "ptkk"))
+    s = s.translate(str.maketrans("bdgqāēīū", "ptkkaeiu"))      # the source does not write the length of vowels
     s = re.sub(r"z{2,}", "z", s)
     s = re.sub(r"(?<=i)y|y(?=i)", "", s).replace("y", "i")
     s = re.sub(r"^uw(?=a)", "u", s)

@@ -14,7 +14,7 @@ import time
 
 from . import clitics, dictionary
 from .parse import SIGNS
-from .morph import fold, form_query, loose, spelling
+from .morph import fold, form_query, lemma_keys, loose, spelling
 
 # see FIRST/LAST/MIDDLE and SUM/AKK/SYLL in parse.py
 PLACES = {"first": 1, "last": 2, "middle": 4}
@@ -97,9 +97,12 @@ class Corpus:
         """Conditions on the table of readings for one word of the query."""
         rcond, rargs = [], []
         if t.get("lemma", "").strip():
-            c, a = pattern(t["lemma"].replace("=", "").strip().strip("-"), "key")
-            rcond.append(f"id IN (SELECT reading FROM lemma_keys WHERE {c})")
-            rargs.append(a)
+            # a citation form with variants, pai-/pā- or ti(ya)-, has several keys: the lemma must have them all
+            keys = sorted(lemma_keys(t["lemma"])) if re.search(r"[/,()]", t["lemma"]) else []
+            for key in keys or [t["lemma"].replace("=", "").strip().strip("-")]:
+                c, a = pattern(key, "key")
+                rcond.append(f"id IN (SELECT reading FROM lemma_keys WHERE {c})")
+                rargs.append(a)
         if t.get("gloss", "").strip():
             rcond.append("gloss_k LIKE ? ESCAPE '\\'")
             g = fold(t["gloss"].strip()).lower()
@@ -234,13 +237,13 @@ class Corpus:
                 ors.append("cth BETWEEN ? AND ?")
                 args += [int(m[1]), int(m[2] or m[1])]
             cond.append("(" + " OR ".join(ors) + ")")
-        if str(q.get("doc") or "").strip():
-            cond.append("name_k LIKE ?")
-            args.append("%" + fold(q["doc"].strip()).lower() + "%")
-        if not cond:
+        names = tablet_names(q.get("doc"))
+        if not cond and not names:
             return False
-        db.execute("CREATE TEMP TABLE dd AS SELECT id FROM docs WHERE " + " AND ".join(cond), args)
-        db.execute("CREATE UNIQUE INDEX temp.dd_i ON dd(id)")
+        db.execute("CREATE TEMP TABLE dd(id INTEGER PRIMARY KEY)")
+        db.executemany("INSERT INTO dd VALUES(?)", [(i,) for i, name in db.execute(
+            "SELECT id, name_k FROM docs" + (" WHERE " + " AND ".join(cond) if cond else ""), args)
+            if not names or names.search(name)])
         return True
 
     # ------------------------------------------------------------ whole query
@@ -278,6 +281,8 @@ class Corpus:
                             f"AND w{i}.doc = {p}.doc AND w{i}.{unit} = {p}.{unit}")
             if self._docs(db, q):
                 cond.append("w0.doc IN (SELECT id FROM dd)")
+            if not isinstance(q.get("lang") or "", str):
+                raise QueryError("lang")
             for i in range(len(terms)):
                 if q.get("lang"):
                     cond.append(f"w{i}.lang = ?")
@@ -301,6 +306,14 @@ class Corpus:
             rows = [tuple(r) for r in db.execute(sql, args)]
             if top and len(rows) > top:              # a part of the hits would give wrong frequencies
                 raise QueryError("limit:rows")
+            if q.get("anyorder") and len(terms) > 1:
+                # two words that both fit both places of the query are one passage, not two hits
+                best = {}
+                for r in rows:
+                    k = tuple(sorted(r[1:]))
+                    if k not in best or r[0] < best[k][0]:
+                        best[k] = r
+                rows = [r for r in rows if best[tuple(sorted(r[1:]))] is r]
         finally:
             db.close()
         with self.lock:
@@ -338,25 +351,45 @@ class Corpus:
         finally:
             db.close()
 
+    SPAN = 30                                    # lines of one passage shown without a break
+
     def context(self, db, row, q):
         lvl, ids = row[0], row[1:]
         col = self.clause(q)
         ws = db.execute(f"SELECT id, doc, line, {col} FROM words WHERE id IN ({','.join('?' * len(ids))})",
                         ids).fetchall()
-        lo, hi = min(w["line"] for w in ws), max(w["line"] for w in ws)
         clauses = {w[col] for w in ws} - {None}
-        if clauses:                              # show the clauses of all the words found in full
-            a, b = db.execute(f"SELECT min(line), max(line) FROM words WHERE {col} IN ({','.join('?' * len(clauses))})",
-                              list(clauses)).fetchone()
-            lo, hi = max(min(lo, a), lo - 3), min(max(hi, b), hi + 3)
         ext = min(max(int(q.get("context") or 0), 0), 10)
+        spans = []                               # lines to show: the clause of every word found, up to 3 lines each way
+        for w in ws:
+            lo = hi = w["line"]
+            if w[col] is not None:
+                a, b = db.execute(f"SELECT min(line), max(line) FROM words WHERE {col} = ?", (w[col],)).fetchone()
+                lo, hi = max(a, lo - 3), min(b, hi + 3)
+            spans.append([lo - ext, hi + ext])
+        spans.sort()
+        if max(b for _, b in spans) - spans[0][0] <= self.SPAN:
+            spans = [[spans[0][0], max(b for _, b in spans)]]
+        else:                                    # words far apart: only their surroundings, with a break between
+            joined = [spans[0]]
+            for a, b in spans[1:]:
+                if a <= joined[-1][1] + 2:
+                    joined[-1][1] = max(joined[-1][1], b)
+                else:
+                    joined.append([a, b])
+            spans = joined
         d = db.execute("SELECT * FROM docs WHERE id=?", (ws[0]["doc"],)).fetchone()
-        lines = db.execute("SELECT * FROM lines WHERE id BETWEEN ? AND ? AND doc=? ORDER BY id",
-                           (lo - ext, min(hi, lo + 30) + ext, d["id"])).fetchall()
-        tr = self.translations(db, lines)
+        found, tr, shown = dict(zip(ids, q["terms"])), {}, []
+        for a, b in spans:
+            lines = db.execute("SELECT * FROM lines WHERE id BETWEEN ? AND ? AND doc=? ORDER BY id", (a, b, d["id"])).fetchall()
+            tr.update((k["id"], k) for k in self.translations(db, lines))
+            if shown:
+                shown.append(dict(label="…", tail="", words=[]))
+            shown += self.render(db, lines, found, q.get("restore"))
+        tr = [{k: v for k, v in x.items() if k != "id"} for x in tr.values()]
         return dict(level=lvl, doc_id=d["id"], doc=d["name"], cth=d["cth"], genre=d["genre"], ids=ids,
                     tr=tr, editions=[] if tr else self.edition_links(db, d["id"]),
-                    clauses=sorted(clauses), lines=self.render(db, lines, dict(zip(ids, q["terms"])), q.get("restore")))
+                    clauses=sorted(clauses), lines=shown)
 
     def render(self, db, lines, found=None, restore=False):
         if not lines:
@@ -393,7 +426,7 @@ class Corpus:
         for r in db.execute("""SELECT t.word, k.id, k.n, k.text, e.cth, e.lang, e.url, e.cite FROM words w
                                JOIN kola_words t ON t.word = w.id JOIN kola k ON k.id = t.kolon JOIN editions e ON e.id = k.edition
                                WHERE w.line BETWEEN ? AND ? ORDER BY w.id, k.id""", (lines[0]["id"], lines[-1]["id"])):
-            k = kola.setdefault(r["id"], dict(words=[], text=r["text"], n=r["n"], cth=r["cth"], lang=r["lang"],
+            k = kola.setdefault(r["id"], dict(id=r["id"], words=[], text=r["text"], n=r["n"], cth=r["cth"], lang=r["lang"],
                                               url=f"{r['url']}#clid{r['n']}", cite=r["cite"]))
             k["words"].append(r["word"])
         return list(kola.values())
@@ -412,7 +445,7 @@ class Corpus:
             raise QueryError("by")
         k = int(q.get("term") or 0)
         rows = self.filter(self.hits(q), q)
-        if rows and not 0 <= k < len(rows[0]) - 1:
+        if not 0 <= k < len(q["terms"]):
             raise QueryError("term")
         db = self.connect()
         try:
@@ -421,10 +454,11 @@ class Corpus:
             if by == "reading":
                 return dict(total=len(rows), rows=self._sign_readings(db, q["terms"][k]), sizes={})
             if by in ("lemma", "tag", "cltag"):
-                t = q["terms"][k]
-                morph = any(str(t.get(x) or "").strip() for x in ("lemma", "gloss", "tag")) or t.get("feats") or self._clitics(t)[0]
+                # if the query asks about the analysis, only the readings that fit it are counted
+                morph, args = self._reading_cond(q["terms"][k])
                 if morph:
-                    self._term(db, 9, t)
+                    db.execute("CREATE TEMP TABLE r9 AS SELECT id FROM readings WHERE " + " AND ".join(morph), args)
+                    db.execute("CREATE UNIQUE INDEX temp.r9_i ON r9(id)")
                 rj = "JOIN r9 ON r9.id = l.reading" if morph else ""
                 val = {"lemma": "r.lemma || CASE WHEN r.gloss<>'' THEN ' «'||r.gloss||'»' ELSE '' END",
                        "tag": "r.tag", "cltag": "CASE WHEN r.cltag='' THEN '–' ELSE r.cltag END"}[by]
@@ -458,6 +492,8 @@ class Corpus:
                 docs[x].add(doc)
         return [[x, c, len(docs[x])] for x, c in sorted(n.items(), key=lambda y: (-y[1], y[0]))]
 
+    LONG = 80                                    # words of one clause in the context of a CSV row
+
     def export(self, q):
         """Yield CSV rows for all hits."""
         rows = self.filter(self.hits(q), q)
@@ -471,19 +507,37 @@ class Corpus:
         db = self.connect()
         try:
             for r in rows:
-                out, first = [], None
+                out, first, found = [], None, []
                 for w in r[1:]:
                     x = db.execute("""SELECT w.*, d.name, d.cth, l.label FROM words w JOIN docs d ON d.id=w.doc
                                       JOIN lines l ON l.id=w.line WHERE w.id=?""", (w,)).fetchone()
                     first = first or x
+                    found.append(x)
                     an = [" ".join(filter(None, (a["lemma"], f"‘{a['gloss']}’" if a["gloss"] else "", a["tag"],
                                                  "=" + a["cltag"] if a["cltag"] else "")))
                           for a in db.execute("""SELECT r.* FROM links l JOIN readings r ON r.id=l.reading
                                                  WHERE l.word=? LIMIT 20""", (w,))]
                     out += [x["form"], x["translit"], " | ".join(an)]
-                col = self.clause(q) if first["clause"] is not None else "line"
-                ctx = " ".join(y[0] or y[1] for y in db.execute(
-                    f"SELECT translit, form FROM words WHERE {col}=? ORDER BY id LIMIT 80", (first[col],)))
+                # the clause of every word found, or its line in a text without clauses; "…" where they are apart
+                text, seen, cut = {}, set(), set()
+                for x in found:
+                    col = self.clause(q) if x["clause"] is not None else "line"
+                    if (col, x[col]) in seen:
+                        continue
+                    seen.add((col, x[col]))
+                    part = db.execute(f"SELECT id, translit, form FROM words WHERE {col}=? ORDER BY id", (x[col],)).fetchall()
+                    if len(part) > self.LONG:        # of a very long clause, what stands near the words found
+                        a, b = part[0]["id"], part[-1]["id"]
+                        part = [y for y in part if any(abs(y["id"] - w) <= self.LONG // 2 for w in r[1:])]
+                        cut |= {part[0]["id"] - 1, part[-1]["id"] + 1} - {a - 1, b + 1}
+                    text.update((y["id"], y["translit"] or y["form"]) for y in part)
+                ctx, end = [], None
+                for i in sorted(text):
+                    if i - 1 in cut or end is not None and i != end + 1:
+                        ctx.append("…")
+                    ctx.append(text[i])
+                    end = i
+                ctx = " ".join(ctx + ["…"] * (end + 1 in cut))
                 tr = db.execute("""SELECT group_concat(text, ' / '), group_concat(DISTINCT cite) FROM
                                    (SELECT DISTINCT k.id, k.text, e.cite FROM kola_words t JOIN kola k ON k.id = t.kolon
                                     JOIN editions e ON e.id = k.edition WHERE t.word = ?)""", (first["id"],)).fetchone()
@@ -538,6 +592,24 @@ class Corpus:
             return dict(meta=meta, feats=feats, genres=genres, langs=langs, akk=self.akk)
         finally:
             db.close()
+
+
+def tablet_names(text):
+    """The filter by tablet -> a pattern for docs.name_k, or None. Several numbers go with commas.
+
+    A number is found whole: "KUB 1.1" is KUB 1.1 and the join KUB 1.1+, not KUB 1.13 or KUB 41.1;
+    "Bo 69" is not KBo 69.1. A volume alone finds its tablets, "KBo 3"; * and ? stand for any text.
+    """
+    if not isinstance(text, (str, type(None))):
+        raise QueryError("tablet")
+    alts = []
+    for part in re.split(r"[,;]+", fold(text or "").lower()):
+        # the space between the series and the number is optional: kbo3.22
+        words = [re.escape(w).replace(r"\*", ".*").replace(r"\?", ".")
+                 for w in re.sub(r"(?<=[^\W\d_])(?=\d)", " ", part).split()]
+        if words:
+            alts.append(r"\s*".join(words))
+    return re.compile(r"(?<![^\W_])(?:" + "|".join(alts) + r")(?![^\W_])", re.S) if alts else None
 
 
 def akkadograms(db):
