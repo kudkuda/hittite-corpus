@@ -252,7 +252,7 @@ The code is under the [MIT licence](LICENSE). The data have their own licences, 
 | **Translations** from the critical editions of the [Hethitologie-Portal Mainz](https://hethport.net/): festival rituals, divination and letters, laws. Each translation is shown with its CTH number and a link; point at the link to see the editors | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | `hittite_corpus/editions.jsonl`, shortened and rearranged; this file is under CC BY-SA 4.0, not MIT |
 | **Chicago Hittite Dictionary** (CHD), [ISAC](https://isac.uchicago.edu) | CC BY-NC-ND 4.0 | only an index of headwords, parts of speech and pages |
 | **Kloekhorst, A.** (2007). *The Hittite Inherited Lexicon*. Leiden. https://hdl.handle.net/1887/11996 | author’s copyright, open access | only an index of words, parts of speech and pages |
-| **Gentium Book Plus** Bold Italic, SIL International. https://software.sil.org/gentium/ | [SIL Open Font License 1.1](https://openfontlicense.org) | `hittite_corpus/web/title.woff2`: only the letters of the word *nešili* in the page heading |
+| **Gentium Book Plus** Bold Italic, SIL International. https://software.sil.org/gentium/ | [SIL Open Font License 1.1](https://openfontlicense.org) | `hittite_corpus/web/title.woff2`: only the letters of the word *nešili* in the page heading; the letter š of the site icon is drawn from it |
 
 ## How to cite
 
