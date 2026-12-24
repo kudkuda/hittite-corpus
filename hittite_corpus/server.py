@@ -26,7 +26,9 @@ WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/tags.js": ("tags.js", "text/javascript"),
          "/clitics.js": ("clitics.js", "text/javascript"),
-         "/style.css": ("style.css", "text/css")}
+         "/style.css": ("style.css", "text/css"),
+         "/favicon.svg": ("favicon.svg", "image/svg+xml"), "/favicon.ico": ("favicon.ico", "image/x-icon"),
+         "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png")}
 HEAVY = {"/api/search", "/api/stats", "/api/document", "/api/export"}
 FREE = {"/api/info", "/api/signs"}             # answered from memory; signs are asked for while typing
 
@@ -75,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, bytes):
             body = (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)).encode()
         self.send_response(status)
-        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Content-Type", ctype if ctype in ("image/png", "image/x-icon") else ctype + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")

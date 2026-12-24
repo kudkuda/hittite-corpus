@@ -1,5 +1,4 @@
-:root{--bg:#fbfaf7;--fg:#23211d;--mut:#6f6a60;--line:#dcd7cc;--card:#fff;--acc:#8a3b12;--hit:#ffe2a8;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#1b1a18;--fg:#ebe7de;--mut:#a39d90;--line:#3b3832;--card:#252320;--acc:#f0a070;--hit:#6b4a10;}}
+:root{--bg:#fbf7f0;--fg:#211d1d;--mut:#6f6767;--line:#e6dfd6;--card:#fff;--acc:#c8102e;--hit:#ffd6d3;color-scheme:light;accent-color:var(--acc)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"Noto Sans","Noto Sans Cuneiform",sans-serif}
 header,main,footer{max-width:1080px;margin:0 auto;padding:0 16px}
@@ -34,7 +33,7 @@ summary{cursor:pointer;color:var(--acc);margin:4px 0}
 .mut,.checks small{color:var(--mut)}
 #status{min-height:1.5em;margin:12px 0 4px;font-weight:600}
 #levels{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:8px}
-.err{color:#b3261e}
+.err{color:var(--acc);font-weight:600}
 .hit{border-top:1px solid var(--line);padding:10px 0}
 .hithead{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:.9rem}
 .hithead a,.hithead button{color:var(--acc)}
@@ -105,7 +104,7 @@ code{background:var(--clause);padding:0 4px;border-radius:3px}
 .row[hidden]{display:none}
 /* every control has one height and one arrow, whatever the browser draws by default */
 input:not([type=checkbox]),select,.multi summary{height:36px;line-height:24px}
-select,.multi summary{appearance:none;-webkit-appearance:none;padding-right:26px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,#908a7d 50%),linear-gradient(135deg,#908a7d 50%,transparent 50%);background-repeat:no-repeat;background-size:5px 5px;background-position:right 14px center,right 9px center}
+select,.multi summary{appearance:none;-webkit-appearance:none;padding-right:26px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,#958c8a 50%),linear-gradient(135deg,#958c8a 50%,transparent 50%);background-repeat:no-repeat;background-size:5px 5px;background-position:right 14px center,right 9px center}
 .signs{margin:10px 0 2px}
 /* fields that describe one thing stand in one frame, which takes no room of its own */
 .group{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px;outline:1px solid var(--line);outline-offset:6px;border-radius:3px}
