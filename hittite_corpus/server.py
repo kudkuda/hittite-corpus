@@ -79,7 +79,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", ctype if ctype in ("image/png", "image/x-icon") else ctype + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        # Safari does not keep an icon that it is forbidden to store
+        self.send_header("Cache-Control", "max-age=86400" if ctype.startswith("image/") else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
         for k, v in extra:
