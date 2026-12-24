@@ -447,6 +447,26 @@ class Possessives(unittest.TestCase):
                                                                "A-BI-KA-ma": [("KA", "A-BI-KA", True)]})
 
 
+class PossessiveBuild(unittest.TestCase):
+    """A word without analysis gets ours from the same spelling analysed elsewhere; the card says whose it is."""
+    def test_build(self):
+        import contextlib, sqlite3, tempfile, zipfile
+        from hittite_corpus import build
+        words = ('<w mrp0sel="1" mrp1="DUMU@Kind@NOM.SG(UNM)_DEM2/3.GEN.SG@@"><sGr>DUMU</sGr><aGr>-ŠU</aGr></w> '
+                 '<w mrp0sel="???"><sGr>DUMU</sGr><aGr>-ŠU</aGr></w> <w mrp0sel="???"><num>3</num><aGr>-ŠU</aGr></w>')
+        with tempfile.TemporaryDirectory() as d:
+            with zipfile.ZipFile(d + "/t.zip", "w") as z:
+                z.writestr("TLHdig/CTH 1_XML_TLH/KBo 1.1.xml", XML.replace("<w>x x<del_fin/></w>", words + "<del_fin/>"))
+            build.build(d + "/t.zip", d + "/c.sqlite", jobs=1)
+            with contextlib.closing(sqlite3.connect(d + "/c.sqlite")) as db:
+                got = db.execute("""SELECT w.translit, r.lemma, r.tag, w.selected, c.status FROM words w
+                                    JOIN links l ON l.word = w.id JOIN readings r ON r.id = l.reading
+                                    LEFT JOIN corrections c ON c.word = w.id
+                                    WHERE w.translit LIKE '%ŠU' ORDER BY w.id""").fetchall()
+        self.assertEqual(got, [("DUMU-ŠU", "DUMU", "NOM.SG(UNM)_PPRO.3SG.M.GEN", 1, "tag"),
+                               ("DUMU-ŠU", "DUMU", "_PPRO.3SG.M.GEN", 0, "auto")])
+
+
 class Corrections(unittest.TestCase):
     """Our analyses are laid over the corpus when the database is built (corrections.py)."""
     ROW = "{}\ttop/Test 1\tTest 1a, obv. 2\t{}\t{}\t{}\t{}\twhy\n"
@@ -491,7 +511,7 @@ class Corrections(unittest.TestCase):
         self.assertEqual(len(hit), 1)                            # found as any analysis of the corpus is
         w = [w for l in hit[0]["lines"] for w in l["words"] if w["id"] in hit[0]["ids"]][0]
         self.assertEqual((w["form"], w["sel"], w["read"]), ("ḫalzai", 1, [["ḫalz=ai-", "schreien", "2SG.IMP", "wa", "QUOT", "II.6"]]))
-        self.assertEqual(w["ours"], [False, [["ḫalz=ai-", "rufen", "3SG.PRS", ""]], "why"])
+        self.assertEqual(w["ours"], ["", [["ḫalz=ai-", "rufen", "3SG.PRS", ""]], "why"])
         others = [w["ours"] for l in hit[0]["lines"] for w in l["words"] if w["id"] not in hit[0]["ids"]]
         self.assertEqual(set(others), {None})
 

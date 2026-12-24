@@ -491,8 +491,8 @@ class Corpus:
         if self.logograms is None:               # meanings from the glossary for words without analysis
             self.logograms = dictionary.Logograms(db.execute("SELECT list, lemma, gloss, url FROM hfr").fetchall())
         ours = {}
-        if words:                                # our analyses, see corrections.py: [draft, what the corpus had, why]
-            ours = {r["word"]: [r["status"] == "draft", json.loads(r["was"]), r["note"]] for r in db.execute(
+        if words:                                # our analyses, see corrections.py: ["" or draft, auto, tag; what the corpus had; why]
+            ours = {r["word"]: [{"ok": ""}.get(r["status"], r["status"]), json.loads(r["was"]), r["note"]] for r in db.execute(
                 "SELECT * FROM corrections WHERE word BETWEEN ? AND ?", (words[0]["id"], words[-1]["id"]))}
         by = collections.defaultdict(list)
         for w in words:

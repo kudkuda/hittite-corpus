@@ -1,5 +1,6 @@
 """Download TLHdig from Zenodo and build the local SQLite database."""
 import collections
+import json
 import difflib
 import hashlib
 import multiprocessing as mp
@@ -14,7 +15,7 @@ import zipfile
 
 from . import corrections, dictionary, editions
 from .genres import genre_of
-from .morph import bound, features, fold, lemma_keys, loose, possessive_tags
+from .morph import POSSESSIVE_TAGS, Reading, bound, features, fold, lemma_keys, loose, possessive_tags
 from .parse import CLAUSE_MARK, MIDDLE, parse
 
 EDITION = "TLHdig Beta 0.4"
@@ -22,7 +23,7 @@ DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "17"
+SCHEMA_VERSION = "18"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
@@ -223,6 +224,16 @@ def mark_copies(db):
     return len(docs), len(words)
 
 
+def _headword(lemma):
+    """The first form of an entry of the glossary: 'GAM, GAM-ta, GAM-an ADV, POSP' -> 'GAM'; 'ŠÀ POSP' -> 'ŠÀ'."""
+    return re.sub(r"(?:\s+(?:ADV|POSP|PREV|CONJ|PTK)\b,?)+$", "", lemma.split(",")[0].strip())
+
+
+def _was(readings):
+    """The readings of TLHdig as the table of corrections keeps them."""
+    return json.dumps([[r.lemma, r.gloss, r.tag, r.cltag] for r in readings[:20]], ensure_ascii=False)
+
+
 def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=None):
     """glossary: the entries of HFR-Glossar, see dictionary.load(); translated: the editions, see editions.read();
     corrected: our analyses, see corrections.read()"""
@@ -237,9 +248,10 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     db = sqlite3.connect(tmp)
     db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-200000;" + SCHEMA)
     logos = {}
+    poss_lemma, poss_notes = collections.defaultdict(collections.Counter), []
     poss_known, poss_denied, poss_wait, poss_again = set(), set(), [], []   # spellings analysed with a possessive suffix and without; words waiting
     lost = []
-    ids, stat = {}, dict(possessive_tags=0, corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
+    ids, stat = {}, dict(possessive_tags=0, possessive_auto=0, corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
     wid = lid = cid = cid2 = pid = 0
     print(f"Строю базу / building the database: {len(names)} files")
     with mp.Pool(jobs, _open, (zip_path,)) as pool:
@@ -275,12 +287,17 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                     suffix, key, sure = spelt or (None, None, False)
                     was = w["readings"]
                     w["readings"], tagged = possessive_tags(was, suffix, sure)
-                    stat["possessive_tags"] += w["readings"] != was
+                    if w["readings"] != was:
+                        stat["possessive_tags"] += 1
+                        poss_notes.append((wid, "tag", _was(was), ""))
                     if tagged:
                         w["logograms"].add(("x", tagged))
                         poss_known.add(key)
+                        for r in w["readings"] if key else ():
+                            poss_lemma[key][r.lemma, r.gloss, r.cls, r.det] += "_PPRO." in r.tag
                     elif suffix and (not was or any(not r.tag for r in was)):
-                        poss_wait.append((wid, key, suffix, sure))   # no analysis: the spelling is all there is
+                        # no analysis: the spelling is all there is
+                        poss_wait.append((wid, key, suffix, sure, "" if was else w["html"]))
                     elif suffix and not sure:
                         poss_again.append((wid, key, suffix, was))
                     elif suffix:
@@ -323,15 +340,34 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
             progress(did, len(names))
     # A word without analysis goes by its spelling and by the same spelling analysed elsewhere: BE-LÍ-NI has
     # a suffix because it is tagged so, PA-NI has none; BU-RA-A-ŠU is juniper, EGIR-ŠU both 'behind him' and 'then'
-    late = [(logos.setdefault(("x", suffix), len(logos) + 1), w) for w, key, suffix, sure in poss_wait
-            if key in poss_known or sure and key not in poss_denied]
+    late, hfr = [], dictionary.Logograms(glossary or ())
+    for w, key, suffix, sure, html in poss_wait:
+        if not (key in poss_known or sure and key not in poss_denied):
+            continue
+        late.append((logos.setdefault(("x", suffix), len(logos) + 1), w))
+        if html:
+            # TLHdig has no analysis: ours names the word and the suffix, and nothing more. The lemma is that of
+            # the same spelling analysed elsewhere, else of the glossary, else the logogram as it is written.
+            twin, entry = poss_lemma[key].most_common(1), hfr.find(html)
+            lemma, gloss, cls, det = twin[0][0] if twin else (_headword(entry[0][0]), entry[0][1], "", "") if entry else \
+                (re.sub(r"-[^-]+(?:-NU|-NA)?$", "", key) if suffix.endswith(("NU", "NA")) else key.rsplit("-", 1)[0],
+                 "", "", "")
+            r = Reading(lemma, gloss, "_" + POSSESSIVE_TAGS[suffix], cls, det, "", "")
+            db.execute("INSERT INTO links VALUES(?,?)", (ids.setdefault(r, len(ids) + 1), w))
+            db.execute("UPDATE words SET nread = 1 WHERE id = ?", (w,))
+            poss_notes.append((w, "auto", "[]", "twin" if twin else "hfr" if entry else "spelling"))
+            stat["possessive_auto"] += 1
     for w, key, suffix, was in poss_again:       # analysed, but this BE-LÍ-NI was left without the suffix
         new, tagged = possessive_tags(was, suffix, True) if key in poss_known else (was, None)
         if tagged:
             db.execute("DELETE FROM links WHERE word = ?", (w,))
             db.executemany("INSERT INTO links VALUES(?,?)", [(ids.setdefault(r, len(ids) + 1), w) for r in new])
             late.append((logos.setdefault(("x", tagged), len(logos) + 1), w))
+            poss_notes.append((w, "tag", _was(was), ""))
             stat["possessive_tags"] += 1
+    # a word that the editor corrected keeps that note
+    db.executemany("INSERT INTO corrections SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM corrections WHERE word = ?1)",
+                   poss_notes)
     db.executemany("INSERT INTO logogram_links VALUES(?,?)", late)
     lost += [c for rows in corrected.values() for c in rows]     # no such file
     stat["corrections_lost"] = len(lost)
