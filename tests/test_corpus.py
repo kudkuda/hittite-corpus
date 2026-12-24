@@ -277,7 +277,38 @@ class Files(unittest.TestCase):
     def test_malformed(self):
         doc, ok = parse(XML.replace("</text>", "").encode())
         self.assertFalse(ok)
+        self.assertTrue(doc.repaired)
         self.assertEqual(len(doc.words), 5)
+        doc, ok = parse(b"HBEGIN:oc_encryption_module")              # not a text at all
+        self.assertEqual((ok, doc.repaired, doc.words), (False, False, []))
+
+    def test_damaged_files_are_repaired(self):
+        """The kinds of damage found in TLHdig Beta 0.4; each file must read as if it were whole."""
+        def words(body):
+            doc, ok = parse(f'<t><lb lnr="1" lg="Hit"/>{body}</t>'.encode())
+            self.assertEqual((ok, doc.repaired), (False, True), body)
+            return [(w["translit"], w["form"], w["script"]) for w in doc.words]
+        whole = lambda body: [(w["translit"], w["form"], w["script"]) for w in parse(f'<t><lb lnr="1" lg="Hit"/>{body}</t>'.encode())[0].words]
+        sig, nu = '<w trans="SIG₅" mrp0sel="1"><sGr>SIG₅</sGr></w>', "<w>nu</w>"
+        # markup inside an attribute: the form is lost and is made from the signs; the analysis stays
+        doc, _ = parse(('<t><lb lnr="1"/><w trans="SIG₅<kap c-"-ru ni" mrp0sel="1" mrp1="SIG₅@gut@NOM.SG@@"><sGr>SIG₅</sGr></w> ' + nu + "</t>").encode())
+        self.assertEqual([(w["translit"], w["form"], [r.gloss for r in w["readings"]]) for w in doc.words], [("SIG₅", "", ["gut"]), ("nu", "", [])])
+        self.assertEqual(words(f'<w trans="<parse" mrp0sel="???"><del_fin/><gap c="blank"/> <lb lnr="2"/>{nu}'), whole(f'<lb lnr="2"/>{nu}'))
+        self.assertEqual(words('<w trans="a"><materlect c="<laes_in/>m<laes_fin/>"/>a</w>'), whole('<w trans="a"><materlect c="m"/>a</w>'))
+        self.assertEqual(words(f'<w>a<note c="see &lt;x&gt;DA.BI</sGr>-&lt;/x&gt;"/></w> {nu}'), whole(f"<w>a</w> {nu}"))
+        # a Sumerogram that is not closed must not make Sumerograms of the words after it
+        self.assertEqual(words(f"<w><sGr>DA.BI-an</w> {nu} {sig}")[1:], whole(f"{nu} {sig}"))
+        # a word that is not closed ends with its line
+        doc, _ = parse(f'<t><lb lnr="1"/>{nu} <w><del_in/><del_fin/> <lb lnr="2"/>{nu}</t>'.encode())
+        self.assertEqual(([w["line"] for w in doc.words], len(doc.lines)), ([0, 1], 2))
+        # a closing tag with nothing to close: signs before it are a word, anything else is not
+        self.assertEqual(words(f'{nu} <gap c="erasure"/>x-an-zi</w> {nu}'), whole(f'{nu} <w><gap c="erasure"/>x-an-zi</w> {nu}'))
+        self.assertEqual(words(f'{nu}<gap c="blank"/></w> {nu}'), whole(f'{nu}<gap c="blank"/> {nu}'))
+        self.assertEqual(words(f"<x>{nu} <x><del_in/></w> <w><del_fin/></x> {nu}"), whole(f"{nu} {nu}"))
+        self.assertEqual(words("a < b"), [])
+        # markup left in a value of a well-formed file
+        doc, ok = parse('<t><lb lnr="1"/><w><materlect c="&lt;laes_in/&gt;MEŠ?&lt;laes_fin/&gt;"/>a</w></t>'.encode())
+        self.assertEqual((ok, doc.words[0]["html"]), (True, "<sup>MEŠ?</sup>a"))
 
 
 class Image(unittest.TestCase):

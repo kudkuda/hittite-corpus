@@ -188,6 +188,7 @@ class Doc:
         self.lines = []      # (label, tail html)
         self.words = []      # dicts
         self.n_clb = 0
+        self.repaired = False                    # the file was not well-formed and was put right, see repair()
         self.stream = []     # words, lost text ("gap"), loose signs ("sign") and clause marks ("c", is it a clb)
 
 
@@ -242,8 +243,8 @@ class Reader:
         elif tag in BRACKET:
             self.item(("b", tag))
         elif tag in ("corr", "subscr", "materlect"):
-            if w:
-                w.parts.append((tag[0], a.get("c", "")))
+            if w:                                # the source sometimes leaves markup in the value: <laes_in/>MEŠ?<laes_fin/>
+                w.parts.append((tag[0], re.sub(r"<[^<>]*>", "", a.get("c", ""))))
         elif tag in STYLE:
             self.style.append(STYLE[tag])
         elif tag in ("docid", "ao:txtpubl", "ao:invnr"):
@@ -458,23 +459,121 @@ class _Lenient(HTMLParser):
         self.r.text(data)
 
 
+_TAG = re.compile(r"<(/?)([A-Za-z_][\w:.\-]*)")
+_ATTR = re.compile(r"\s+([\w:.\-]+)\s*=\s*\"")
+# the quote that ends a value: the next attribute or the end of the tag follows
+_VALUE = re.compile(r"\"(?=\s*/?>|\s+[\w:.\-]+\s*=\s*\")")
+_END = re.compile(r"\s*(/?)>")
+_SIGNS = re.compile(r"[^\W_]|…")
+
+
+def repair(text):
+    """Make a damaged file of the source well-formed, so that it is read like the others.
+
+    The damage is of three kinds. Pieces of markup inside the value of an attribute: trans="<kap c-"plank".
+    A tag that is never closed: <sGr>DA.BI-an</w>, or a <w> that runs to the end of its line. A closing tag
+    with nothing to close: x-an-zi</w>; if signs stand before it, they are a word.
+    """
+    out, stack, i = [], [], 0
+    mark = None                                  # after the last word or line break: (place in out, depth)
+
+    def close(n):                                # the n innermost open tags
+        for _ in range(n):
+            out.append(f"</{stack.pop()}>")
+
+    def depth_of(name):
+        low = [x.lower() for x in stack]
+        return len(low) - low[::-1].index(name.lower()) - 1 if name.lower() in low else None
+    while i < len(text):
+        j = text.find("<", i)
+        if j < 0:
+            j = len(text)
+        out.append(text[i:j].replace(">", "&gt;"))
+        if j == len(text):
+            break
+        special = next((e for b, e in (("<?", "?>"), ("<!--", "-->"), ("<!", ">")) if text.startswith(b, j)), None)
+        if special:
+            k = text.find(special, j)
+            k = len(text) if k < 0 else k + len(special)
+            out.append(text[j:k])
+            i = k
+            continue
+        m = _TAG.match(text, j)
+        tag = m and _read_tag(text, m)
+        if not tag:                              # a stray <
+            out.append("&lt;")
+            i = j + 1
+            continue
+        name, attrs, empty, i = tag
+        if m[1]:                                 # a closing tag
+            d = depth_of(name)
+            if d is not None:
+                close(len(stack) - d)
+            elif name.lower() == "w" and mark and mark[1] == len(stack) and _SIGNS.search(
+                    re.sub(r"<[^>]*>", "", "".join(out[mark[0]:]))):
+                out.insert(mark[0], "<w>")
+                out.append("</w>")
+            else:
+                continue
+            if name.lower() == "w":
+                mark = len(out), len(stack)
+            continue
+        if name.lower() in ("w", "lb") and depth_of("w") is not None:
+            close(len(stack) - depth_of("w"))     # words do not nest and do not cross a line break
+        out.append(f"<{name}" + "".join(f' {k}="{v}"' for k, v in attrs) + ("/>" if empty else ">"))
+        if not empty:
+            stack.append(name)
+        if name.lower() == "lb":
+            mark = len(out), len(stack)
+    close(len(stack))
+    return "".join(out)
+
+
+def _read_tag(text, m):
+    """-> (name, [(attribute, repaired value)], is it empty, where it ends) or None if this is not a tag"""
+    name, i, attrs = m[2], m.end(), []
+    while not m[1]:
+        a = _ATTR.match(text, i)
+        if not a:
+            break
+        e = _VALUE.search(text, a.end())
+        if not e:
+            return None
+        value, i = text[a.end():e.start()], e.end()
+        if "<" in value or '"' in value:
+            # a form with markup in it is lost: the form will be made from the signs; elsewhere the markup goes
+            value = "" if a[1] == "trans" else re.sub(r"<[^<>]*>", "", value)
+        attrs.append((a[1], value.replace("<", "&lt;").replace('"', "&quot;")))
+    e = _END.match(text, i)
+    return e and (name, attrs, bool(e[1]), e.end())
+
+
 def parse(data):
-    """bytes -> (Doc, well_formed)"""
-    r = Reader()
-    p = expat.ParserCreate()
-    p.buffer_text = True
-    p.StartElementHandler = lambda t, a: r.start(t.lower(), a)
-    p.EndElementHandler = lambda t: r.end(t.lower())
-    p.CharacterDataHandler = r.text
+    """bytes -> (Doc, well_formed). A damaged file is repaired first, see doc.repaired; if that does not help,
+    it is read leniently."""
+    def strict(data):
+        r = Reader()
+        p = expat.ParserCreate()
+        p.buffer_text = True
+        p.StartElementHandler = lambda t, a: r.start(t.lower(), a)
+        p.EndElementHandler = lambda t: r.end(t.lower())
+        p.CharacterDataHandler = r.text
+        p.Parse(data, True)
+        return r
     ok = True
     try:
-        p.Parse(data, True)
+        r = strict(data)
     except expat.ExpatError:
         ok = False
-        r = Reader()
-        h = _Lenient(r)
-        h.feed(data.decode("utf-8", "replace"))
-        h.close()
+        text = data.decode("utf-8", "replace")
+        try:
+            r = strict(repair(text).encode("utf-8"))
+            r.doc.repaired = True
+        except expat.ExpatError:
+            r = Reader()
+            h = _Lenient(r)
+            h.feed(text)
+            h.close()
     r.flush()
     r.close_clause(False)
     set_places(r.doc.stream, "place")

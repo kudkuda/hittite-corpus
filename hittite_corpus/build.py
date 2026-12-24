@@ -108,7 +108,8 @@ def _open(path):
 
 def _work(name):
     doc, ok = parse(_zip.read(name))
-    return name, doc.name, doc.manuscripts, doc.lines, doc.words, doc.n_clb, ok
+    # 1 well-formed, 2 damaged and repaired, 0 damaged and read leniently
+    return name, doc.name, doc.manuscripts, doc.lines, doc.words, doc.n_clb, 1 if ok else 2 if doc.repaired else 0
 
 
 def corpus_files(path):
@@ -233,7 +234,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
     db = sqlite3.connect(tmp)
     db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-200000;" + SCHEMA)
     logos = {}
-    ids, stat = {}, dict(words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[])
+    ids, stat = {}, dict(words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
     wid = lid = cid = cid2 = pid = 0
     print(f"Строю базу / building the database: {len(names)} files")
     with mp.Pool(jobs, _open, (zip_path,)) as pool:
@@ -290,8 +291,8 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
                 cid2 += max(w["clause2"] for w in words) + 1
                 pid += max(w["para"] for w in words) + 1
             stat["clause_docs"] += use_cl
-            if not ok:
-                stat["malformed"].append(f"{folder}/{base}")
+            if ok != 1:
+                stat["repaired" if ok else "malformed"].append(f"{folder}/{base}")
             progress(did, len(names))
     print("\n  индексы / indexes ...")
     for r, i in ids.items():
@@ -309,7 +310,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
     stat["hfr"] = dictionary.build(db, glossary)
     stat["translations"] = editions.build(db, translated)
     stat.update(docs=len(names), words=wid, lines=lid, distinct=len(ids))
-    stat["malformed"] = "\n".join(stat["malformed"])
+    stat["malformed"], stat["repaired"] = "\n".join(stat["malformed"]), "\n".join(stat["repaired"])
     stat.update(schema=SCHEMA_VERSION, edition=EDITION, doi=DOI)
     db.executemany("INSERT INTO meta VALUES(?,?)", [(k, str(v)) for k, v in stat.items()])
     db.commit()
@@ -319,6 +320,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=()):
     os.replace(tmp, db_path)
     print(f"Готово / done: {wid:,} words, {stat['readings']:,} with analyses, "
           f"{time.time() - t0:.0f} s, {os.path.getsize(db_path) / 1e6:.0f} MB")
-    bad = stat["malformed"].count("\n") + bool(stat["malformed"])
-    if bad:
-        print(f"Файлов с ошибками XML (прочитаны приблизительно) / malformed files, read leniently: {bad}")
+    for key, text in (("repaired", "Файлов с ошибками XML, исправлены при чтении / malformed files, repaired"),
+                      ("malformed", "Файлов, которые не удалось прочитать как следует / files that could not be read properly")):
+        if stat[key]:
+            print(f"{text}: {stat[key].count(chr(10)) + 1}" + (f" ({stat[key].replace(chr(10), ', ')})" if key == "malformed" else ""))
