@@ -234,7 +234,7 @@ In the results a boundary from the corpus is a solid bar and a restored one is d
 - **Frequencies in different genres are not directly comparable.** In festival rituals 92% of the analysed words have a selected analysis, in historical texts 25%.
 - **Clause boundaries are not marked everywhere.** A search “within a clause” covers 3,548 of the 24,131 texts.
 - **Few texts have a translation.** Only 276 tablets have one, about 41,000 words: mostly oracles, then festival rituals, the laws and a few letters. For 1,165 more the program links to an online edition instead, because that edition states no licence.
-- **Some information comes from this program,** not from the editors: the missing clause boundaries, some of the forms, the cuneiform of single words, the matches with dictionaries and translations.
+- **Some information comes from this program,** not from the editors: clause boundaries where none are marked, the bound transcription of a word (*āppa* for *a-ap-pa*) where the corpus gives none, the division of cuneiform lines into words, the matches with dictionaries and translations.
 
 Exact figures, rules and other limitations: [docs/details.md](docs/details.md).
 
