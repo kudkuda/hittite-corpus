@@ -10,6 +10,7 @@ import collections
 import re
 import sqlite3
 import threading
+import time
 
 from . import clitics, dictionary
 from .parse import SIGNS
@@ -29,6 +30,14 @@ FEATURES = ("pos", "type", "case", "number", "gender", "person", "tense", "mood"
 
 class QueryError(ValueError):
     pass
+
+
+class Limits:
+    """What one query may take on a public site. On your own computer there are no limits."""
+    cells = 2_400_000            # word ids in the list of hits: any query for one word fits, chains of words may not
+    cache = 4_800_000            # the same for all the lists kept in memory
+    seconds = 20                 # work of the database for one request
+    export = 20_000              # rows of a CSV
 
 
 def pattern(value, column):
@@ -62,8 +71,9 @@ def form_cond(value, is_loose):
 
 
 class Corpus:
-    def __init__(self, path):
+    def __init__(self, path, limits=None):
         self.path = path
+        self.limits = limits
         self.cache = collections.OrderedDict()
         self.akk = None
         self.lock = threading.Lock()
@@ -75,6 +85,9 @@ class Corpus:
                            deterministic=True)
         db.create_function("chain_fits", 3, clitics.reading_fits, deterministic=True)
         db.executescript("PRAGMA temp_store=MEMORY; PRAGMA cache_size=-100000; PRAGMA query_only=OFF;")
+        if self.limits:
+            end = time.monotonic() + self.limits.seconds
+            db.set_progress_handler(lambda: time.monotonic() > end, 20000)
         return db
 
     # ------------------------------------------------------------ one word
@@ -281,12 +294,18 @@ class Corpus:
                 lvl = "max(" + ",".join(f"h{i}.lvl" for i in range(len(terms))) + ")"
             sql = (f"SELECT {lvl}, {', '.join(f'h{i}.id' for i in range(len(terms)))} FROM {' '.join(join)} "
                    + ("WHERE " + " AND ".join(cond) if cond else "") + " ORDER BY h0.id")
+            top = self.limits and self.limits.cells // (len(terms) + 1)
+            if top:
+                sql += f" LIMIT {top + 1}"
             rows = [tuple(r) for r in db.execute(sql, args)]
+            if top and len(rows) > top:              # a part of the hits would give wrong frequencies
+                raise QueryError("limit:rows")
         finally:
             db.close()
         with self.lock:
             self.cache[key] = rows
-            while len(self.cache) > 6:
+            while len(self.cache) > 6 or (self.limits and len(self.cache) > 1 and
+                                          sum(len(r) * len(r[0]) for r in self.cache.values() if r) > self.limits.cache):
                 self.cache.popitem(last=False)
         return rows
 
@@ -441,6 +460,8 @@ class Corpus:
     def export(self, q):
         """Yield CSV rows for all hits."""
         rows = self.filter(self.hits(q), q)
+        if self.limits and len(rows) > self.limits.export:
+            raise QueryError("limit:export")
         n = len(rows[0]) - 1 if rows else 1
         head = ["level", "document", "CTH", "line"]
         for i in range(1, n + 1):

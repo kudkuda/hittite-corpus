@@ -18,8 +18,8 @@ from hittite_corpus import build, dictionary, editions  # noqa: E402
 from hittite_corpus.clitics import chains, fits, kinds  # noqa: E402
 from hittite_corpus.morph import bound, features, form_query, lemma_keys, loose, parse_record, plene, readings  # noqa: E402
 from hittite_corpus.parse import SIGNS, parse  # noqa: E402
-from hittite_corpus.search import Corpus, QueryError  # noqa: E402
-from hittite_corpus.server import make_server  # noqa: E402
+from hittite_corpus.search import Corpus, Limits, QueryError  # noqa: E402
+from hittite_corpus.server import Guard, make_server  # noqa: E402
 
 HALZAI = "ḫalz=ai-@rufen@{ a → 3SG.PRS} { b → 2SG.IMP}@II.6@"
 XML = """<?xml version="1.0" encoding="UTF-8"?><AOxml xmlns:AO="http://x/" ><AOHeader><docID>Test 1</docID></AOHeader>
@@ -510,6 +510,63 @@ class Database(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_limits(self):
+        word = {"form": "*a*"}
+        n = len(Corpus(self.db).hits({"terms": [word]}))
+        self.assertGreater(n, 1)
+
+        class Small(Limits):
+            cells, export = 2 * n, 1                                  # just enough for one word
+        c = Corpus(self.db, Small)
+        self.assertEqual(len(c.hits({"terms": [word]})), n)
+        chain = {"terms": [word, dict(word, max=9), dict(word, max=9)], "unit": "doc", "anyorder": True}
+        self.assertGreater(len(Corpus(self.db).hits(chain)), n // 2)
+        with self.assertRaisesRegex(QueryError, "limit:rows"):
+            c.hits(chain)
+        with self.assertRaisesRegex(QueryError, "limit:export"):
+            list(c.export({"terms": [word]}))
+
+    def test_public_site(self):
+        srv = make_server(self.db, 0, "example.org")
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        q = quote(json.dumps({"terms": [{"lemma": "nu"}]}))
+
+        def get(path, address="1.1.1.1", host="example.org"):
+            req = urllib.request.Request(f"http://127.0.0.1:{srv.server_address[1]}{path}", headers={"Host": host, "X-Forwarded-For": address})
+            try:
+                with urllib.request.urlopen(req) as r:
+                    return r.status, r.read().decode()
+            except urllib.error.HTTPError as e:
+                with e:
+                    return e.code, e.read().decode()
+        try:
+            self.assertEqual(get("/", host="evil.example")[0], 403)
+            self.assertIn("Disallow: /api/", get("/robots.txt")[1])
+            info = json.loads(get("/api/info")[1])
+            self.assertTrue(info["public"])
+            self.assertIsNone(info["kloekhorst"])
+            self.assertEqual(get("/kloekhorst.pdf")[0], 404)
+            self.assertEqual(get("/api/document?q=" + quote('{"id": 1e999}'))[0], 400)
+            srv.RequestHandlerClass.guard.burst = 3
+            srv.RequestHandlerClass.guard.rate = 1e-9
+            got = [get(f"/api/search?q={q}", "9.9.9.9, 2.2.2.2")[0] for _ in range(4)]
+            self.assertEqual(got, [200, 200, 200, 429])
+            self.assertEqual(get(f"/api/search?q={q}", "8.8.8.8, 2.2.2.2")[0], 429)     # a forged address does not help
+            self.assertEqual(get(f"/api/search?q={q}", "3.3.3.3")[0], 200)
+            srv.RequestHandlerClass.guard.turns = threading.BoundedSemaphore(1)
+            srv.RequestHandlerClass.guard.wait = .05
+            with srv.RequestHandlerClass.guard.turns:
+                self.assertEqual(get(f"/api/search?q={q}", "4.4.4.4"), (503, '{"error": "limit:busy"}'))
+            self.assertEqual(get(f"/api/search?q={q}", "4.4.4.4")[0], 200)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_guard(self):
+        g = Guard()
+        g.burst, g.rate = 2, 1e-9
+        self.assertEqual([g.admit(x) for x in ("2001:db8::1", "2001:db8::2", "2001:db8::3", "2001:db8:0:1::1")], [True, True, False, True])
 
 
 if __name__ == "__main__":

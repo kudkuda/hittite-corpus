@@ -43,6 +43,8 @@ You need Python 3.9 or newer and about 600 MB of disk space. There are no other 
 
 Next time you need only the last step.
 
+To run the search as a public website, see [docs/deploy.md](docs/deploy.md).
+
 ### If something goes wrong
 
 | Problem | What to do |

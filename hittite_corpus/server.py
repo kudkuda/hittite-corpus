@@ -1,12 +1,18 @@
-"""Small local web server for the search page. Listens on 127.0.0.1 only."""
+"""Small web server for the search page. By default it is local and listens on 127.0.0.1 only.
+
+With a site name it is a public site behind a proxy with HTTPS (docs/deploy.md): queries have limits.
+"""
+import collections
 import csv
 import io
+import ipaddress
 import json
 import os
 import shutil
 import sqlite3
 import sys
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
@@ -14,18 +20,52 @@ from urllib.parse import parse_qs, urlsplit
 from .dictionary import saved_pdf
 from .genres import GENRES
 from .parse import SIGNS
-from .search import Corpus, QueryError
+from .search import Corpus, Limits, QueryError
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/tags.js": ("tags.js", "text/javascript"),
          "/clitics.js": ("clitics.js", "text/javascript"),
          "/style.css": ("style.css", "text/css")}
+HEAVY = {"/api/search", "/api/stats", "/api/document", "/api/export"}
+FREE = {"/api/info", "/api/signs"}             # answered from memory; signs are asked for while typing
+
+
+class Guard:
+    """Protects a public site: requests per visitor and heavy queries at the same time."""
+    burst, rate = 60, 1.0                       # so many requests at once, then so many per second
+    running, wait = 3, 10                       # queries at the same time; seconds to wait for a turn
+
+    def __init__(self):
+        self.turns = threading.BoundedSemaphore(self.running)
+        self.lock = threading.Lock()
+        self.visitors = collections.OrderedDict()   # address: (requests left, time); in memory only
+
+    def admit(self, address):
+        try:
+            ip = ipaddress.ip_address(address)
+            if ip.version == 6:                  # one visitor has a whole /64
+                address = str(ipaddress.ip_network((ip, 64), strict=False))
+        except ValueError:
+            pass
+        now = time.monotonic()
+        with self.lock:
+            left, then = self.visitors.pop(address, (self.burst, now))
+            left = min(self.burst, left + (now - then) * self.rate)
+            self.visitors[address] = (left - 1 if left >= 1 else left, now)
+            while self.visitors:                 # forget those who have their full number again
+                old, (_, then) = next(iter(self.visitors.items()))
+                if now - then < self.burst / self.rate:
+                    break
+                del self.visitors[old]
+            return left >= 1
 
 
 class Handler(BaseHTTPRequestHandler):
     corpus = None
     info = None
+    site = None                                  # name of the public site
+    guard = None
     server_version = "hittite-corpus"
 
     def log_message(self, *a):
@@ -55,66 +95,92 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # other websites must not be able to read the local server (DNS rebinding)
-        if (self.headers.get("Host") or "").rsplit(":", 1)[0] not in ("127.0.0.1", "localhost"):
+        if (self.headers.get("Host") or "").rsplit(":", 1)[0] not in ("127.0.0.1", "localhost", self.site):
             return self.send({"error": "host"}, status=403)
         url = urlsplit(self.path)
         try:
             if url.path == "/kloekhorst.pdf" and self.info["kloekhorst"]:
                 return self.send_pdf(self.info["kloekhorst"]["path"])
+            if url.path == "/robots.txt" and self.site:
+                return self.send("User-agent: *\nDisallow: /api/\n", "text/plain")
             if url.path in FILES:
                 name, ctype = FILES[url.path]
                 with open(os.path.join(WEB, name), "rb") as f:
                     return self.send(f.read(), ctype)
-            args = parse_qs(url.query)
-            q = json.loads(args.get("q", ["{}"])[0])
+            if self.guard and url.path.startswith("/api/") and url.path not in FREE:
+                # the last address is the one the proxy itself has seen
+                if not self.guard.admit((self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[-1].strip()):
+                    return self.send({"error": "limit:rate"}, status=429, extra=[("Retry-After", "10")])
+            q = json.loads(parse_qs(url.query).get("q", ["{}"])[0])
             if not isinstance(q, dict):
                 raise QueryError("query")
-            if url.path == "/api/info":
-                k = self.info["kloekhorst"]
-                return self.send({**self.info, "kloekhorst": k and {"shift": k["shift"]}})
-            if url.path == "/api/search":
-                return self.send(self.corpus.search(q))
-            if url.path == "/api/signs":
-                return self.send(SIGNS.describe(str(q.get("text") or ""))[:12])
-            if url.path == "/api/dictionaries":
-                return self.send(self.corpus.dictionaries(int(q.get("word"))))
-            if url.path == "/api/stats":
-                return self.send(self.corpus.stats(q))
-            if url.path == "/api/document":
-                return self.send(self.corpus.document(int(q.get("id")), bool(q.get("restore"))))
-            if url.path == "/api/export":
-                buf = io.StringIO()
-                w = csv.writer(buf)
-                for row in self.corpus.export(q):
-                    # a leading = + - @ would be run as a formula by spreadsheets
-                    w.writerow(["'" + c if isinstance(c, str) and c[:1] in "=+-@" and c else c for c in row])
-                return self.send("﻿" + buf.getvalue(), "text/csv",
-                                 extra=[("Content-Disposition", 'attachment; filename="hittite.csv"')])
-            self.send({"error": "not found"}, status=404)
+            if self.guard and url.path in HEAVY:
+                if not self.guard.turns.acquire(timeout=self.guard.wait):
+                    return self.send({"error": "limit:busy"}, status=503, extra=[("Retry-After", "10")])
+                try:
+                    answer = self.answer(url.path, q)
+                finally:
+                    self.guard.turns.release()
+            else:
+                answer = self.answer(url.path, q)
+            self.send(*answer) if answer else self.send({"error": "not found"}, status=404)
         except QueryError as e:
             self.send({"error": str(e)}, status=400)
-        except (ValueError, TypeError, AttributeError, KeyError) as e:
+        except (ValueError, TypeError, AttributeError, KeyError, OverflowError, RecursionError) as e:
             self.send({"error": f"query: {e}"}, status=400)
         except (BrokenPipeError, ConnectionResetError):
             pass
         except OSError as e:                                      # the PDF was moved away
             self.send({"error": str(e)}, status=404)
         except sqlite3.Error as e:
+            if str(e) == "interrupted":
+                return self.send({"error": "limit:time"}, status=400)
             self.send({"error": f"database: {e}"}, status=500)
 
+    def answer(self, path, q):
+        """Arguments of send() for a request to the API, or None if there is no such request."""
+        if path == "/api/info":
+            k = self.info["kloekhorst"]
+            return ({**self.info, "kloekhorst": k and {"shift": k["shift"]}},)
+        if path == "/api/search":
+            return (self.corpus.search(q),)
+        if path == "/api/signs":
+            return (SIGNS.describe(str(q.get("text") or ""))[:12],)
+        if path == "/api/dictionaries":
+            return (self.corpus.dictionaries(int(q.get("word"))),)
+        if path == "/api/stats":
+            return (self.corpus.stats(q),)
+        if path == "/api/document":
+            return (self.corpus.document(int(q.get("id")), bool(q.get("restore"))),)
+        if path == "/api/export":
+            buf = io.StringIO()
+            w = csv.writer(buf)
+            for row in self.corpus.export(q):
+                # a leading = + - @ would be run as a formula by spreadsheets
+                w.writerow(["'" + c if isinstance(c, str) and c[:1] in "=+-@" and c else c for c in row])
+            return ("\ufeff" + buf.getvalue(), "text/csv", 200, [("Content-Disposition", 'attachment; filename="hittite.csv"')])
 
-def make_server(db, port):
-    Handler.corpus = Corpus(db)
+
+def make_server(db, port, site=None, bind="127.0.0.1"):
+    """site: the name of a public site, such as hittite.example.org; None on your own computer"""
+    Handler.site, Handler.guard = site, Guard() if site else None
+    Handler.timeout = 60 if site else None       # do not wait for ever for a silent client
+    Handler.corpus = Corpus(db, Limits if site else None)
     Handler.info = {**Handler.corpus.info(), "sections": GENRES, "signs": SIGNS.all(),
-                    "kloekhorst": saved_pdf(os.path.dirname(os.path.abspath(db)))}
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+                    "public": bool(site), "export": Limits.export if site else None,
+                    # the thesis is open access, but it is not ours to publish
+                    "kloekhorst": None if site else saved_pdf(os.path.dirname(os.path.abspath(db)))}
+    return ThreadingHTTPServer((bind, port), Handler)
 
 
-def serve(db, port, browser=True):
+def serve(db, port, browser=True, site=None, bind="127.0.0.1"):
     try:
-        srv = make_server(db, port)
+        srv = make_server(db, port, site, bind)
     except OSError as e:
         sys.exit(f"Порт {port} занят / port is busy ({e}). Попробуйте / try: --port {port + 1}")
+    if site:
+        print(f"Сайт / site: https://{site}/ <- {bind}:{srv.server_address[1]}", flush=True)
+        return srv.serve_forever()
     url = f"http://127.0.0.1:{srv.server_address[1]}/"
     print(f"Поиск открыт / search page: {url}\nОстановить / stop: Ctrl+C", flush=True)
     if browser:

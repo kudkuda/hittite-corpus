@@ -16,7 +16,9 @@ ru: {title:"Хеттский корпус с поиском: слова, фор�
  byreading:"по чтениям знака", occ:"Считаются вхождения знака: в одном слове их может быть несколько", st_:"слоговое", st_x:"заглавными, без пометы в TLHdig", st_s:"шумерограмма", st_a:"аккадограмма", st_d:"детерминатив", st_n:"число", bylemma:"по лемме", byform:"по форме", bytranslit:"по написанию", bytag:"по разбору", bycltag:"по энклитикам", bygenre:"по жанру", bydoc:"по тексту", bylang:"по языку",
  chosen:"Разбор выбран в корпусе", auto:"Автоматические варианты, выбор не сделан", noan:"Разбора нет", derived:"форма восстановлена программой", cls:"тип", texts:"текстов",
  dicts:"Словари", noDict:"В словарях такой леммы не нашлось.", page_:"с. {n}", noPdf:"свой PDF можно подключить: см. README", otherMeaning:"написание то же, значение другое: проверьте", hfrOnly:"только праздничные ритуалы", volume:"том {v}", chdPage:"{v}, с. {n}", noHead:"статьи с таким заголовком нет в нашем указателе",
- foot:"Данные: {e}, CC BY 4.0. Слов: {w}, с разбором: {r}, из них разбор выбран: {s}.", footHfr:"Глоссарий: {g}, CC BY-SA 4.0.", footTr:"Переводы: {g}, CC BY-SA 4.0."},
+ foot:"Данные: {e}, CC BY 4.0. Слов: {w}, с разбором: {r}, из них разбор выбран: {s}.", footHfr:"Глоссарий: {g}, CC BY-SA 4.0.", footTr:"Переводы: {g}, CC BY-SA 4.0.",
+ footPublic:"Корпус TLHdig составили G. Müller, D. Prechel, E. Rieken, D. Schwemer; программа добавила к нему границы клауз, недостающие формы и клинопись отдельных слов. Сайт не сохраняет IP-адреса и запросы и не использует cookie. {g}", code:"Код программы и сообщения об ошибках",
+ limit_rows:"Слишком много результатов. Уточните запрос или уменьшите расстояние между словами. Программа, установленная на свой компьютер, ищет без ограничений.", limit_time:"Запрос выполняется слишком долго. Уточните его. Программа, установленная на свой компьютер, ищет без ограничений.", limit_export:"На сайте можно скачать не больше {n} результатов. Уточните запрос или установите программу на свой компьютер.", limit_rate:"Слишком много запросов подряд. Подождите немного.", limit_busy:"Сайт сейчас занят. Повторите запрос через несколько секунд."},
 en: {title:"Searchable Hittite corpus: words, forms, signs", other:"Русский", help:"How to search",
  word:"Word", remove:"remove", add:"+ another word", within:"Search within", anyorder:"in any order",
  clause:"a clause", line:"a line", para:"a paragraph", doc:"a text",
@@ -33,7 +35,9 @@ en: {title:"Searchable Hittite corpus: words, forms, signs", other:"Русски
  byreading:"by reading of the sign", occ:"Occurrences of the sign are counted: a word may have several", st_:"syllabic", st_x:"in capitals, kind not marked in TLHdig", st_s:"Sumerogram", st_a:"Akkadogram", st_d:"determinative", st_n:"number", bylemma:"by lemma", byform:"by form", bytranslit:"by spelling", bytag:"by analysis", bycltag:"by enclitics", bygenre:"by genre", bydoc:"by text", bylang:"by language",
  chosen:"Analysis selected in the corpus", auto:"Automatic candidates, none selected", noan:"No analysis", derived:"form restored by the program", cls:"class", texts:"texts",
  dicts:"Dictionaries", noDict:"No such lemma was found in the dictionaries.", page_:"p. {n}", noPdf:"you can connect your own PDF, see the README", otherMeaning:"same spelling, other meaning: please check", hfrOnly:"festival rituals only", volume:"volume {v}", chdPage:"{v}, p. {n}", noHead:"our index has no such headword",
- foot:"Data: {e}, CC BY 4.0. Words: {w}, analysed: {r}, with a selected analysis: {s}.", footHfr:"Glossary: {g}, CC BY-SA 4.0.", footTr:"Translations: {g}, CC BY-SA 4.0."}};
+ foot:"Data: {e}, CC BY 4.0. Words: {w}, analysed: {r}, with a selected analysis: {s}.", footHfr:"Glossary: {g}, CC BY-SA 4.0.", footTr:"Translations: {g}, CC BY-SA 4.0.",
+ footPublic:"TLHdig was compiled by G. Müller, D. Prechel, E. Rieken and D. Schwemer; the program has added clause boundaries, missing forms and the cuneiform of single words. The site does not store IP addresses or queries and does not use cookies. {g}", code:"Source code and bug reports",
+ limit_rows:"Too many hits. Narrow the query or make the distance between the words smaller. The program installed on your own computer has no limits.", limit_time:"The query takes too long. Please narrow it. The program installed on your own computer has no limits.", limit_export:"You can download up to {n} hits from the site. Narrow the query or install the program on your own computer.", limit_rate:"Too many requests in a row. Please wait a little.", limit_busy:"The site is busy. Please repeat the query in a few seconds."}};
 // value: [Russian, English]
 const V = {
  pos:{V:["глагол","verb"],N:["имя (сущ. / прил.)","noun / adjective"],NAME:["имя собственное","proper name"],PRON:["местоимение","pronoun"],NUM:["числительное, квантор","numeral, quantifier"],ADV:["наречие","adverb"],PREV:["преверб","preverb"],POSP:["послелог","postposition"],PREP:["аккадский предлог","Akkadian preposition"],CONN:["связка nu, ta, šu","connective nu, ta, šu"],CNJ:["союз","conjunction"],NEG:["отрицание","negation"],INTJ:["междометие","interjection"],PTC:["частица","particle"],INDCL:["неизменяемое","indeclinable"]},
@@ -251,7 +255,8 @@ function drawAll() {
   const size = Object.fromEntries(info.genres.map(g => [g[0], g]));
   $("genres").innerHTML = info.sections.filter(g => size[g[0]]).map(g => `<label><input type="checkbox" value="${g[0]}" ${on.has(g[0]) ? "checked" : ""}> ${esc(g[3 + li()])} <small>${num(size[g[0]][1])}</small></label>`).join("");
   const m = info.meta;
-  $("foot").innerHTML = `${t("foot", {e: `<a href="https://doi.org/${esc(m.doi)}" target="_blank" rel="noopener">${esc(m.edition)}</a>`, w: num(m.words), r: num(m.readings), s: num(m.selected)})}${+m.hfr ? " " + t("footHfr", {g: ext("https://hethport.net/HFR/glossar.php", "HFR-Glossar")}) : ""} ${t("footTr", {g: ext("https://hethport.net/", "Hethitologie-Portal Mainz")})}`;
+  $("foot").innerHTML = `${t("foot", {e: `<a href="https://doi.org/${esc(m.doi)}" target="_blank" rel="noopener">${esc(m.edition)}</a>`, w: num(m.words), r: num(m.readings), s: num(m.selected)})}${+m.hfr ? " " + t("footHfr", {g: ext("https://hethport.net/HFR/glossar.php", "HFR-Glossar")}) : ""} ${t("footTr", {g: ext("https://hethport.net/", "Hethitologie-Portal Mainz")})}${info.public ? " " + t("footPublic", {g: ext("https://github.com/kudkuda/hittite-corpus", t("code"))}) : ""}`;
+  document.body.classList.toggle("public", !!info.public);
   $("help").innerHTML = HELP[lang].replace(/<i>([^<]*\p{Lu}[^<]*)<\/i>/gu, (_, x) => hx(x.replace(/&[a-z]+;/g, "")));
   drawTerms();
   if (last) show(last);
@@ -266,7 +271,10 @@ function buildQuery() {
 const byReading = () => query.terms.some(x => x.feats.length || x.clitics.slots.length || [x.lemma, x.tag].some(v => (v || "").trim()));
 const lv = () => byReading() ? levels : [1];
 const full = () => ({...query, levels: lv(), page, seed, order: $("order").value, context: $("context").value});
-function fail(e) { $("status").innerHTML = `<span class="err">${esc(e.message === "empty" || e.message === "empty pattern" ? t("empty") : e.message.startsWith("sign: ") ? `${t("noSign")}: ${e.message.slice(6)}` : e.message)}</span>`; }
+function fail(e) {
+  if (e.message.startsWith("limit:")) e = new Error(t(e.message.replace(":", "_"), {n: num(info.export)}));
+  $("status").innerHTML = `<span class="err">${esc(e.message === "empty" || e.message === "empty pattern" ? t("empty") : e.message.startsWith("sign: ") ? `${t("noSign")}: ${e.message.slice(6)}` : e.message)}</span>`;
+}
 async function run(fresh) {
   const me = ++serial;
   $("status").textContent = t("searching");
@@ -361,7 +369,7 @@ async function showDictionaries(word, box) {
   box.innerHTML = `<h3>${t("dicts")}</h3><table>` + found.filter(x => x.hfr.length || x.chd.length || x.kl.length).map(x => `<tr><td><strong>${hx(x.lemma)}</strong></td><td>` +
     x.hfr.map(([lemma, gloss, url, sure]) => `<div>HFR <small class="mut">(${t("hfrOnly")})</small>: ${ext(url, hx(lemma))} ‘${esc(gloss)}’${sure ? "" : ` <small class="mut">(${t("otherMeaning")})</small>`}</div>`).join("") +
     (x.chd.length ? `<div>CHD: ${x.chd.map(([name, head, page, url]) => page ? `${ext(url, hx(head))} (${t("chdPage", {v: name, n: page})})` : `${ext(url, t("volume", {v: name}))} <small class="mut">(${t("noHead")})</small>`).join("; ")}</div>` : "") +
-    (x.kl.length ? `<div>Kloekhorst 2007: ${x.kl.map(([head, page]) => `${ext(info.kloekhorst ? `/kloekhorst.pdf#page=${page + info.kloekhorst.shift}` : KLOEKHORST, hx(head))} (${t("page_", {n: page})})`).join("; ")}${info.kloekhorst ? "" : ` <small class="mut">(${t("noPdf")})</small>`}</div>` : "") + "</td></tr>").join("") + "</table>";
+    (x.kl.length ? `<div>Kloekhorst 2007: ${x.kl.map(([head, page]) => `${ext(info.kloekhorst ? `/kloekhorst.pdf#page=${page + info.kloekhorst.shift}` : KLOEKHORST, hx(head))} (${t("page_", {n: page})})`).join("; ")}${info.kloekhorst ? "" : ` <small class="mut local">(${t("noPdf")})</small>`}</div>` : "") + "</td></tr>").join("") + "</table>";
 }
 // "d:D" -> D, determinative; several signs in a row have no single kind
 function readingCell(v) {
@@ -405,7 +413,7 @@ ru: `<ul><li><b>Лемма</b> – словарная форма: <code>pai-</co
 <li><b>Язык слова</b> (в фильтрах) – язык, которым в корпусе помечен отрывок. Если разбор говорит другое, например лувийская форма стоит в хеттском тексте, учитывается разбор.</li>
 <li>Значения под словами записаны по-немецки. Существительные и прилагательные в разметке не различаются. Синтаксической разметки в корпусе нет.</li>
 <li>Наведите курсор на тег под словом, чтобы увидеть расшифровку. Нажмите на слово, чтобы увидеть все его разборы и сокращения. Источник расшифровок – <a href="https://hethport.net/TLHdig/annotation_abkrz.php" target="_blank" rel="noopener">список TLHdig</a>, перевод на русский наш.</li>
-<li><b>Словари.</b> В окне слова есть ссылки на глоссарий HFR (Майнц) и на страницу Чикагского словаря (CHD). Глоссарий охватывает тексты праздничных ритуалов, топонимов в нём почти нет. Леммы в нём записаны иначе, поэтому статью подбирает программа – по написанию и значению. Если совпало только написание, это отмечено. В CHD пока есть слова только на L, M, N, P и Š; ссылка открывает PDF тома сразу на нужной странице. Файл L–N большой (42 МБ), и первый раз он открывается не сразу. Если у слова есть тёзки (<i>pai-</i> A и B), показаны все. Для словаря Клукхорста (диссертация 2007 года) указана страница. Ссылка ведёт на сайт Лейденского университета, откуда его можно скачать. Если подключить скачанный файл командой <code>python3 hittite.py kloekhorst ФАЙЛ</code>, словарь будет открываться сразу на нужной странице.</li>
+<li><b>Словари.</b> В окне слова есть ссылки на глоссарий HFR (Майнц) и на страницу Чикагского словаря (CHD). Глоссарий охватывает тексты праздничных ритуалов, топонимов в нём почти нет. Леммы в нём записаны иначе, поэтому статью подбирает программа – по написанию и значению. Если совпало только написание, это отмечено. В CHD пока есть слова только на L, M, N, P и Š; ссылка открывает PDF тома сразу на нужной странице. Файл L–N большой (42 МБ), и первый раз он открывается не сразу. Если у слова есть тёзки (<i>pai-</i> A и B), показаны все. Для словаря Клукхорста (диссертация 2007 года) указана страница. Ссылка ведёт на сайт Лейденского университета, откуда его можно скачать.<span class="local"> Если подключить скачанный файл командой <code>python3 hittite.py kloekhorst ФАЙЛ</code>, словарь будет открываться сразу на нужной странице.</span></li>
 <li><b>Переводы</b> взяты из критических изданий Майнцского портала, выпущенных под свободной лицензией: часть праздничных ритуалов, гадания, письма, законы. Язык – тот, на котором сделано издание: английский, немецкий или итальянский. Под найденным местом стоит перевод колона издания, в который входит клауза; ссылка открывает это место в издании. Для молитв, мифов, заговоров и договоров лицензия не указана, поэтому дана только ссылка на издание. У большинства текстов перевода нет; галочка «только места с переводом» в фильтрах оставит те, где он есть. С текстом корпуса перевод сопоставила программа.</li></ul>`,
 en: `<ul><li><b>Lemma</b> is the citation form: <code>pai-</code>, <code>halzai-</code>, <code>LUGAL</code>. Diacritics are optional: <code>hassu</code> finds <i>ḫaššu</i>. In the other fields they count if you type them: <code>SA</code> finds both <i>ŠA</i> and <i>ŠÀ</i>, <code>ŠA</code> finds only <i>ŠA</i>. <code>*</code> is any text, <code>?</code> one character.</li>
 <li>For part of speech, case, number, person, gender, tense and verb form, determinative, heterogram, Akkadian preposition and plene you may tick several values: any of them will do. Different features apply together. Present, past, imperative, participle, infinitive, verbal noun and supine exclude each other, so they share one list. Medio-passive and imperfective combine with them: if ticked, they are required.</li>
@@ -426,7 +434,7 @@ en: `<ul><li><b>Lemma</b> is the citation form: <code>pai-</code>, <code>halzai-
 <li><b>Word language</b> (in the filters) is the language the corpus gives for the passage. If the analysis says otherwise, for example for a Luwian form in a Hittite text, the analysis counts.</li>
 <li>The meanings under the words are in German. The annotation does not separate nouns from adjectives. The corpus has no syntactic annotation.</li>
 <li>Point at a tag under a word to see what it means. Click a word to see all its readings and abbreviations. The explanations come from <a href="https://hethport.net/TLHdig/annotation_abkrz.php" target="_blank" rel="noopener">the TLHdig list</a>.</li>
-<li><b>Dictionaries.</b> The window of a word links to the HFR glossary (Mainz) and to the page of the Chicago Hittite Dictionary (CHD). The glossary covers the festival rituals and has hardly any place names. Its lemmas are written differently, so the program picks the entry by spelling and meaning. If only the spelling agrees, it says so. So far the CHD has only the words in L, M, N, P and Š; the link opens the PDF of the volume at the right page. The file L–N is large (42 MB), so the first time takes a while. If a word has namesakes (<i>pai-</i> A and B), all are shown. For Kloekhorst’s dictionary (the thesis of 2007) the page is given. The link goes to Leiden University, where you can download it. Connect the file with <code>python3 hittite.py kloekhorst FILE</code>, and the dictionary will open at the right page.</li>
+<li><b>Dictionaries.</b> The window of a word links to the HFR glossary (Mainz) and to the page of the Chicago Hittite Dictionary (CHD). The glossary covers the festival rituals and has hardly any place names. Its lemmas are written differently, so the program picks the entry by spelling and meaning. If only the spelling agrees, it says so. So far the CHD has only the words in L, M, N, P and Š; the link opens the PDF of the volume at the right page. The file L–N is large (42 MB), so the first time takes a while. If a word has namesakes (<i>pai-</i> A and B), all are shown. For Kloekhorst’s dictionary (the thesis of 2007) the page is given. The link goes to Leiden University, where you can download it.<span class="local"> Connect the file with <code>python3 hittite.py kloekhorst FILE</code>, and the dictionary will open at the right page.</span></li>
 <li><b>Translations</b> come from the critical editions of the Mainz portal that have a free licence: some of the festival rituals, divination, letters, the laws. They are in the language of the edition: English, German or Italian. Under a passage you see the translation of the colon of the edition that the clause belongs to; the link opens this place in the edition. Prayers, myths, incantation rituals and treaties state no licence, so there is only a link to the edition. Most texts have no translation; “only passages with a translation” in the filters keeps those that have one. The program matched the translations with the corpus.</li></ul>`};
 
 $("form").onsubmit = e => { e.preventDefault(); query = buildQuery(); page = 1; seed = 1 + Math.floor(Math.random() * 1e6); run(true); };
@@ -498,7 +506,15 @@ $("order").onchange = $("context").onchange = () => { if (query && last) { page 
 $("restore").onchange = () => { if (query && last) { query.restore = $("restore").checked; page = 1; run(); } };
 $("cunei").onchange = $("gloss").onchange = $("showtr").onchange = () => { if (last) show(last); };
 $("statsbtn").onclick = () => { $("stats").hidden ? stats() : ($("stats").hidden = true); };
-$("csv").onclick = () => { location.href = "/api/export?q=" + encodeURIComponent(JSON.stringify({...query, levels: lv()})); };
+$("csv").onclick = async () => {
+  try {
+    const r = await fetch("/api/export?q=" + encodeURIComponent(JSON.stringify({...query, levels: lv()})));
+    if (!r.ok) throw new Error((await r.json()).error);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await r.blob()); a.download = "hittite.csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch (e) { fail(e); }
+};
 $("langbtn").onclick = () => { readTerms(); lang = lang === "ru" ? "en" : "ru"; localStorage.setItem("lang", lang); $("stats").hidden = true; drawAll(); };
 $("helpbtn").onclick = () => { $("help").hidden = !$("help").hidden; };
 $("dlgx").onclick = () => $("dlg").close();

@@ -1,0 +1,13 @@
+{
+	# The page promises that no addresses are stored. Caddy keeps no access log by default,
+	# but its messages about errors contain the address of the visitor.
+	log default {
+		exclude http.log.error
+	}
+}
+
+{$SITE} {
+	encode zstd gzip
+	header Strict-Transport-Security max-age=15552000
+	reverse_proxy search:8765
+}

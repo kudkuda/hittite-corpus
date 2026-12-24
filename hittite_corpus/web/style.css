@@ -112,3 +112,4 @@ select,.multi summary{appearance:none;-webkit-appearance:none;padding-right:26px
 @media(min-width:900px){.group{grid-column:span 4;grid-template-columns:subgrid}}
 .grid input:is([data-k=lemma],[data-k=form],[data-k=translit])::placeholder{font-style:italic}
 sup{font-style:normal}
+.public .local{display:none}

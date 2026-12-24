@@ -30,6 +30,8 @@ def main():
     v = sub.add_parser("serve", help="open the search page")
     v.add_argument("--port", type=int, default=8765)
     v.add_argument("--no-browser", action="store_true")
+    v.add_argument("--site", metavar="NAME", help="run as the public site NAME behind a proxy, with limits: see docs/deploy.md")
+    v.add_argument("--bind", default="127.0.0.1", metavar="ADDRESS", help="with --site: the address to listen on")
     k = sub.add_parser("kloekhorst", help="connect your copy of Kloekhorst's dictionary (PDF of the thesis)")
     k.add_argument("pdf")
     a = ap.parse_args()
@@ -63,7 +65,7 @@ def main():
             if db.execute("SELECT value FROM meta WHERE key='schema'").fetchone() != (SCHEMA_VERSION,):
                 sys.exit("База построена старой версией программы. Постройте заново / the database is outdated, "
                          "run again: python3 hittite.py setup")
-        serve(DB, a.port, not a.no_browser)
+        serve(DB, a.port, not a.no_browser, a.site, a.bind if a.site else "127.0.0.1")
 
 
 if __name__ == "__main__":

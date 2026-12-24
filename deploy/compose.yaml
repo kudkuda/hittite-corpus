@@ -1,0 +1,24 @@
+# docker compose up -d --build        (SITE is in the file .env next to this one)
+name: hittite-corpus
+services:
+  search:
+    build: ..
+    command: ["${SITE:?write SITE=your.domain into deploy/.env}"]
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 2500m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # no ports here: the program trusts the visitor's address that Caddy tells it
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [search]
+    environment:
+      SITE: ${SITE}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+volumes:
+  caddy_data:
