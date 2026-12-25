@@ -3,9 +3,11 @@ name: hittite-corpus
 services:
   search:
     build: ..
-    command: ["${SITE:?write SITE=your.domain into deploy/.env}"]
+    command: ["${SITE:?write SITE=your.domain into deploy/.env}", "--log", "/log"]
     restart: unless-stopped
     read_only: true
+    volumes:
+      - query_log:/log
     mem_limit: 2500m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -21,4 +23,5 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
 volumes:
+  query_log:
   caddy_data:

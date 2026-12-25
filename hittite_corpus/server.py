@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .dictionary import saved_pdf
 from .genres import GENRES
+from .journal import KINDS, Journal
 from .parse import SIGNS
 from .search import Corpus, Limits, QueryError
 
@@ -69,12 +70,18 @@ class Handler(BaseHTTPRequestHandler):
     info = None
     site = None                                  # name of the public site
     guard = None
+    journal = None                               # log of the queries
+    asked = None                                 # the query to write there: (kind, query, time)
     server_version = "hittite-corpus"
 
     def log_message(self, *a):
         pass
 
     def send(self, body, ctype="application/json", status=200, extra=()):
+        if self.asked:
+            (kind, q, then), self.asked = self.asked, None
+            result = body if isinstance(body, dict) else {}       # a CSV has no number of hits
+            self.journal.write(kind, q, round((time.monotonic() - then) * 1000), result.get("total"), result.get("error"))
         if not isinstance(body, bytes):
             body = (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)).encode()
         self.send_response(status)
@@ -118,6 +125,8 @@ class Handler(BaseHTTPRequestHandler):
             q = json.loads(parse_qs(url.query).get("q", ["{}"])[0])
             if not isinstance(q, dict):
                 raise QueryError("query")
+            if self.journal and url.path in KINDS:
+                self.asked = KINDS[url.path], q, time.monotonic()
             if self.guard and url.path in HEAVY:
                 if not self.guard.turns.acquire(timeout=self.guard.wait):
                     return self.send({"error": "limit:busy"}, status=503, extra=[("Retry-After", "10")])
@@ -165,9 +174,11 @@ class Handler(BaseHTTPRequestHandler):
             return ("\ufeff" + buf.getvalue(), "text/csv", 200, [("Content-Disposition", 'attachment; filename="hittite.csv"')])
 
 
-def make_server(db, port, site=None, bind="127.0.0.1"):
-    """site: the name of a public site, such as hittite.example.org; None on your own computer"""
+def make_server(db, port, site=None, bind="127.0.0.1", log=None):
+    """site: the name of a public site, such as hittite.example.org; None on your own computer
+    log: the folder for the log of queries; None: no log"""
     Handler.site, Handler.guard = site, Guard() if site else None
+    Handler.journal = Journal(log) if log else None
     Handler.timeout = 60 if site else None       # do not wait for ever for a silent client
     Handler.corpus = Corpus(db, Limits if site else None)
     Handler.info = {**Handler.corpus.info(), "sections": GENRES, "signs": SIGNS.all(),
@@ -177,9 +188,9 @@ def make_server(db, port, site=None, bind="127.0.0.1"):
     return ThreadingHTTPServer((bind, port), Handler)
 
 
-def serve(db, port, browser=True, site=None, bind="127.0.0.1"):
+def serve(db, port, browser=True, site=None, bind="127.0.0.1", log=None):
     try:
-        srv = make_server(db, port, site, bind)
+        srv = make_server(db, port, site, bind, log)
     except OSError as e:
         sys.exit(f"Порт {port} занят / port is busy ({e}). Попробуйте / try: --port {port + 1}")
     if site:

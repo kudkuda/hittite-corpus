@@ -18,6 +18,7 @@ from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from hittite_corpus import build, corrections, dictionary, editions  # noqa: E402
 from hittite_corpus.clitics import chains, fits, kinds  # noqa: E402
+from hittite_corpus.journal import Journal, describe, read, report  # noqa: E402
 from hittite_corpus.morph import bound, features, form_query, lemma_keys, loose, parse_record, plene, readings, spelling  # noqa: E402
 from hittite_corpus.parse import SIGNS, parse  # noqa: E402
 from hittite_corpus.search import Corpus, Limits, QueryError, tablet_names  # noqa: E402
@@ -962,6 +963,75 @@ class Database(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_log_of_queries(self):
+        def ask(path, q, address="5.6.7.8"):
+            req = urllib.request.Request(f"http://127.0.0.1:{srv.server_address[1]}/api/{path}?q=" + quote(json.dumps(q)),
+                                         headers={"Host": "example.org", "X-Forwarded-For": address, "User-Agent": "Secret"})
+            try:
+                with urllib.request.urlopen(req) as r:
+                    return r.read().decode("utf-8-sig")
+            except urllib.error.HTTPError as e:
+                with e:
+                    return e.read().decode()
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = os.path.join(tmp, "log")
+            srv = make_server(self.db, 0, "example.org", log=folder)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                nu = {"terms": [{"lemma": "nu", "form": "", "kept": False, "clitics": {"slots": [], "mode": "order"}}], "unit": "clause", "cth": ""}
+                total = json.loads(ask("search", {**nu, "seed": 7, "page": 1}))["total"]
+                ask("search", {**nu, "seed": 7, "page": 2, "order": "random"})              # the same query
+                ask("search", {**nu, "seed": 8, "page": 1})
+                ask("stats", {**nu, "by": "lemma"})
+                ask("export", nu)
+                ask("search", {"terms": []})
+                ask("signs", {"text": "nu"})
+                ask("document", {"id": 1})
+                srv.RequestHandlerClass.guard.burst = 0                                     # refused, not written
+                self.assertIn("limit:rate", ask("search", nu, "6.6.6.6"))
+            finally:
+                srv.shutdown()
+                srv.server_close()
+            log = list(read(folder))
+            self.assertEqual([x["kind"] for x in log], ["search", "search", "search", "stats", "export", "search"])
+            self.assertEqual(log[0]["hits"], total)
+            self.assertEqual(log[0]["q"], {"terms": [{"lemma": "nu"}], "unit": "clause", "seed": 7, "page": 1})
+            self.assertEqual(log[5]["error"], "1–5 words")
+            name, = os.listdir(folder)
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                text = f.read()
+            for secret in ("5.6.7.8", "6.6.6.6", "127.0.0.1", "Secret"):
+                self.assertNotIn(secret, text)
+            out = "\n".join(report(folder))
+            self.assertIn("queries: 3, с ошибкой / with an error: 1", out)
+            self.assertIn("     2  lemma=nu | unit=clause", out)
+        srv = make_server(self.db, 0, "example.org")                                        # without the log
+        srv.server_close()
+        self.assertIsNone(srv.RequestHandlerClass.journal)
+
+    def test_log_does_not_stop_the_site(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()) as err:
+            j = Journal(tmp)
+            j.write("search", {"terms": [{"form": "a" * 5000}]}, 1)
+            j.write("search", {"terms": [{"form": "\ud800\x1b[31m\x9b"}]}, 1)               # half a character, commands to the terminal
+            deep = []
+            for _ in range(100_000):
+                deep = [deep]
+            j.write("search", {"terms": deep}, 1)
+            self.assertIn("not written", err.getvalue())
+            path = os.path.join(tmp, os.listdir(tmp)[0])
+            with open(path, "a", encoding="utf-8") as f:
+                f.write('{"time": "2026-1\n')                                               # cut off
+            self.assertEqual(["q" in x for x in read(tmp)], [False, True])
+            self.assertTrue(all(line.replace("\n", "").isprintable() for line in report(tmp)))
+            j.largest = 10
+            j.write("search", {}, 1)
+            self.assertEqual(len(list(read(tmp))), 2)
+            self.assertIn("full", err.getvalue())
+            Journal(path).write("search", {}, 1)                                            # a file, not a folder
+        self.assertEqual(describe({"terms": [{"lemma": "nu"}, {"feats": ["case:NOM", "case:ACC"], "min": 1, "kept": True}], "seed": 5, "lang": "Hit"}),
+                         "lemma=nu + feats=case:NOM,case:ACC min=1 kept | lang=Hit")
 
     def test_guard(self):
         g = Guard()

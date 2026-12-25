@@ -21,6 +21,8 @@ WORKDIR /app
 COPY --from=build /corpus.sqlite data/corpus.sqlite
 COPY hittite.py LICENSE README.md ./
 COPY hittite_corpus hittite_corpus
+# the volume with the log of queries gets its owner from here
+RUN mkdir /log && chown nobody /log
 USER nobody
 EXPOSE 8765
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s \

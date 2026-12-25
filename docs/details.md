@@ -115,7 +115,7 @@ The critical editions of the Hethitologie-Portal Mainz divide a text into cola, 
 
 | File | Purpose |
 |---|---|
-| `hittite.py` | the commands `setup`, `serve` and `kloekhorst` |
+| `hittite.py` | the commands `setup`, `serve`, `kloekhorst` and `log` |
 | `hittite_corpus/morph.py` | reads the morphological records (`mrp0sel`, `mrp1`…) |
 | `hittite_corpus/parse.py` | reads the XML |
 | `hittite_corpus/build.py` | downloads the corpus and builds the SQLite database |
@@ -125,6 +125,7 @@ The critical editions of the Hethitologie-Portal Mainz divide a text into cola, 
 | `hittite_corpus/editions.py`, `editions.jsonl` | translations |
 | `hittite_corpus/search.py` | queries |
 | `hittite_corpus/server.py`, `web/` | the server (127.0.0.1 only, unless started with `--site`) and the page |
+| `hittite_corpus/journal.py` | the log of queries of the public website |
 | `Dockerfile`, `deploy/` | the public website, see [deploy.md](deploy.md) |
 | `tools/` | scripts that made the tables above. You need them only for a new version of the sources. `learn_chd.py` and `learn_kloekhorst.py` require PyMuPDF |
 

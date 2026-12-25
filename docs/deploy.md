@@ -27,12 +27,13 @@ If the build stops at the download, run the last command again: what has been do
 | To do | Command, in the folder `deploy` |
 |---|---|
 | See if it works | `docker compose ps`: the service `search` must be “healthy” |
+| See the queries | `docker compose exec search python3 hittite.py log /log`, see [below](#log-of-queries) |
 | Read the messages | `docker compose logs` |
 | Update the program | `git pull && docker compose up -d --build`. It takes under a minute; the database is built again (six minutes) only if the files it is built from have changed |
 | Update the glossary | `docker builder prune -a`, then `docker compose build --no-cache && docker compose up -d` |
 | Stop | `docker compose down` |
 
-The version of the corpus is written in `hittite_corpus/build.py`. When a new one appears on Zenodo, the address, checksum and size there have to be changed, and the program checked with the new data. The site has no data of its own, so there is nothing to back up.
+The version of the corpus is written in `hittite_corpus/build.py`. When a new one appears on Zenodo, the address, checksum and size there have to be changed, and the program checked with the new data. The only data of the site itself is the log of queries.
 
 ## Limits
 
@@ -51,9 +52,23 @@ If a query has too many hits, the site says so and shows nothing: a part of the 
 
 The program must not be reachable past the proxy, because it takes the visitor’s address from the header `X-Forwarded-For`. That is why `compose.yaml` publishes no port for it. If you use another proxy, make sure that it adds the address of the visitor at the end of this header and passes on the header `Host`.
 
+## Log of queries
+
+The program writes down every search, frequency list and CSV: the time (UTC), the query, the number of hits (not for a CSV), how long the answer took and the error, if there was one. It writes nothing about the visitor. Requests refused because one visitor sent too many are not written down.
+
+```
+docker compose exec -e TZ=Asia/Nicosia search python3 hittite.py log /log --days 7
+```
+
+This shows how many queries there were on each day, the most frequent and the latest ones. Turning the pages of the hits or changing their order does not count as a new query. `TZ` is your time zone, `--days` is 30 if you leave it out, and `--last 100` makes the lists longer.
+
+The files are in the volume `query_log`, one a month, with one JSON object on a line. To copy them: `docker compose cp search:/log ./log`. They stay when the program is updated or stopped; `docker compose down -v` deletes them. A file takes up to 100 MB; when it is full, nothing more is written until the next month.
+
+To run the site without the log, take `"--log", "/log"` out of `compose.yaml`.
+
 ## Privacy
 
-The page says that the site does not store IP addresses or queries and does not use cookies. With these files this is so: neither the program nor Caddy writes a log of requests, and addresses are kept in memory only, for the limits. If you turn on logs or add a visitor counter, change the text (`footPublic` in `web/app.js`). The company that runs the server may have logs of its own, and the law of your country may require a privacy notice or the name of the owner.
+The page says that the site does not store IP addresses and does not use cookies. It does not mention the log of queries. With these files this is so: the log has no addresses, Caddy writes no log of requests, and the program keeps addresses in memory only, for the limits. If you turn on other logs or add a visitor counter, change the text (`footPublic` in `web/app.js`). The company that runs the server may have logs of its own, and the law of your country may require a privacy notice or the name of the owner.
 
 ## Rights
 
