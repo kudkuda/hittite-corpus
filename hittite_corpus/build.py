@@ -23,7 +23,7 @@ DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "19"
+SCHEMA_VERSION = "20"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
@@ -163,7 +163,7 @@ COPY_RUN, COPY_SHARE = 3, 0.1
 def mark_copies(db):
     """Tie together the files that hold the same tablet: in two projects, or under two CTH numbers.
 
-    Files of one name are laid side by side word by word. Two of them are copies if runs of at least COPY_RUN
+    Files of one name, with or without the "+" of a join, are laid side by side word by word. Two of them are copies if runs of at least COPY_RUN
     equal words make up COPY_SHARE of the shorter one; the readings may differ elsewhere. Line numbers are of
     no use here, the projects count the lines differently.
 
@@ -171,9 +171,9 @@ def mark_copies(db):
     Returns (files that are further copies, words in them that have a word in another copy).
     """
     names = collections.defaultdict(list)
-    for d, name, clauses in db.execute("""SELECT id, name, clauses FROM docs WHERE words > 0 AND name IN
-                                          (SELECT name FROM docs WHERE words > 0 GROUP BY name HAVING count(*) > 1)"""):
-        names[name].append((d, clauses))
+    for d, name, clauses in db.execute("SELECT id, name, clauses FROM docs WHERE words > 0"):
+        names[name.rstrip("+ ")].append((d, clauses))        # a fragment, KBo 26.61, is also held inside its join, KBo 26.61+
+    names = {name: docs for name, docs in names.items() if len(docs) > 1}
     text, analysed, of = collections.defaultdict(list), collections.Counter(), {}
     held = {d for docs in names.values() for d, _ in docs}
     for w, d, translit, sure in db.execute("SELECT id, doc, translit, selected AND nread > 0 FROM words ORDER BY id"):

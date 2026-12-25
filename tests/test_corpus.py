@@ -890,6 +890,22 @@ class Database(unittest.TestCase):
         # two words in two copies: one hit
         self.assertEqual(c.search({"terms": [{"form": "nu"}, {"form": "šu", "min": 2, "max": 2}], "doc": "A 1, A 2"})["total"], 2)
 
+    def test_fragment_and_its_join_are_one_tablet(self):
+        # the source holds a fragment as "A 5" and once more inside the join "A 5+": the same words are one hit
+        text = '<lb lnr="1" lg="Hit"/><w>nu</w> <w>ta</w> <w>šu</w> <lb lnr="2" lg="Hit"/><w>ki</w> <w>mi</w>{}'
+        c = self.other("joins", {"CTH 390_XML_TLH/A 5": text.format(""), "CTH 390_XML_TLH/A 5+": text.format(" <w>ku</w>"),
+                                 # A 6+ is another tablet than A 6: nothing in common
+                                 "CTH 391_XML_TLH/A 6": text.format(""), "CTH 391_XML_TLH/A 6+": "<lb lnr='1'/><w>a</w> <w>i</w> <w>nu</w>"})
+        self.assertEqual(c.info()["meta"]["copies"], "1")
+        q = {"terms": [{"form": "ta"}], "size": 100}
+        hits = c.search(q)["hits"]
+        self.assertEqual([(h["doc"], [(x["doc"], x["kind"]) for x in h["also"]]) for h in hits],
+                         [("A 5+", [("A 5", "same")]), ("A 6", [])])
+        rows = list(c.export(q))
+        self.assertEqual(rows[1][rows[0].index("other copies")], "A 5: CTH 390 (TLH)")
+        self.assertEqual(c.search({"terms": [{"form": "nu"}], "size": 100})["total"], 3)
+        self.assertEqual(c.search({"terms": [{"form": "ku"}], "size": 100})["total"], 1)       # only the join has it
+
     def test_tablet_filter(self):
         names = ["KUB 1.1+", "KUB 1.13", "KUB 41.1", "KUB 1.1a", "KBo 69.1", "Bo 69", "Bo 6903", "KBo 3.22", "KUB 3.22", "DBH 46_2.13"]
         c = self.other("tablets", {n: '<lb lnr="1" lg="Hit"/><w>nu</w>' for n in names})

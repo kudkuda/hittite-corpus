@@ -348,7 +348,7 @@ class Corpus:
         return self.same
 
     def parallels(self, db, doc, ids, restore=False):
-        """The other copies of the tablet at the place of the words found: [{doc_id, cth, genre, project, kind, ...}]
+        """The other copies of the tablet at the place of the words found: [{doc_id, doc, cth, genre, project, kind, ...}]
 
         kind "same": the copy reads and analyses the passage alike, it is only named. "analysis": the text is
         the same, the analysis is not. "reading": the text differs, or the copy has no such word. For the last
@@ -384,7 +384,7 @@ class Corpus:
                 b = self._text(db, *[f(w["id"] for l in theirs for w in l["words"]) for f in (min, max)])
                 kind = ("reading" if None in hit or [x[0] for x in a] != [x[0] for x in b] else
                         "analysis" if a != b else "same")
-                x = dict(doc_id=d["id"], cth=d["cth"], genre=d["genre"], project=d["project"], kind=kind)
+                x = dict(doc_id=d["id"], doc=d["name"], cth=d["cth"], genre=d["genre"], project=d["project"], kind=kind)
                 if kind != "same":
                     x.update(lines=theirs, ids=hit, text=" ".join(t or f for t, f in db.execute(
                         "SELECT translit, form FROM words WHERE line BETWEEN ? AND ? ORDER BY id", (shown[0]["id"], shown[-1]["id"]))))
@@ -636,7 +636,8 @@ class Corpus:
                                     JOIN editions e ON e.id = k.edition WHERE t.word = ?)""", (first["id"],)).fetchone()
                 also = self.parallels(db, first["doc"], r[1:], q.get("restore"))
                 yield [r[0], first["name"], first["cth"], first["label"], *out, ctx, tr[0] or "", tr[1] or "",
-                       "; ".join(f"CTH {x['cth']}" + (f" ({x['project']})" if x["project"] else "") + (
+                       "; ".join((f"{x['doc']}: " if x["doc"] != first["name"] else "") + f"CTH {x['cth']}"
+                                 + (f" ({x['project']})" if x["project"] else "") + (
                            "" if x["kind"] == "same" else ": other " + x["kind"]) for x in also),
                        " / ".join(x["text"] for x in also if x["kind"] == "reading"), tlhdig_url(first["name"])]
         finally:

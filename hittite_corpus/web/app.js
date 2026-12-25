@@ -304,13 +304,13 @@ async function run(fresh) {
   }
 }
 // a tablet that the corpus holds twice: under which number and in which project
-const copyName = (d, project) => `CTH ${d.cth} · ${esc(genre(d.genre))}${project && d.project ? ` (${esc(d.project)})` : ""}`;
+const copyName = (d, project, name) => `${name && d.doc !== name ? esc(d.doc) + " · " : ""}CTH ${d.cth} · ${esc(genre(d.genre))}${project && d.project ? ` (${esc(d.project)})` : ""}`;
 // the other copies of the tablet: only named if they read the passage alike, else shown
 function copiesHTML(h) {
   const same = h.also.filter(x => x.kind === "same"), other = h.also.filter(x => x.kind !== "same");
   const whole = x => `<button type="button" class="link" data-doc="${x.doc_id}">${t("whole")}</button>`;
-  return other.map(x => `<div class="copy"><p class="mut">${t(x.kind === "reading" ? "otherReading" : "otherAnalysis")}: ${copyName(x, true)} ${whole(x)}</p>${linesHTML(x.lines, x.ids)}</div>`).join("") +
-    (same.length ? `<p class="copy mut">${t("also")}: ${same.map(x => `${copyName(x, true)} ${whole(x)}`).join("; ")} – ${t("alsoSame")}</p>` : "");
+  return other.map(x => `<div class="copy"><p class="mut">${t(x.kind === "reading" ? "otherReading" : "otherAnalysis")}: ${copyName(x, true, h.doc)} ${whole(x)}</p>${linesHTML(x.lines, x.ids)}</div>`).join("") +
+    (same.length ? `<p class="copy mut">${t("also")}: ${same.map(x => `${copyName(x, true, h.doc)} ${whole(x)}`).join("; ")} – ${t("alsoSame")}</p>` : "");
 }
 function show(r) {
   const all = Object.values(r.counts).reduce((a, b) => a + b, 0);
