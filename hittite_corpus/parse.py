@@ -1,4 +1,5 @@
 """Read one TLHdig XML file into lines and words."""
+import collections
 import re
 from functools import lru_cache
 from html import escape
@@ -9,6 +10,7 @@ from xml.parsers import expat
 from .clitics import chains, kinds
 from .signs import Table
 from .morph import features, plene, preposition, readings
+from . import writing
 
 LANG = {"Hit": "Hit", "Hittite": "Hit", "Akk": "Akk", "Hur": "Hur", "Hat": "Hat", "Hattian": "Hat",
         "Luw": "Luw", "HLuw": "Luw", "Lu": "Luw", "Sum": "Sum", "Pal": "Pal"}
@@ -68,11 +70,12 @@ _PLAIN_DIGITS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
 
 
 class Word:
-    __slots__ = ("parts", "attrs", "clause", "para", "lang", "prep")
+    __slots__ = ("parts", "attrs", "clause", "para", "lang", "prep", "ours")
 
     def __init__(self, attrs, clause, para, lang):
         self.parts, self.attrs, self.clause, self.para, self.lang = [], attrs, clause, para, lang
         self.prep = None
+        self.ours = None                         # our mark of its logograms: (status, why), see writing.py
 
 
 def split_prepositions(w):
@@ -222,6 +225,7 @@ class Doc:
     def __init__(self):
         self.name = ""
         self.manuscripts = {}
+        self.marked = []                         # the rows of writing.tsv that found their word
         self.lines = []      # (label, tail html)
         self.words = []      # dicts
         self.n_clb = 0
@@ -232,8 +236,11 @@ class Doc:
 class Reader:
     """Event handler shared by the strict and the lenient parser. Tag names are lower-case."""
 
-    def __init__(self):
+    def __init__(self, marks=()):
         self.doc = Doc()
+        self.marks = collections.defaultdict(list)   # our marks of logograms, see writing.py
+        for m in marks:
+            self.marks[m.line, m.word].append(m)
         self.stack, self.words, self.style = [], [], []
         self.line, self.label = [], ""
         self.clause = self.para = 0
@@ -329,6 +336,8 @@ class Reader:
             return
         # a line that begins inside a lacuna has a closing bracket first
         self.line = [y for x in self.line for y in (split_prepositions(x) if isinstance(x, Word) else [x])]
+        if self.marks:
+            self.line = [y for x in self.mark() for y in (self.split_marked(x) if isinstance(x, Word) and x.ours else [x])]
         dels = [p[1] for x in self.line
                 for p in (x.parts if isinstance(x, Word) else [x] if isinstance(x, tuple) else [])
                 if p[0] == "b" and p[1].startswith("del")]
@@ -367,6 +376,7 @@ class Reader:
                 w["plene"] = self.plene
                 w["cu"], w["cu_kept"], w["sign_readings"] = SIGNS.word(x.parts, deleted)
                 w["logograms"] = self.logograms(x)
+                w["marked"] = x.ours
                 self.doc.words.append(w)
                 self.seq += (["gap"] if self.events[:1] == ["gap"] else []) + [w] + \
                             (["gap"] if self.events[-1:] == ["gap"] else [])
@@ -376,6 +386,28 @@ class Reader:
             self.seq.append("gap")
         self.doc.lines.append((self.label.strip(), pre.strip()))
         self.line = []
+
+    @staticmethod
+    def split_marked(w):
+        """A preposition that we marked is a word of its own like any other; both words keep the note."""
+        out = split_prepositions(w)
+        for x in out:
+            x.ours = w.ours
+        return out
+
+    def mark(self):
+        """The line with our marks of Sumerograms and Akkadograms laid over its words."""
+        label, seen = line_label(self.label.strip(), self.doc.manuscripts), collections.Counter()
+        for x in self.line:
+            if isinstance(x, Word):
+                key = label, writing.translit(x.parts)
+                seen[key] += 1
+                for m in self.marks.get(key, ()):
+                    parts = writing.mark(x.parts, m.writing) if int(m.n or 1) == seen[key] else None
+                    if parts:
+                        x.parts, x.ours = parts, (m.status, m.note)
+                        self.doc.marked.append(m)
+        return self.line
 
     def bracket(self, tag):
         if tag == "del_in":
@@ -591,11 +623,20 @@ def _read_tag(text, m):
     return e and (name, attrs, bool(e[1]), e.end())
 
 
-def parse(data):
+def line_label(label, manuscripts):
+    """'{€2+1} obv. 3' -> 'KUB 5.7 + KBo 55.200, obv. 3'"""
+    m = re.match(r"\{€?([\d+€ ]+)\}\s*(.*)", label)
+    if not m:
+        return label
+    sigla = [manuscripts.get(x.strip("€ "), "") for x in m[1].split("+")]
+    return ((" + ".join(filter(None, sigla)) + ", ") if any(sigla) else "") + m[2]
+
+
+def parse(data, marks=()):
     """bytes -> (Doc, well_formed). A damaged file is repaired first, see doc.repaired; if that does not help,
-    it is read leniently."""
+    it is read leniently. marks: our marks of logograms for this file, see writing.py"""
     def strict(data):
-        r = Reader()
+        r = Reader(marks)
         p = expat.ParserCreate()
         p.buffer_text = True
         p.StartElementHandler = lambda t, a: r.start(t.lower(), a)
@@ -613,7 +654,7 @@ def parse(data):
             r = strict(repair(text).encode("utf-8"))
             r.doc.repaired = True
         except expat.ExpatError:
-            r = Reader()
+            r = Reader(marks)
             h = _Lenient(r)
             h.feed(text)
             h.close()

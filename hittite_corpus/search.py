@@ -494,9 +494,13 @@ class Corpus:
         if words:                                # our analyses, see corrections.py: ["" or draft, auto, tag; what the corpus had; why]
             ours = {r["word"]: [{"ok": ""}.get(r["status"], r["status"]), json.loads(r["was"]), r["note"]] for r in db.execute(
                 "SELECT * FROM corrections WHERE word BETWEEN ? AND ?", (words[0]["id"], words[-1]["id"]))}
+        marks = {}
+        if words:                                # our marks of logograms, see writing.py: ["" or draft, why]
+            marks = {r["word"]: [{"ok": ""}.get(r["status"], r["status"]), r["note"]] for r in db.execute(
+                "SELECT * FROM marks WHERE word BETWEEN ? AND ?", (words[0]["id"], words[-1]["id"]))}
         by = collections.defaultdict(list)
         for w in words:
-            by[w["line"]].append(dict(ours=ours.get(w["id"]),
+            by[w["line"]].append(dict(ours=ours.get(w["id"]), mark=marks.get(w["id"]),
                                       own=[] if rd.get(w["id"]) or not w["script"] & 3 else self.logograms.find(w["html"]),
                                       id=w["id"], html=w["html"], pre=w["pre"], form=w["form"], derived=w["derived"], lang=w["lang"],
                                       sel=w["selected"], rest=w["restored"], read=rd.get(w["id"], []),

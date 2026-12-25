@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from urllib.parse import quote
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from hittite_corpus import build, corrections, dictionary, editions  # noqa: E402
+from hittite_corpus import build, corrections, dictionary, editions, writing  # noqa: E402
 from hittite_corpus.clitics import chains, fits, kinds  # noqa: E402
 from hittite_corpus.journal import Journal, describe, read, report, trouble  # noqa: E402
 from hittite_corpus.morph import bound, features, form_query, lemma_keys, loose, parse_record, plene, readings, spelling  # noqa: E402
@@ -521,6 +521,85 @@ class Corrections(unittest.TestCase):
         with contextlib.closing(sqlite3.connect(self.db)) as db:
             self.assertEqual(dict(db.execute("SELECT key, value FROM meta WHERE key LIKE 'corrections%'")),
                              {"corrections": "1", "corrections_lost": "2"})
+
+
+class Marks(unittest.TestCase):
+    """Logograms that the corpus leaves unmarked get our marks when the database is built (writing.py)."""
+    ROW = "{}\ttop/M\t1\t{}\t{}\t{}\twhy\n"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory()
+        cls.tsv = os.path.join(cls.dir.name, "w.tsv")
+        with open(cls.tsv, "w", encoding="utf-8") as f:
+            f.write("# a comment\n" +
+                    cls.ROW.format("ok", "LUGAL-uš", "2", "<sGr>LUGAL</sGr>-uš") +
+                    cls.ROW.format("ok", "DINGIR-LIM", "", "<sGr>DINGIR</sGr><aGr>-LIM</aGr>") +
+                    cls.ROW.format("ok", "A-NA É", "", "<aGr>A-NA</aGr> <sGr>É</sGr>") +
+                    cls.ROW.format("ok", "ŠA ta-ba-ar-na", "", "<aGr>ŠA</aGr> ta-ba-ar-na") +
+                    cls.ROW.format("ok", "LUGAL-uš", "3", "<sGr>LUGAL</sGr>-uš") +      # no third such word
+                    cls.ROW.format("ok", "MUNUS", "", "<sGr>MUNUS</sGr>") +             # marked in the corpus already
+                    cls.ROW.format("draft", "ḪAR-ši", "", "<sGr>ḪAR</sGr>-ši"))
+        words = ["LUGAL-uš", "LU<del_in/>GAL-u<del_fin/>š", "<sGr>DINGIR</sGr>-LIM", "A-NA É", "<sGr>MUNUS</sGr>", "ḪAR-ši", "<d>URU</d>ne-ri-ik", "ŠA ta-ba-ar-na"]
+        body = " ".join(f"<w>{w}</w>" for w in words)
+        z, cls.db = os.path.join(cls.dir.name, "m.zip"), os.path.join(cls.dir.name, "m.sqlite")
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("top/M.xml", f'<t><lb lnr="1" lg="Hit"/>{body}</t>')
+        cls.out = io.StringIO()
+        with contextlib.redirect_stdout(cls.out):
+            build.build(z, cls.db, 1, marks=writing.read(cls.tsv))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def test_read(self):
+        self.assertEqual(len(writing.read(self.tsv)["top/M"]), 6)
+        self.assertEqual(len(writing.read(self.tsv, drafts=True)["top/M"]), 7)
+        bad = os.path.join(self.dir.name, "bad.tsv")
+        for row in (self.ROW.format("ok", "LUGAL-uš", "", "<sGr>LUGAL</sGr>-un"), self.ROW.format("ok", "ta", "", "ta"),
+                    self.ROW.format("yes", "ŠA", "", "<aGr>ŠA</aGr>")):
+            with open(bad, "w", encoding="utf-8") as f:
+                f.write(row)
+            self.assertRaises(ValueError, writing.read, bad)
+
+    def test_the_real_file_can_be_read(self):
+        self.assertTrue(writing.read(drafts=True))
+
+    def test_marked_words_are_logograms(self):
+        with contextlib.closing(sqlite3.connect(self.db)) as db:
+            words = db.execute("SELECT translit, script, html, (SELECT status || ':' || note FROM marks WHERE word = id) FROM words ORDER BY id").fetchall()
+        self.assertEqual(words, [
+            ("LUGAL-uš", 4, "LUGAL-uš", None),                                     # the first one has no row
+            ("LUGAL-uš", 5, '<b class="s">LU</b>[<b class="s">GAL</b>-u]š', "ok:why"),
+            ("DINGIR-LIM", 3, '<b class="s">DINGIR</b><b class="a">-LIM</b>', "ok:why"),
+            ("A-NA", 2, '<b class="a">A-NA</b>', "ok:why"),                        # a preposition is a word of its own
+            ("É", 1, '<b class="s">É</b>', "ok:why"),
+            ("MUNUS", 1, '<b class="s">MUNUS</b>', None),
+            ("ḪAR-ši", 4, "ḪAR-ši", None),                                         # a draft
+            ("ne-ri-ik", 4, "<sup>URU</sup>ne-ri-ik", None),
+            ("ŠA", 2, '<b class="a">ŠA</b>', "ok:why"),
+            ("ta-ba-ar-na", 4, "ta-ba-ar-na", None)])                              # the note is on the preposition only
+
+    def test_found_and_shown(self):
+        c = Corpus(self.db)
+
+        def find(**t):
+            return sorted(r[0] for r in c.stats({"terms": [t], "by": "translit"})["rows"])
+        self.assertEqual(find(script="syll"), ["LUGAL-uš", "ne-ri-ik", "ta-ba-ar-na", "ḪAR-ši"])
+        self.assertEqual(find(prep="ŠA"), ["ta-ba-ar-na"])
+        self.assertEqual(find(sum="LUGAL"), ["LUGAL-uš"])
+        self.assertEqual(find(akk="LIM"), ["DINGIR-LIM"])
+        self.assertEqual(find(prep="ANA"), ["É"])
+        hit = c.search({"terms": [{"sum": "LUGAL"}]})["hits"][0]
+        marks = [w["mark"] for l in hit["lines"] for w in l["words"]]
+        self.assertEqual(marks, [None, ["", "why"], ["", "why"], ["", "why"], ["", "why"], None, None, None, ["", "why"], None])
+
+    def test_rows_that_fit_no_word_are_reported(self):
+        self.assertEqual(self.out.getvalue().count("a mark fits no word"), 2)
+        with contextlib.closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(dict(db.execute("SELECT key, value FROM meta WHERE key LIKE 'marks%'")),
+                             {"marks": "4", "marks_lost": "2"})
 
 
 class LogogramMeanings(unittest.TestCase):

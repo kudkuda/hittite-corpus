@@ -16,14 +16,14 @@ import zipfile
 from . import corrections, dictionary, editions
 from .genres import genre_of
 from .morph import POSSESSIVE_TAGS, Reading, bound, features, fold, lemma_keys, loose, possessive_tags
-from .parse import CLAUSE_MARK, MIDDLE, parse
+from .parse import CLAUSE_MARK, MIDDLE, line_label, parse
 
 EDITION = "TLHdig Beta 0.4"
 DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "18"
+SCHEMA_VERSION = "19"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
@@ -46,6 +46,7 @@ CREATE TABLE logograms(id INTEGER PRIMARY KEY, kind TEXT, text TEXT, text_k TEXT
 CREATE TABLE logogram_links(logogram INT, word INT, PRIMARY KEY(logogram, word)) WITHOUT ROWID;
 CREATE TABLE links(reading INT, word INT, PRIMARY KEY(reading, word)) WITHOUT ROWID;
 CREATE TABLE corrections(word INTEGER PRIMARY KEY, status TEXT, was TEXT, note TEXT);
+CREATE TABLE marks(word INTEGER PRIMARY KEY, status TEXT, note TEXT);
 """
 INDEXES = """
 CREATE INDEX words_line ON words(line);
@@ -101,17 +102,24 @@ def progress(done, total):
 
 # ---------------------------------------------------------------- building
 _zip = None
+_marks = {}
 
 
-def _open(path):
-    global _zip
-    _zip = zipfile.ZipFile(path)
+def _open(path, marks):
+    global _zip, _marks
+    _zip, _marks = zipfile.ZipFile(path), marks
+
+
+def file_key(name):
+    """'…/CTH 3_XML_TLH/KBo 22.2.xml' -> 'CTH 3_XML_TLH/KBo 22.2', as corrections.tsv and writing.tsv name a file."""
+    return "/".join(name.rsplit("/", 2)[-2:])[:-4]
 
 
 def _work(name):
-    doc, ok = parse(_zip.read(name))
+    doc, ok = parse(_zip.read(name), _marks.get(file_key(name), ()))
     # 1 well-formed, 2 damaged and repaired, 0 damaged and read leniently
-    return name, doc.name, doc.manuscripts, doc.lines, doc.words, doc.n_clb, 1 if ok else 2 if doc.repaired else 0
+    return (name, doc.name, doc.manuscripts, doc.lines, doc.words, doc.n_clb, 1 if ok else 2 if doc.repaired else 0,
+            doc.marked)
 
 
 def corpus_files(path):
@@ -123,15 +131,6 @@ def corpus_files(path):
         return (int(m[1]) if m else 99999,
                 [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", n.rsplit("/", 1)[-1])])
     return sorted(names, key=lambda n: (key(n)[0], [str(x).zfill(6) for x in key(n)[1]]))
-
-
-def line_label(label, manuscripts):
-    """'{€2+1} obv. 3' -> 'KUB 5.7 + KBo 55.200, obv. 3'"""
-    m = re.match(r"\{€?([\d+€ ]+)\}\s*(.*)", label)
-    if not m:
-        return label
-    sigla = [manuscripts.get(x.strip("€ "), "") for x in m[1].split("+")]
-    return ((" + ".join(filter(None, sigla)) + ", ") if any(sigla) else "") + m[2]
 
 
 TAG_LANG = {"HITT": "Hit", "HURR": "Hur", "HATT": "Hat", "AKK": "Akk", "LUW": "Luw", "SUM": "Sum", "PAL": "Pal"}
@@ -234,10 +233,12 @@ def _was(readings):
     return json.dumps([[r.lemma, r.gloss, r.tag, r.cltag] for r in readings[:20]], ensure_ascii=False)
 
 
-def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=None):
+def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=None, marks=None):
     """glossary: the entries of HFR-Glossar, see dictionary.load(); translated: the editions, see editions.read();
-    corrected: our analyses, see corrections.read()"""
+    corrected: our analyses, see corrections.read(); marks: our marks of logograms, see writing.read()"""
     corrected = dict(corrected or {})
+    marks = dict(marks or {})
+    unmarked = {m for rows in marks.values() for m in rows}
     t0 = time.time()
     names = corpus_files(zip_path)
     if not names:
@@ -254,9 +255,10 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     ids, stat = {}, dict(possessive_tags=0, possessive_auto=0, corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
     wid = lid = cid = cid2 = pid = 0
     print(f"Строю базу / building the database: {len(names)} files")
-    with mp.Pool(jobs, _open, (zip_path,)) as pool:
+    with mp.Pool(jobs, _open, (zip_path, marks)) as pool:
         for did, res in enumerate(pool.imap(_work, names, chunksize=24), 1):
-            name, title, mss, lines, words, n_clb, ok = res
+            name, title, mss, lines, words, n_clb, ok, marked = res
+            unmarked -= set(marked)
             folder, base = name.rsplit("/", 2)[-2:]
             m = re.match(r"CTH (\d+)(?:.*_XML_?(.*))?", folder)
             cth = int(m[1]) if m else 0
@@ -302,6 +304,8 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                         poss_again.append((wid, key, suffix, was))
                     elif suffix:
                         poss_denied.add(key)
+                if w["marked"] and w["script"] & 3:      # not the name after a preposition that we marked
+                    db.execute("INSERT INTO marks VALUES(?,?,?)", (wid, *w["marked"]))
                 rids = []
                 for r in w["readings"]:
                     rid = ids.get(r)
@@ -371,6 +375,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     db.executemany("INSERT INTO logogram_links VALUES(?,?)", late)
     lost += [c for rows in corrected.values() for c in rows]     # no such file
     stat["corrections_lost"] = len(lost)
+    stat["marks"], stat["marks_lost"] = sum(map(len, marks.values())) - len(unmarked), len(unmarked)
     print("\n  индексы / indexes ...")
     for r, i in ids.items():
         db.execute("INSERT INTO readings VALUES(?,?,?,?,?,?,?,?,?)",
@@ -401,6 +406,10 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
         print(f"Наших правок разбора / our corrections applied: {stat['corrections']}")
     for c in lost:
         print(f"  правка не подошла, корпус изменился? / a correction fits no word: {c.file}, {c.line}, {c.word}")
+    if marks:
+        print(f"Наших помет гетерограмм / our marks of logograms applied: {stat['marks']}")
+    for m in sorted(unmarked):
+        print(f"  помета не подошла, корпус изменился? / a mark fits no word: {m.file}, {m.line}, {m.word}")
     for key, text in (("repaired", "Файлов с ошибками XML, исправлены при чтении / malformed files, repaired"),
                       ("malformed", "Файлов, которые не удалось прочитать как следует / files that could not be read properly")):
         if stat[key]:

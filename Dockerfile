@@ -7,7 +7,7 @@ COPY hittite.py ./
 COPY hittite_corpus/__init__.py hittite_corpus/build.py hittite_corpus/clitics.py hittite_corpus/corrections.py \
      hittite_corpus/dictionary.py \
      hittite_corpus/editions.py hittite_corpus/genres.py hittite_corpus/morph.py hittite_corpus/parse.py \
-     hittite_corpus/signs.py hittite_corpus/*.tsv hittite_corpus/*.jsonl hittite_corpus/
+     hittite_corpus/signs.py hittite_corpus/writing.py hittite_corpus/*.tsv hittite_corpus/*.jsonl hittite_corpus/
 # The corpus and the glossary stay in the build cache and are not downloaded again.
 # Without the glossary the search would work, but the site would silently have no links to it.
 RUN --mount=type=cache,target=/src/data,sharing=locked \

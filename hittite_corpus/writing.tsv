@@ -1,0 +1,177 @@
+# Our marks of Sumerograms and Akkadograms that TLHdig left unmarked. The columns are described in writing.py.
+# A row with the status 'draft' is not applied: there the capitals may be a sign that was not read.
+# The rows were found by tools/find_unmarked.py. 'ok' are words that TLHdig itself analyses as a logogram.
+# status	file	line	word	n	writing	note
+ok	CTH 139_XML_SVH/KBo 60.291	r. Kol. 2′	UD-i		<sGr>UD</sGr>-i	TLHdig analyses the word as UD; each logogram is marked so elsewhere
+ok	CTH 209_XML_TLH/DAAM 1.53	Rs. 9′	SANGA		<sGr>SANGA</sGr>	TLHdig analyses the word as SANGA; the same spelling is marked so elsewhere
+ok	CTH 209_XML_TLH/KUB 31.80	Rs. 11′	MÁ		<sGr>MÁ</sGr>	TLHdig analyses the word as MÁ; the same spelling is marked so elsewhere
+ok	CTH 209_XML_TLH/KUB 31.80	Rs. 12′	MÁ		<sGr>MÁ</sGr>	TLHdig analyses the word as MÁ; the same spelling is marked so elsewhere
+ok	CTH 214_XML_TLH/EBo 185	5′	ÍD		<sGr>ÍD</sGr>	TLHdig analyses the word as ÍD, ÍD=; the same spelling is marked so elsewhere
+ok	CTH 214_XML_TLH/EBo 402	6′	UTU-ŠI		<sGr>UTU</sGr><aGr>-ŠI</aGr>	TLHdig analyses the word as UTU-ŠI; the same spelling is marked so elsewhere
+ok	CTH 250_XML_PTAC/Bo 7969	6′	TA-PAL		<aGr>TA-PAL</aGr>	TLHdig analyses the word as TĀPALU; the same spelling is marked so elsewhere
+ok	CTH 321_XML_MYTH/KBo 3.7	Rs. IV 18′	DAM-SÚ		<sGr>DAM</sGr><aGr>-SÚ</aGr>	TLHdig analyses the word as DAM-SÚ; the same spelling is marked so elsewhere
+ok	CTH 321_XML_MYTH/KUB 17.6	Rs. IV 15	DAM-SÚ		<sGr>DAM</sGr><aGr>-SÚ</aGr>	TLHdig analyses the word as DAM-SÚ; the same spelling is marked so elsewhere
+ok	CTH 322_XML_MYTH/KBo 26.127	Rs. 3′	APIN		<sGr>APIN</sGr>	TLHdig analyses the word as APIN; the same spelling is marked so elsewhere
+ok	CTH 323_XML_MYTH/KUB 36.44+	KUB 53.20, Rs. IV 20′	GABA		<sGr>GABA</sGr>	TLHdig analyses the word as GABA; the same spelling is marked so elsewhere
+ok	CTH 324_XML_MYTH/KBo 34.24+	KUB 33.1, 7′	DINGIR-aš		<sGr>DINGIR</sGr>-aš	TLHdig analyses the word as DINGIR, DINGIR=; the same spelling is marked so elsewhere
+ok	CTH 324_XML_MYTH/KBo 55.8+	KUB 17.10, Vs. II 22′	ŠA te-li-pí-nu		<aGr>ŠA</aGr> te-li-pí-nu	TLHdig analyses the word as telipin=u-; each logogram is marked so elsewhere; ŠA before a name is the Akkadian preposition
+ok	CTH 327_XML_MYTH/KBo 38.155	2′	DINGIR-LIM		<sGr>DINGIR</sGr><aGr>-LIM</aGr>	TLHdig analyses the word as DINGIR-LIM; the same spelling is marked so elsewhere
+ok	CTH 327_XML_MYTH/KBo 8.69	16′	É.GU₄-kán		<sGr>É.GU₄</sGr>-kán	TLHdig analyses the word as É.GU₄; the same spelling is marked so elsewhere
+ok	CTH 327_XML_MYTH/KBo 8.69	16′	GU₄		<sGr>GU₄</sGr>	TLHdig analyses the word as GU₄; the same spelling is marked so elsewhere
+ok	CTH 330_XML_HFR/CHDS 4.164	5′	DUMU.MUNUS		<sGr>DUMU.MUNUS</sGr>	TLHdig analyses the word as DUMU.MUNUS; the same spelling is marked so elsewhere
+ok	CTH 332_XML_MYTH/KBo 15.30+	6′	QA-TAM-MA		<aGr>QA-TAM-MA</aGr>	TLHdig analyses the word as QĀTAMMA; the same spelling is marked so elsewhere
+ok	CTH 333_XML_MYTH/KUB 33.67	Vs. I 32′	IŠ-TU É.ŠÀ		<aGr>IŠ-TU</aGr> <sGr>É.ŠÀ</sGr>	TLHdig analyses the word as É.ŠÀ; each logogram is marked so elsewhere
+ok	CTH 334_XML_MYTH/KBo 26.121	Rs. III 7′	A-NA IŠTAR		<aGr>A-NA</aGr> <aGr>IŠTAR</aGr>	TLHdig analyses the word as IŠTAR; each logogram is marked so elsewhere
+ok	CTH 334_XML_MYTH/KBo 31.131	Rs. III 20′	A-NA GUNNI		<aGr>A-NA</aGr> <sGr>GUNNI</sGr>	TLHdig analyses the word as GUNNI; each logogram is marked so elsewhere
+ok	CTH 334_XML_MYTH/KBo 52.9	Vs. 10′	A-NA DUMU		<aGr>A-NA</aGr> <sGr>DUMU</sGr>	TLHdig analyses the word as DUMU; each logogram is marked so elsewhere
+ok	CTH 342_XML_MYTH/KUB 59.65	Rs. III 12′	UD-uš		<sGr>UD</sGr>-uš	TLHdig analyses the word as UD; the same spelling is marked so elsewhere
+ok	CTH 343_XML_MYTH/KBo 51.10	Rs. IV 24′	SUKKAL-ŠU		<sGr>SUKKAL</sGr><aGr>-ŠU</aGr>	TLHdig analyses the word as SUKKAL-ŠU; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.61	Rs. III 5	ŠU-za		<sGr>ŠU</sGr>-za	TLHdig analyses the word as ŠU, ŠU=; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.61+	KUB 33.102, Rs. III 5	ŠU-za		<sGr>ŠU</sGr>-za	TLHdig analyses the word as ŠU, ŠU=; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.64	Vs. I 22′	ŠU-az		<sGr>ŠU</sGr>-az	TLHdig analyses the word as ŠU, ŠU=; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.64	Vs. II 13′	A.AB.BA		<sGr>A.AB.BA</sGr>	TLHdig analyses the word as A.AB.BA; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.64	Vs. II 19′	LÚ-iš-wa		<sGr>LÚ</sGr>-iš-wa	TLHdig analyses the word as LÚ; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.64+	KUB 33.113 + KUB 36.12, Vs. I 22′	ŠU-az		<sGr>ŠU</sGr>-az	TLHdig analyses the word as ŠU, ŠU=; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.64+	KUB 36.12, Vs. II 13′	A.AB.BA		<sGr>A.AB.BA</sGr>	TLHdig analyses the word as A.AB.BA; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.64+	KUB 36.12, Vs. II 19′	LÚ-iš-wa		<sGr>LÚ</sGr>-iš-wa	TLHdig analyses the word as LÚ; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.65	Rs. III 30′	Ú-UL-wa		<aGr>Ú-UL</aGr>-wa	TLHdig analyses the word as UL; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.65	Rs. III 34′	IGI-an-da		<sGr>IGI</sGr>-an-da	TLHdig analyses the word as IGI-anda, IGI=; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.65	Rs. IV 10′	ZI-an-za-mu-kán		<sGr>ZI</sGr>-an-za-mu-kán	TLHdig analyses the word as ZI; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KBo 26.65	Vs. II 28	ŠÚ.A-az		<sGr>ŠÚ.A</sGr>-az	TLHdig analyses the word as ŠÚ.A; the same spelling is marked so elsewhere
+ok	CTH 345_XML_MYTH/KUB 33.98	Vs. I 3	DINGIR		<sGr>DINGIR</sGr>	TLHdig analyses the word as DINGIR, DINGIR=; the same spelling is marked so elsewhere
+ok	CTH 348_XML_MYTH/KBo 26.70	Vs. I 15	IGI-an-da		<sGr>IGI</sGr>-an-da	TLHdig analyses the word as IGI-anda, IGI=; the same spelling is marked so elsewhere
+ok	CTH 348_XML_MYTH/KBo 26.72	Vs. I 12′	KI-pí		<sGr>KI</sGr>-pí	TLHdig analyses the word as KI; the same spelling is marked so elsewhere
+ok	CTH 348_XML_MYTH/KUB 33.103	Vs. II 12	DINGIR-LIM-ia-kán		<sGr>DINGIR</sGr><aGr>-LIM</aGr>-ia-kán	TLHdig analyses the word as DINGIR-LIM; the same spelling is marked so elsewhere
+ok	CTH 348_XML_MYTH/KUB 33.110	13′	DINGIR-aš-ma-kán		<sGr>DINGIR</sGr>-aš-ma-kán	TLHdig analyses the word as DINGIR; the same spelling is marked so elsewhere
+ok	CTH 348_XML_MYTH/KUB 36.16	19′	DUMU.NAM.LÚ.U₁₉.LU-aš		<sGr>DUMU.NAM.LÚ.U₁₉.LU</sGr>-aš	TLHdig analyses the word as DUMU.NAM.LÚ.U₁₉.LU; the same spelling is marked so elsewhere
+ok	CTH 348_XML_MYTH/KUB 8.67	13′	ANŠE.KUR.RA-ia		<sGr>ANŠE.KUR.RA</sGr>-ia	TLHdig analyses the word as ANŠE.KUR.RA; the same spelling is marked so elsewhere
+ok	CTH 370_XML_MYTH/888_z	Rs. 5′	IŠTAR-iš		<aGr>IŠTAR</aGr>-iš	TLHdig analyses the word as IŠTAR; the same spelling is marked so elsewhere
+ok	CTH 370_XML_MYTH/Bo 2896	Rs. III 5′	MUN		<sGr>MUN</sGr>	TLHdig analyses the word as MUN; the same spelling is marked so elsewhere
+ok	CTH 370_XML_MYTH/Bo 3440	Vs. 10′	EGIR-pa-ma-za		<sGr>EGIR</sGr>-pa-ma-za	TLHdig analyses the word as EGIR-pa; the same spelling is marked so elsewhere
+ok	CTH 370_XML_MYTH/Bo 3440	Vs. 4′	GÙB-la-ma-mu		<sGr>GÙB</sGr>-la-ma-mu	TLHdig analyses the word as GÙB-la; each logogram is marked so elsewhere
+ok	CTH 370_XML_MYTH/Bo 3440	Vs. 5′	KASKAL-mu-ša-an		<sGr>KASKAL</sGr>-mu-ša-an	TLHdig analyses the word as KASKAL; the same spelling is marked so elsewhere
+ok	CTH 370_XML_MYTH/Bo 4430	Vs. II 2′	AŠ-RA		<aGr>AŠ-RA</aGr>	TLHdig analyses the word as AŠRU; the same spelling is marked so elsewhere
+ok	CTH 370_XML_MYTH/Bo 7273	6′	É-TIM		<sGr>É</sGr><aGr>-TIM</aGr>	TLHdig analyses the word as É-TIM; the same spelling is marked so elsewhere
+ok	CTH 370_XML_MYTH/CHDS 7.144	Vs. 4	GÙB-la-ma-mu		<sGr>GÙB</sGr>-la-ma-mu	TLHdig analyses the word as GÙB-la; each logogram is marked so elsewhere
+ok	CTH 370_XML_MYTH/KBo 12.88	Vs. 19″	GU₄.MAḪ-aš		<sGr>GU₄.MAḪ</sGr>-aš	TLHdig analyses the word as GU₄.MAḪ; the same spelling is marked so elsewhere
+ok	CTH 370_XML_MYTH/KUB 43.36	13′	DUMU.LÚ.U₁₉.LU-aš		<sGr>DUMU.LÚ.U₁₉.LU</sGr>-aš	TLHdig analyses the word as DUMU.LÚ.U₁₉.LU; the same spelling is marked so elsewhere
+ok	CTH 372_XML_GEBET/KUB 31.127+	KUB 31.127, Vs. I 49	LÚ.NAM.U₁₉.LU-aš		<sGr>LÚ.NAM.U₁₉.LU</sGr>-aš	TLHdig analyses the word as LÚ.NAM.U₁₉.LU; each logogram is marked so elsewhere
+ok	CTH 374_XML_GEBET/KBo 52.13+	Vs. II 18′/19′	GIŠ.ÉRIN		<sGr>GIŠ.ÉRIN</sGr>	TLHdig analyses the word as GIŠ.ÉRIN; the same spelling is marked so elsewhere
+ok	CTH 374_XML_GEBET/KBo 52.13+	Vs. II 19′/20′	GIŠ.ÉRIN		<sGr>GIŠ.ÉRIN</sGr>	TLHdig analyses the word as GIŠ.ÉRIN; the same spelling is marked so elsewhere
+ok	CTH 374_XML_GEBET/KBo 53.8+	Vs. II 18′	GIŠ.ÉRIN		<sGr>GIŠ.ÉRIN</sGr>	TLHdig analyses the word as GIŠ.ÉRIN; the same spelling is marked so elsewhere
+ok	CTH 374_XML_GEBET/KBo 53.8+	Vs. II 19′	GIŠ.ÉRIN		<sGr>GIŠ.ÉRIN</sGr>	TLHdig analyses the word as GIŠ.ÉRIN; the same spelling is marked so elsewhere
+ok	CTH 374_XML_GEBET/KUB 30.11+	Rs. 9′	GIŠ.ÉRIN		<sGr>GIŠ.ÉRIN</sGr>	TLHdig analyses the word as GIŠ.ÉRIN; the same spelling is marked so elsewhere
+ok	CTH 375_XML_GEBET/KUB 31.123+	Vs. I 1/1	UTU-ŠI		<sGr>UTU</sGr><aGr>-ŠI</aGr>	TLHdig analyses the word as UTU-ŠI; the same spelling is marked so elsewhere
+ok	CTH 376_XML_GEBET/KUB 24.3+	Vs. I 20′	Ú-UL		<aGr>Ú-UL</aGr>	TLHdig analyses the word as UL; the same spelling is marked so elsewhere
+ok	CTH 378_XML_GEBET/KBo 55.25+	Rs. III 19′	SISKUR		<sGr>SISKUR</sGr>	TLHdig analyses the word as SISKUR; the same spelling is marked so elsewhere
+ok	CTH 378_XML_GEBET/KUB 14.12	Rs. 6′	KÚR		<sGr>KÚR</sGr>	TLHdig analyses the word as KÚR; the same spelling is marked so elsewhere
+ok	CTH 378_XML_GEBET/KUB 14.14+	Rs. 36′/4′	KÚR		<sGr>KÚR</sGr>	TLHdig analyses the word as KÚR; the same spelling is marked so elsewhere
+ok	CTH 382_XML_GEBET/KBo 11.1	Vs. 29	ḪUR.SAG-uš		<sGr>ḪUR.SAG</sGr>-uš	TLHdig analyses the word as ḪUR.SAG, ḪUR.SAG=; the same spelling is marked so elsewhere
+ok	CTH 383_XML_GEBET/KUB 21.19+	Rs. III 19′	URU-an		<sGr>URU</sGr>-an	TLHdig analyses the word as URU, URU=(e)-; the same spelling is marked so elsewhere
+ok	CTH 385_XML_GEBET/IBoT 3.113	Rs. IV 1′	ŠA la-ba-ar-na		<aGr>ŠA</aGr> la-ba-ar-na	TLHdig analyses the word as labarn=a-, laparn=a-; each logogram is marked so elsewhere; ŠA before a name is the Akkadian preposition
+ok	CTH 385_XML_GEBET/KUB 57.63	Rs. IV 3′	ŠA la-ba-ar-na		<aGr>ŠA</aGr> la-ba-ar-na	TLHdig analyses the word as labarn=a-, laparn=a-; each logogram is marked so elsewhere; ŠA before a name is the Akkadian preposition
+ok	CTH 412_XML_TLH/KBo 12.106+	Vs. I 3	NÍG.LÁM		<sGr>NÍG.LÁM</sGr>	TLHdig analyses the word as NÍG.LÁM; the same spelling is marked so elsewhere
+ok	CTH 470_XML_TLH/EBo 423	10′	MUNUS		<sGr>MUNUS</sGr>	TLHdig analyses the word as MUNUS, MUNUS=; the same spelling is marked so elsewhere
+ok	CTH 470_XML_TLH/EBo 423	9′	LÚ		<sGr>LÚ</sGr>	TLHdig analyses the word as LÚ, LÚ=; the same spelling is marked so elsewhere
+ok	CTH 470_XML_TLH/KBo 55.131	4′	LÚ-iš-ma-aš-ši		<sGr>LÚ</sGr>-iš-ma-aš-ši	TLHdig analyses the word as LÚ; each logogram is marked so elsewhere
+ok	CTH 470_XML_TLH/KBo 62.106	3′	AMA-aš		<sGr>AMA</sGr>-aš	TLHdig analyses the word as AMA; the same spelling is marked so elsewhere
+ok	CTH 500-001-300/KBo 8.79	Rs. 5′	BAD-az-kán		<sGr>BAD</sGr>-az-kán	TLHdig analyses the word as BAD; each logogram is marked so elsewhere
+ok	CTH 527_XML_TLH/EBo 292	2′	ZI.KIN		<sGr>ZI.KIN</sGr>	TLHdig analyses the word as ZI.KIN; the same spelling is marked so elsewhere
+ok	CTH 530_XML_TLH/EBo 241	7′	DINGIR		<sGr>DINGIR</sGr>	TLHdig analyses the word as DINGIR, DINGIR=; the same spelling is marked so elsewhere
+ok	CTH 530_XML_TLH/EBo 512	4′	SANGA		<sGr>SANGA</sGr>	TLHdig analyses the word as SANGA; the same spelling is marked so elsewhere
+ok	CTH 530_XML_TLH/EBo 676	1′	ZI.KIN		<sGr>ZI.KIN</sGr>	TLHdig analyses the word as ZI.KIN; the same spelling is marked so elsewhere
+ok	CTH 561_XML_HDivT/KUB 5.1+	KUB 5.1, rev. III 36	DA-na		<sGr>DA</sGr>-na	TLHdig analyses the word as DA; each logogram is marked so elsewhere
+ok	CTH 567_XML_HDivT/KBo 52.37+	KUB 16.83, obv. 46	IŠTAR		<aGr>IŠTAR</aGr>	TLHdig analyses the word as IŠTAR; the same spelling is marked so elsewhere
+ok	CTH 577_XML_HDivT/KBo 41.144+	KUB 22.67, r. col. 20′	IŠ-TU ŠU.GI		<aGr>IŠ-TU</aGr> <sGr>ŠU.GI</sGr>	TLHdig analyses the word as ŠU.GI; each logogram is marked so elsewhere
+ok	CTH 578_XML_HDivT/KUB 50.87	Vs.? 3′	DINGIR-LIM		<sGr>DINGIR</sGr><aGr>-LIM</aGr>	TLHdig analyses the word as DINGIR-LIM; the same spelling is marked so elsewhere
+ok	CTH 580_XML_HDivT/KUB 50.106+	obv. II 15″	KÚR-ia		<sGr>KÚR</sGr>-ia	TLHdig analyses the word as KÚR; the same spelling is marked so elsewhere
+ok	CTH 580_XML_HDivT/Kp 23_335D_SurfaceFind_SF1	rev. 4′	DINGIR-LUM		<sGr>DINGIR</sGr><aGr>-LUM</aGr>	TLHdig analyses the word as DINGIR-LUM; the same spelling is marked so elsewhere
+ok	CTH 582_XML_HDivT/CHDS 6.153	obv. 4′	UTU-ŠI		<sGr>UTU</sGr><aGr>-ŠI</aGr>	TLHdig analyses the word as UTU-ŠI; the same spelling is marked so elsewhere
+ok	CTH 582_XML_HDivT/KBo 22.260	obv. 3	ER-u-en		<aGr>ER</aGr>-u-en	TLHdig analyses the word as ERĒŠU; the same spelling is marked so elsewhere
+ok	CTH 582_XML_HDivT/KUB 52.101	rev. III 2′	UDU		<sGr>UDU</sGr>	TLHdig analyses the word as UDU; the same spelling is marked so elsewhere
+ok	CTH 582_XML_HDivT/KUB 52.97	4′	LÚ		<sGr>LÚ</sGr>	TLHdig analyses the word as LÚ, LÚ=; the same spelling is marked so elsewhere
+ok	CTH 590_XML_HDivT/KUB 15.19	Vs.? 2′	BAL-aḫ-ḫi		<sGr>BAL</sGr>-aḫ-ḫi	TLHdig analyses the word as BAL; the same spelling is marked so elsewhere
+ok	CTH 590_XML_HDivT/KUB 31.69	Vs.? 1′	ALAM		<sGr>ALAM</sGr>	TLHdig analyses the word as ALAM, ALAM=; the same spelling is marked so elsewhere
+ok	CTH 590_XML_HDivT/KUB 48.123	Rs. III 8′	A-NA INIM		<aGr>A-NA</aGr> <sGr>INIM</sGr>	TLHdig analyses the word as INIM; each logogram is marked so elsewhere
+ok	CTH 590_XML_HDivT/KUB 56.19	Vs. II 26	INIM		<sGr>INIM</sGr>	TLHdig analyses the word as INIM; the same spelling is marked so elsewhere
+ok	CTH 590_XML_HDivT/KUB 56.30	Rs. 2′	DINGIR-LIM		<sGr>DINGIR</sGr><aGr>-LIM</aGr>	TLHdig analyses the word as DINGIR-LIM; the same spelling is marked so elsewhere
+ok	CTH 626_XML_HFR/KUB 58.45+	KUB 58.45, Vs. II? 1′	TUR		<sGr>TUR</sGr>	TLHdig analyses the word as TUR=; the same spelling is marked so elsewhere
+ok	CTH 627_XML_HFR/EBo 249	4′	NINDA		<sGr>NINDA</sGr>	TLHdig analyses the word as NINDA; the same spelling is marked so elsewhere
+ok	CTH 627_XML_HFR/EBo 270	rev. VI? 1	MUḪALDIM		<sGr>MUḪALDIM</sGr>	TLHdig analyses the word as MUḪALDIM; the same spelling is marked so elsewhere
+ok	CTH 627_XML_HFR/KBo 38.12+	Rs. VI? 6′	SÌR-RU		<sGr>SÌR</sGr><aGr>-RU</aGr>	TLHdig analyses the word as SÌR-RU; the same spelling is marked so elsewhere
+ok	CTH 638_XML_HFR/KBo 47.68	4′	A-NA BE-EL		<aGr>A-NA</aGr> <aGr>BE-EL</aGr>	TLHdig analyses the word as BĒLU; each logogram is marked so elsewhere
+ok	CTH 647_XML_TLH/EBo 895	2′	GUDU₁₂		<sGr>GUDU₁₂</sGr>	TLHdig analyses the word as GUDU₁₂; the same spelling is marked so elsewhere
+ok	CTH 669_XML_HFR/KBo 44.139	Vs. (III) 2′	DUḪ-ma		<sGr>DUḪ</sGr>-ma	TLHdig analyses the word as DUḪ; the same spelling is marked so elsewhere
+ok	CTH 670-0726-0750/KBo 45.155	Rs. 6′	DAG-ti		<sGr>DAG</sGr>-ti	TLHdig analyses the word as DAG; the same spelling is marked so elsewhere
+ok	CTH 670-0801-0825/KBo 49.95	2′	LUGAL-uš		<sGr>LUGAL</sGr>-uš	TLHdig analyses the word as LUGAL; the same spelling is marked so elsewhere
+ok	CTH 670-3926-3950/CHDS 4.94	Vs. 2′	BANŠUR		<sGr>BANŠUR</sGr>	TLHdig analyses the word as BANŠUR, BANŠUR=; the same spelling is marked so elsewhere
+ok	CTH 670-3976-4000/EBo 187	4′	SANGA		<sGr>SANGA</sGr>	TLHdig analyses the word as SANGA; the same spelling is marked so elsewhere
+ok	CTH 670-3976-4000/EBo 255	m. col. 3′	LÚ˽BANŠUR		<sGr>LÚ</sGr>˽<sGr>BANŠUR</sGr>	TLHdig analyses the word as LÚ˽°GIŠ°BANŠUR; the same spelling is marked so elsewhere
+ok	CTH 670-4051-4075/EBo 408	2′	NAR		<sGr>NAR</sGr>	TLHdig analyses the word as NAR; the same spelling is marked so elsewhere
+ok	CTH 670-4051-4075/EBo 453	r. col. 4′	MUḪALDIM		<sGr>MUḪALDIM</sGr>	TLHdig analyses the word as MUḪALDIM; the same spelling is marked so elsewhere
+ok	CTH 670-4076-4100/EBo 533	l. col. 1′	NÍG.GIG		<sGr>NÍG.GIG</sGr>	TLHdig analyses the word as NÍG.GIG; the same spelling is marked so elsewhere
+ok	CTH 670-5026-5050/EBo 721	3′	GUDU₁₂		<sGr>GUDU₁₂</sGr>	TLHdig analyses the word as GUDU₁₂; the same spelling is marked so elsewhere
+ok	CTH 670-5026-5050/EBo 721	5′	GUDU₁₂		<sGr>GUDU₁₂</sGr>	TLHdig analyses the word as GUDU₁₂; the same spelling is marked so elsewhere
+ok	CTH 670-5151-5175/EBo 1146	l. col. 2′	NAR		<sGr>NAR</sGr>	TLHdig analyses the word as NAR; the same spelling is marked so elsewhere
+ok	CTH 670-5201-5225/EBo 1415	l. col. 4′	GIDRU		<sGr>GIDRU</sGr>	TLHdig analyses the word as GIDRU, GIDRU=; the same spelling is marked so elsewhere
+ok	CTH 698_XML_TLH/EBo 295	6′	BANŠUR		<sGr>BANŠUR</sGr>	TLHdig analyses the word as BANŠUR, BANŠUR=; the same spelling is marked so elsewhere
+ok	CTH 704_XML_HFR/KBo 40.85	Vs. 1′	A-NA		<aGr>A-NA</aGr>	TLHdig analyses the word as ANA; the same spelling is marked so elsewhere
+ok	CTH 712_XML_HFR/KUB 27.1	Rs. IV 43	KASKAL-ri		<sGr>KASKAL</sGr>-ri	TLHdig analyses the word as KASKAL-r=i-; the same spelling is marked so elsewhere
+ok	CTH 712_XML_HFR/KUB 27.1	Vs. II 16	IŠTAR-wee		<aGr>IŠTAR</aGr>-wee	TLHdig analyses the word as IŠTAR; the same spelling is marked so elsewhere
+ok	CTH 718_XML_TLH/KBo 7.29+	r. Kol. 8′/Vs.? II 5′	SISKUR		<sGr>SISKUR</sGr>	TLHdig analyses the word as SISKUR, SISKUR= 2; the same spelling is marked so elsewhere
+ok	CTH 718_XML_TLH/KUB 39.70+	Rs. V 3	A-WA-TE		<aGr>A-WA-TE</aGr>	TLHdig analyses the word as AWĀTU; the same spelling is marked so elsewhere
+ok	CTH 718_XML_TLH/KUB 39.70+	Vs. II 9′	A-NA UDU		<aGr>A-NA</aGr> <sGr>UDU</sGr>	TLHdig analyses the word as UDU; each logogram is marked so elsewhere
+ok	CTH 718_XML_TLH/KUB 39.70+	Vs. III? 9	A-NA NÍG.GIG		<aGr>A-NA</aGr> <sGr>NÍG.GIG</sGr>	TLHdig analyses the word as NÍG.GIG; each logogram is marked so elsewhere
+ok	CTH 777_XML_TLH/KBo 27.93+	Rs. III 2	DINGIR-na-a-ša		<sGr>DINGIR</sGr>-na-a-ša	TLHdig analyses the word as DINGIR, DINGIR=; the same spelling is marked so elsewhere
+ok	CTH 777_XML_TLH/KBo 27.93+	Vs. I 3′/Vs. I 20′/7′/Vs. I 5′	DINGIR-ša	2	<sGr>DINGIR</sGr>-ša	TLHdig analyses the word as DINGIR; the same spelling is marked so elsewhere
+ok	CTH 777_XML_TLH/KBo 27.93+	Vs. I 6′/2′	DINGIR-ša		<sGr>DINGIR</sGr>-ša	TLHdig analyses the word as DINGIR; the same spelling is marked so elsewhere
+ok	CTH 832_XML_HFR/KBo 66.40	3′	A-NA		<aGr>A-NA</aGr>	TLHdig analyses the word as ANA; the same spelling is marked so elsewhere
+ok	CTH 832_XML_HFR/KBo 66.86	3	DUMU		<sGr>DUMU</sGr>	TLHdig analyses the word as DUMU; the same spelling is marked so elsewhere
+ok	CTH 832_XML_TLH/DBH 43_2.68	r. Kol. 5′	QA-TI		<aGr>QA-TI</aGr>	TLHdig analyses the word as QATÛ, QĀTU; the same spelling is marked so elsewhere
+ok	CTH 832_XML_TLH/EBo 103	side B 5	DUMU		<sGr>DUMU</sGr>	TLHdig analyses the word as DUMU; the same spelling is marked so elsewhere
+ok	CTH 832_XML_TLH/EBo 1320	5′	MUNUS		<sGr>MUNUS</sGr>	TLHdig analyses the word as MUNUS, MUNUS=; the same spelling is marked so elsewhere
+ok	CTH 832_XML_TLH/EBo 737	4′	ÍD		<sGr>ÍD</sGr>	TLHdig analyses the word as ÍD, ÍD=; the same spelling is marked so elsewhere
+ok	CTH 832_XML_TLH/EBo 75	2′	DINGIR		<sGr>DINGIR</sGr>	TLHdig analyses the word as DINGIR, DINGIR=; the same spelling is marked so elsewhere
+ok	CTH 832_XML_TLH/KBo 39.223+	Vs. 19′	KUR-e-wa		<sGr>KUR</sGr>-e-wa	TLHdig analyses the word as KUR; the same spelling is marked so elsewhere
+ok	CTH 832_XML_TLH/KBo 39.274	1′	ZABAR		<sGr>ZABAR</sGr>	TLHdig analyses the word as ZABAR; the same spelling is marked so elsewhere
+ok	CTH 832_XML_TLH/KBo 60.296	Vs.? 5′	GIŠ-pát		<sGr>GIŠ</sGr>-pát	TLHdig analyses the word as GIŠ; the same spelling is marked so elsewhere
+ok	CTH 834_XML_TLH/KBo 56.24	Rs. 5′	UD-aš		<sGr>UD</sGr>-aš	TLHdig analyses the word as UD; the same spelling is marked so elsewhere
+draft	CTH 187_XML_TLH/KBo 13.57	Vs. 7′	NU-mu		<sGr>NU</sGr>-mu	TLHdig analyses the word as NU; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 187_XML_TLH/KBo 50.148+	Vs. 1	AN-ia		<sGr>AN</sGr>-ia	TLHdig analyses the word as AN; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 209_XML_TLH/KUB 57.5	Vs. 5′	AD-an		<sGr>AD</sGr>-an	TLHdig analyses the word as AD; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 300_XML_TLH/KBo 26.10	Rs. III 9′	GA-a-tu₄		<sGr>GA</sGr>-a-tu₄	TLHdig analyses the word as GA; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 300_XML_TLH/KBo 8.10+	Vs. I 12′/lk. Kol. 12′	GA-a-tù		<sGr>GA</sGr>-a-tù	TLHdig analyses the word as GA; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 323_XML_MYTH/VBoT 58	Rs. IV 29	GAG		<sGr>GAG</sGr>	TLHdig analyses the word as GAG; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 325_XML_MYTH/KBo 26.124+	KUB 33.24, Vs. II 21′	DU		<sGr>DU</sGr>	TLHdig analyses the word as DU; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 341_XML_MYTH/KBo 19.114	7′	IM		<sGr>IM</sGr>	TLHdig analyses the word as IM; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 343_XML_MYTH/KBo 51.10	Vs. I 6′	KAL		<sGr>KAL</sGr>	TLHdig analyses the word as KAL, KAL=, KAL=a-; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 370_XML_MYTH/Bo 1398	15″	AD		<sGr>AD</sGr>	TLHdig analyses the word as AD; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 370_XML_MYTH/Bo 1398	15″	ZI		<sGr>ZI</sGr>	TLHdig analyses the word as ZI; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 370_XML_MYTH/Bo 1398	2′	ZI		<sGr>ZI</sGr>	TLHdig analyses the word as ZI; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 370_XML_MYTH/Bo 69_589	1′	ŠA		<aGr>ŠA</aGr>	TLHdig analyses the word as ŠA; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 370_XML_MYTH/KBo 22.87	19″	TI		<sGr>TI</sGr>	TLHdig analyses the word as TI, TI=; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 370_XML_MYTH/KBo 26.129	re. Kol. 5′	AN		<sGr>AN</sGr>	TLHdig analyses the word as AN; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 470_XML_TLH/EBo 776	3′	MAR		<sGr>MAR</sGr>	TLHdig analyses the word as MAR; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 470_XML_TLH/RBC 2625	7′	PA-tu-uš		<aGr>PA</aGr>-tu-uš	TLHdig analyses the word as PA; each logogram is marked so elsewhere; the kind of PA is not clear
+draft	CTH 500-ohne-Zuordnung/KBo 60.262	6′	BAD-ša		<sGr>BAD</sGr>-ša	TLHdig analyses the word as BAD; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 580_XML_HDivT/KUB 5.17+	obv. II 32′	TI-za		<sGr>TI</sGr>-za	TLHdig analyses the word as TI, TI=; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 582_XML_HDivT/KBo 65.119	2′	SU		<sGr>SU</sGr>	TLHdig analyses the word as SU; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 627_XML_HFR/CHDS 5.12	Rs. III 19′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KBo 12.131	r. Kol. 17′	SIG₄-na-ḫi-la		<sGr>SIG₄</sGr>-na-ḫi-la	TLHdig analyses the word as SIG₄naḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KBo 12.131	r. Kol. 5′	SIG₄-na-ḫi-la		<sGr>SIG₄</sGr>-na-ḫi-la	TLHdig analyses the word as SIG₄naḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KBo 17.21+	Vs. 8′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KBo 30.12	Vs. I 7′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KBo 30.17	lk. Kol./r. Kol. 10′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KBo 30.17	lk. Kol./r. Kol. 11′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KBo 30.17	r. Kol. 16′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KBo 42.9	Rs.? 3′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KBo 42.9	Rs.? 6′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KUB 20.4	Vs. II 20′	SIG₄-〈an〉-ḫi-la		<sGr>SIG₄</sGr>-〈an〉-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KUB 20.4	Vs. II 8′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 627_XML_HFR/KUB 34.86+	Vs. I 5	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
+draft	CTH 634_XML_ARINNA/KBo 30.62	Vs.? r. Kol. 11′	ZI-an		<sGr>ZI</sGr>-an	TLHdig analyses the word as ZI; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 670-0251-0275/KBo 30.152+	Rs.? III 4′	AN-uš		<sGr>AN</sGr>-uš	TLHdig analyses the word as AN; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 670-3976-4000/EBo 199	3′	TIR		<sGr>TIR</sGr>	TLHdig analyses the word as TIR; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 832_XML_TLH/KBo 60.310	4′	NÍG-an		<sGr>NÍG</sGr>-an	TLHdig analyses the word as NÍG; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 832_XML_TLH/KBo 60.320	4′	ŠÚ-mi		<aGr>ŠÚ</aGr>-mi	TLHdig analyses the word as ŠÚ; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
+draft	CTH 832_XML_TLH/KBo 67.282	2′	BAD-ma		<sGr>BAD</sGr>-ma	TLHdig analyses the word as BAD, BAD=; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read

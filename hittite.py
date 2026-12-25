@@ -56,7 +56,7 @@ def main():
             sys.exit(f"Не подключено / not connected: {e}")
         return print("Словарь подключён / the dictionary is connected")
     if a.cmd == "setup":
-        from hittite_corpus import build, corrections, dictionary, editions
+        from hittite_corpus import build, corrections, dictionary, editions, writing
         os.makedirs(DATA, exist_ok=True)
         path = a.zip or os.path.join(DATA, "tlhdig.zip")
         if a.zip:
@@ -67,7 +67,7 @@ def main():
         else:
             build.download(path)
         build.build(path, DB, a.jobs, dictionary.load(os.path.join(DATA, "hfr.json")), editions.read(),
-                    corrections.read(drafts=a.drafts))
+                    corrections.read(drafts=a.drafts), writing.read(drafts=a.drafts))
         print("Теперь / now: python3 hittite.py serve")
     else:
         if not os.path.exists(DB):

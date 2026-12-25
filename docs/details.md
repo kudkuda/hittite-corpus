@@ -51,7 +51,7 @@ The share of selected analyses depends strongly on the genre. Where it is small,
 - For 174,000 words (16%) the corpus does not give the form. The program fills it in with the most frequent form of the same spelling or, if there is none, by rule. On words whose form is known the rule is right in 98.9% of the cases, not counting marks of lacunae. The window of the word says when a form is filled in.
 - The corpus writes the form of `da-a-i` as `tai`, `an-da` as `anta`, `pa-iz-zi` as `paizi`. The program converts queries such as `dai`, `anda`, `paizzi` to this notation.
 - Plene spelling is found from the transliteration: a separate vowel sign next to a syllable with the same vowel. The glide in `i-ia` and restored signs do not count. But in `ti-i-e-er` the sign `i` after `ti` counts, although it may stand for a glide.
-- Heterograms are found by the tags `sGr` and `aGr`, so they need no analysis. Determinatives and digits do not count, including the `10` in the name of the Storm-god.
+- Heterograms are found by the tags `sGr` and `aGr`, so they need no analysis. Where TLHdig forgot the tag, we add it ([details](#logograms-without-a-mark)). Determinatives and digits do not count, including the `10` in the name of the Storm-god.
 - Paragraphs are the stretches between horizontal rulings on the tablet.
 - Lacunae are not words. Two words at the edges of a lacuna may turn out to be “adjacent”.
 - The files have no syntactic annotation and no dates of the texts.
@@ -98,6 +98,14 @@ Each row names the file, the line, the word and the first analysis that TLHdig h
 
 A row is a `draft` until the editor approves it; then it becomes `ok`. Drafts are not applied. To look at them in the search page, build the database with `python3 hittite.py setup --drafts`: the window of the word then says that the analysis is a draft. Do not do this for a public site. The columns of the file are described in `hittite_corpus/corrections.py`.
 
+### Logograms without a mark
+
+TLHdig marks every Sumerogram and Akkadogram. In some words the mark is missing: `LUGAL-uš` in KBo 49.95, 2′ is in capitals and is analysed as *LUGAL* ‘king’, but nothing says that it is a Sumerogram. Such a word would count as written syllabically, it would be shown in italics, and a search for the Sumerogram LUGAL would miss it.
+
+`hittite_corpus/writing.tsv` holds our marks for such words: one row for each word, with the word written as TLHdig would mark it (`<sGr>LUGAL</sGr>-uš`). `setup` lays them over the corpus, and from then on the word is a logogram everywhere: in the results, in the searches by heterogram, Sumerogram, Akkadogram and preposition, and in the statistics of signs. A preposition marked in this way becomes a word of its own, as everywhere. The window of the word says that the mark is ours.
+
+A row is `ok` only where TLHdig itself analyses the word as a logogram. Capitals may also stand for a sign that the editors did not read (`ḪAR-ši`, a lone `AN` in a fragment), and that is no slip. Where this is possible, the row is a `draft` and is not applied; `setup --drafts` applies the drafts too. `tools/find_unmarked.py` lists the candidates. Words in capitals that TLHdig leaves without any analysis are not marked: there is nothing to tell a logogram from an unread sign.
+
 ## Translations
 
 The critical editions of the Hethitologie-Portal Mainz divide a text into cola, each with a translation, and say which words of a colon stand on which line of which tablet. `tools/learn_editions.py` has put this into `hittite_corpus/editions.jsonl`. During `setup` each line is compared with the same line of the corpus, and each word gets its colon.
@@ -127,6 +135,6 @@ The critical editions of the Hethitologie-Portal Mainz divide a text into cola, 
 | `hittite_corpus/server.py`, `web/` | the server (127.0.0.1 only, unless started with `--site`) and the page |
 | `hittite_corpus/journal.py` | the log of queries of the public website |
 | `Dockerfile`, `deploy/` | the public website, see [deploy.md](deploy.md) |
-| `tools/` | scripts that made the tables above. You need them only for a new version of the sources. `learn_chd.py` and `learn_kloekhorst.py` require PyMuPDF |
+| `tools/` | scripts that made the tables above. You need them only for a new version of the sources. `learn_chd.py` and `learn_kloekhorst.py` require PyMuPDF. `find_unmarked.py` lists logograms that TLHdig left without a mark |
 
 Tests: `python3 -m unittest discover tests`
