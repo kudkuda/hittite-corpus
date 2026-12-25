@@ -1,4 +1,5 @@
 """Read one TLHdig XML file into lines and words."""
+import collections
 import re
 from functools import lru_cache
 from html import escape
@@ -8,7 +9,7 @@ from xml.parsers import expat
 
 from .clitics import chains, kinds
 from .signs import Table
-from .morph import features, plene, preposition, readings
+from .morph import Reading, bound, features, plene, preposition, readings
 
 LANG = {"Hit": "Hit", "Hittite": "Hit", "Akk": "Akk", "Hur": "Hur", "Hat": "Hat", "Hattian": "Hat",
         "Luw": "Luw", "HLuw": "Luw", "Lu": "Luw", "Sum": "Sum", "Pal": "Pal"}
@@ -475,12 +476,16 @@ class Reader:
         recs = {int(k[3:]): v for k, v in w.attrs.items() if re.match(r"mrp[1-9]\d*$", k) and v}
         sel = w.attrs.get("mrp0sel") or ""
         rd, selected = ([w.prep], True) if w.prep else readings(recs, sel)
+        every = rd if w.prep or not selected else readings(recs, "")[0]      # all the candidates, for spellings()
         lang = w.lang
         for t in sel.split():
             lang = SEL_LANG.get(t, lang)
+        # a piece of a word at the edge of a lacuna: '[…]-zi', 'an-[…'. What is left is whole, the word is not
+        torn = any(p[0] == "g" for p in w.parts) or nodet.strip()[:1] == "-" or nodet.strip()[-1:] == "-"
         return dict(line=line, clause=w.clause, para=w.para, lang=lang, form=w.attrs.get("trans") or "",
                     translit=nodet.strip("-") or plain, html=html, pre=pre, restored=dead,
-                    selected=selected, readings=rd, place=0, prep=bool(w.prep))
+                    torn=torn or not nodet.strip("-"),       # a determinative alone: the word it stood with is lost
+                    selected=selected, readings=rd, candidates=every, place=0, prep=bool(w.prep))
 
 
 class _Lenient(HTMLParser):
@@ -591,9 +596,151 @@ def _read_tag(text, m):
     return e and (name, attrs, bool(e[1]), e.end())
 
 
-def parse(data):
+def _whole(x):
+    """A word that is all there and all read: its spelling can be compared with the same spelling elsewhere."""
+    return not x["restored"] and _legible(x)
+
+
+def _legible(x):
+    """A word of which every sign is read or restored by the editors: not a piece at a lacuna, no x, and no
+    (-), with which the editors say that the word may go on or that two words may be one."""
+    return bool(x["translit"]) and not x.get("torn") and not re.search(r"[x…]|\(-\)", x["translit"])
+
+
+_FRACTIONS = {"1/2": "½", "1/3": "⅓", "2/3": "⅔", "1/4": "¼"}
+
+
+def clean(translit):
+    """A spelling in one way of writing: 1/2 -> ½"""
+    return _FRACTIONS.get(translit, translit)
+
+
+def _spelt(stream, damaged=False):
+    """The whole words of a text with what their candidates depend on: (word, (spelling, language, is it after an
+    Akkadian preposition)). After a preposition TLHdig gives a noun other candidates: '…:D/L.SG'.
+    damaged: also the words that are damaged or restored, if the editors read or restore every sign."""
+    after = False
+    for x in stream:
+        if isinstance(x, dict):
+            if not x["prep"] and (_legible(x) if damaged else _whole(x)):
+                yield x, (clean(x["translit"]), x["lang"], after)
+            after = x["prep"]
+        else:
+            after = False
+
+
+_NUMERAL = re.compile(r"\d+|[½⅓⅔¼]")
+
+
+def normal(translit):
+    """The key of a spelling that leaves out how the same word form is written: a-na, a+na and ana; ka₄-du
+    and qa-du; Ḫa-at-ti and ḫa-at-ti; ši-pa-an-ti and ši-ip-pa-an-ti. It is the bound form of morph.bound()
+    without the capital letter of a name. "" if nothing of a word is there (a gloss wedge)."""
+    signs = translit.split("-")
+    first, rest = signs[0], signs[1:]
+    if first[:1].isupper() and all(x == x.lower() and not x[:1].isdigit() for x in rest) and (
+            len(first) > 1 and first[1:] == first[1:].lower() or len(first) == 1 and len(rest) > 1):
+        translit = first[0].lower() + translit[1:]           # Ḫa-at-ti, A-ri-in-na, but not LUGAL-uš or A-aš
+    return bound(translit).translate(str.maketrans("bdgq", "ptkk"))
+
+
+def spellings(stream):
+    """Counter of (key, candidates) for the analysed words of a text: the first pass of the build. Three keys
+    for a word: that of _spelt; ("form", normal form, language, after a preposition); and for a numeral
+    ("numeral", spelling, after a preposition), whatever the language."""
+    seen = collections.Counter()
+    for x, key in _spelt(stream):
+        if x["candidates"]:
+            cands = tuple(x["candidates"])
+            seen[key, cands] += 1
+            if normal(key[0]):
+                seen[("form", normal(key[0])) + key[1:], cands] += 1
+            if _NUMERAL.fullmatch(key[0]):
+                seen[("numeral", key[0], key[2]), cands] += 1
+    return seen
+
+
+_FOREIGN = {"PAL": "Pal", "LUW": "Luw", "HURR": "Hur", "HATT": "Hat"}
+_FOREIGN_RE = re.compile(r"\b(%s)\b" % "|".join(_FOREIGN))
+
+
+def foreign(r):
+    """The languages that the tag of a reading names: 'DN.HURR.ABS' -> {'Hur'}, 'PAL.CONNn' -> {'Pal'}"""
+    return {_FOREIGN[m] for m in _FOREIGN_RE.findall(r.tag)}
+
+
+_CHAIN_HEAD = re.compile(r"pát(-|$)")
+
+
+def chain_table(table, least=5):
+    """{signs of a chain of enclitics: [(clitics, their tags)]}, learned from the words that TLHdig analyses:
+    a-pé-el-pát with =pat FOC beside a-pé-el with the same lemma and tag gives 'pát'. Only chains that begin
+    with -pát. tools/check_transfer.py: with them the analysis that TLHdig selects is among the candidates in
+    98% of the words; with -ma in 86%, -kán 78%, -wa 73%, -ia 57%, where the signs are often a part of the stem
+    or an ending. An analysis seen less than `least` times is left out."""
+    seen = collections.Counter()
+    for key, cands in table.items():
+        if len(key) != 3 or key[0] in ("numeral", "form"):
+            continue
+        t, lang, after = key
+        with_chain = {(r.lemma, r.tag): (r.clitics, r.cltag) for r in cands if r.clitics}
+        signs = t.split("-")
+        for i in range(1, len(signs) if with_chain else 0):
+            base = table.get(("-".join(signs[:i]), lang, after), ())
+            for c in {with_chain[r.lemma, r.tag] for r in base if not r.clitics and (r.lemma, r.tag) in with_chain}:
+                seen["-".join(signs[i:]), c] += 1
+    out = collections.defaultdict(list)
+    for (signs, c), n in sorted(seen.items(), key=lambda x: -x[1]):
+        if n >= least and _CHAIN_HEAD.match(signs):
+            out[signs].append(c)
+    return dict(out)
+
+
+def find(t, lang, after, table, chains_=None):
+    """The candidates for a spelling that TLHdig leaves without analysis, and the way they are found:
+      spelling   the same spelling, language and place after a preposition;
+      numeral    the same numeral in any language; a number that TLHdig analyses nowhere is a cardinal;
+      form       another spelling of the same word form, see normal();
+      enclitics  a word found in one of these ways, with a chain of enclitics that TLHdig analyses elsewhere."""
+    def lookup(t):
+        if (t, lang, after) in table:
+            return table[t, lang, after], "spelling"
+        if _NUMERAL.fullmatch(t):
+            return table.get(("numeral", t, after)) or table.get(("numeral", t, False)) or (
+                (Reading(t, t, "QUANcar", "", "", "", ""),) if t.isdigit() else ()), "numeral"
+        return table.get(("form", normal(t), lang, after), ()), "form"
+
+    found, how = lookup(t)
+    signs = t.split("-")
+    for i in range(len(signs) - 1, 0, -1) if not found and chains_ else ():       # the longest word first
+        base, tail = lookup("-".join(signs[:i]))[0], chains_.get("-".join(signs[i:]))
+        if base and tail and (i > 1 or signs[0] != signs[0].lower()):        # ni-wa: too short to tell
+            return [r._replace(clitics=c, cltag=ct) for r in base if not r.clitics for c, ct in tail], "enclitics"
+    return found, how
+
+
+def transfer(stream, table, chains_=None):
+    """Give a word that TLHdig leaves without analysis the candidates that TLHdig gives the word elsewhere.
+    table: {key of spellings(): candidates}, all that TLHdig gives anywhere; chains_: see chain_table().
+    The word is marked "copied" with the way the candidates were found, see find(). "damaged" is added for a
+    word that is damaged or restored: the editors restore it to a whole word, it is not all on the tablet.
+    Pieces of words, words with x and words with (-) get nothing.
+    A candidate marked as of another language (Palaic nu) is taken only where the text has words in that
+    language; if there are no other candidates, they are all taken. Nothing is selected."""
+    langs = {x["lang"] for x in stream if isinstance(x, dict)}
+    for x, (t, lang, after) in list(_spelt(stream, True)):
+        if x["candidates"]:
+            continue
+        found, how = find(t, lang, after, table, chains_)
+        if found:
+            found = list({(r.lemma, r.gloss, r.tag, r.clitics, r.cltag): r for r in found}.values())
+            x["readings"] = x["candidates"] = [r for r in found if foreign(r) <= langs] or found
+            x["copied"] = how + ("" if _whole(x) else ",damaged")
+
+
+def parse(data, table=None, chains_=None):
     """bytes -> (Doc, well_formed). A damaged file is repaired first, see doc.repaired; if that does not help,
-    it is read leniently."""
+    it is read leniently. table, chains_: see transfer()."""
     def strict(data):
         r = Reader()
         p = expat.ParserCreate()
@@ -619,6 +766,8 @@ def parse(data):
             h.close()
     r.flush()
     r.close_clause(False)
+    if table:
+        transfer(r.doc.stream, table, chains_)
     set_places(r.doc.stream, "place")
     set_places(restore(r.doc.stream), "place2")
     return r.doc, ok

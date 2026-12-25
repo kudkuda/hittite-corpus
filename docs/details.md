@@ -4,7 +4,7 @@ Installation and features are described in the [README](../README.md).
 
 ## How far to trust the hits
 
-The database has 1.13 million words. Of these, 49,000 are Akkadian prepositions, whose analysis is added by the program. Of the rest, 733,000 have an analysis. The source files attach candidate analyses to a word, and only 448,000 words have one of them selected. Hits are therefore divided into four levels:
+The database has 1.13 million words. Of these, 49,000 are Akkadian prepositions, whose analysis is added by the program. Of the rest, 839,000 have an analysis: 733,000 from TLHdig and 106,000 that TLHdig leaves without one and that have the candidates of the same word analysed elsewhere (see below). The source files attach candidate analyses to a word, and only 448,000 words have one of them selected. Hits are therefore divided into four levels:
 
 1. The analysis is selected and matches the query.
 2. Several candidates are selected and some match.
@@ -15,23 +15,23 @@ The first level is shown by default. If the query does not ask about the analysi
 
 The share of selected analyses depends strongly on the genre. Where it is small, tick the other levels too, and do not compare frequencies between genres.
 
-| Section | Analysed words | Analysis selected |
-|---|---:|---:|
-| Festival rituals | 277,421 | 92% |
-| Texts in other languages | 34,139 | 65% |
-| Divination, dreams, vows | 100,330 | 64% |
-| Administrative and technical texts | 49,148 | 45% |
-| Myths | 26,266 | 39% |
-| Rituals | 84,530 | 38% |
-| Other and unidentified | 24,337 | 31% |
-| Law | 13,998 | 29% |
-| Letters | 17,758 | 29% |
-| Sumero-Akkadian literature | 117 | 26% |
-| Historical texts | 43,339 | 25% |
-| Cult inventories | 35,431 | 24% |
-| Historical fragments | 7,215 | 23% |
-| Hymns and prayers | 16,747 | 22% |
-| Lexical texts and translated literature | 2,470 | 20% |
+| Section | Analysed words | of these with candidates copied by the program | Analysis selected |
+|---|---:|---:|---:|
+| Festival rituals | 280,699 | 3,257 | 91% |
+| Divination, dreams, vows | 102,289 | 1,882 | 63% |
+| Texts in other languages | 42,376 | 8,156 | 53% |
+| Administrative and technical texts | 51,396 | 2,106 | 43% |
+| Myths | 26,790 | 458 | 38% |
+| Law | 14,206 | 165 | 29% |
+| Other and unidentified | 30,959 | 6,533 | 24% |
+| Cult inventories | 36,073 | 603 | 24% |
+| Rituals | 137,193 | 52,489 | 24% |
+| Letters | 22,173 | 4,268 | 23% |
+| Historical fragments | 7,677 | 446 | 22% |
+| Hymns and prayers | 17,478 | 613 | 22% |
+| Lexical texts and translated literature | 2,719 | 242 | 18% |
+| Historical texts | 66,163 | 22,535 | 17% |
+| Sumero-Akkadian literature | 1,443 | 1,325 | 2% |
 
 ## Limitations
 
@@ -39,6 +39,17 @@ The share of selected analyses depends strongly on the genre. Where it is small,
 - TLHdig gives whole lines in cuneiform, not divided into words. The program assigns the signs to words with the table `hittite_corpus/signs.tsv` (reading → signs). The table was derived from these lines by `tools/learn_signs.py` and reproduces 97% of whole lines correctly. It does not tell variant forms of a sign apart, because the cuneiform in TLHdig is made from the transliteration.
 - The program adds clause boundaries where they are clearly missing (“restore missing clause boundaries”, on by default): before `nu`, `ta`, `šu`, and before a word with a Wackernagel enclitic right after a finite verb. Where these rules apply in texts with clause marks, TLHdig itself has a boundary in 96% and 94% of the cases. The rules find about a fifth of all boundaries.
 - The place in the clause is given only if the edge of the clause is preserved. If there is a lacuna or a broken edge between the word and the boundary, the word counts as neither first nor last.
+- A word that TLHdig leaves without analysis gets the candidates that TLHdig gives the word elsewhere (`parse.transfer`): 105,568 words, most of them in texts that have no analysis at all. Nothing is selected, and the word card says that the candidates are copied and how they were found.
+  - **The same spelling** (99,379 words), in the same language, and both after an Akkadian preposition or both not, because TLHdig gives a noun other candidates there.
+  - **Another spelling of the same word form** (4,929 words), where the spelling itself is analysed nowhere: `a+na` and `ana` like `a-na`, `ka₄-du` like `qa-du`, a name written with a capital letter (`Ḫa-at-ti`) like `ḫa-at-ti`. The key is the bound form of `morph.bound`, so plene and double writing are left out too (`parse.normal`).
+  - **A numeral** (1,209 words) takes the analysis of the same number in any language; a number that TLHdig analyses nowhere is a cardinal (`QUANcar`).
+  - **A word with `-pát`** (51 words): `a-pé-el-pát` is `a-pé-el` with the analyses that TLHdig gives the chain elsewhere (`parse.chain_table`). Other enclitics are not split off: the signs `-ia`, `-wa`, `-ma`, `-kán` are too often a part of the stem or an ending.
+  - **A damaged word** (22,634 of the words above) gets candidates only if the editors restore it to a whole word, with every sign read or restored: `a-n[a`, `[nu]`. The card says that the word is damaged or restored. The words it takes its candidates from are always whole.
+  - Nothing is given to a word with `x`, to a word with `(-)` (the editors do not know where it ends), to a piece of a word at the edge of a lacuna (`]-zi`, `da-[`) and to a determinative whose word is lost.
+  - TLHdig gives 7,575 spellings different lists of candidates from place to place (`da-a-i` has 11, `GAL` 81), and the most frequent list often lacks an analysis found elsewhere. The word therefore gets all the candidates that TLHdig gives anywhere.
+  - A candidate marked as of another language (`PAL.`, `LUW.`, `HURR.`, `HATT`) is taken only where the text has words in that language. If there are no other candidates, they are taken anyway.
+  - **How good the candidates are** is measured on the words that TLHdig does analyse (`tools/check_transfer.py`): such a word gets candidates from the other tablets only, and they are compared with its own. By the same spelling, the analysis that TLHdig selects is among the candidates for 98.9% of the words (98.5% of the damaged ones), its lemma for 99.7%; a word has 17 candidates where TLHdig has 7. By another spelling of the word form: 92%, lemma 97%. With `-pát`: 98%.
+  - The build reads the corpus twice for this. 239,000 words still have no analysis: pieces of words and words with unread signs (half of them), words in Akkadian, Hurrian and Hattic, and Hittite words that TLHdig analyses nowhere.
 - Akkadian possessive suffixes have one form in the tag: `_PPRO.1SG.GEN` (`-IA`), `_PPRO.2SG.M.GEN` (`-KA`), `_PPRO.2SG.F.GEN` (`-KI`), `_PPRO.3SG.M.GEN` (`-ŠU`, `-ŠÚ`, `-SÚ`, `-ZU`), `_PPRO.3SG.F.GEN` (`-ŠA`), `_PPRO.1PL.GEN` (`-NI`), `_PPRO.2PL.M.GEN` (`-KU-NU`), `_PPRO.2PL.F.GEN` (`-KI-NA`), `_PPRO.3PL.M.GEN` (`-ŠU-NU`), `_PPRO.3PL.F.GEN` (`-ŠI-NA`). TLHdig writes them as `_DEM2/3.GEN.SG`, `_PPRO.3SG.GEN`, `_PPRO.3SG.M.GEN`, `_PPRO.3SG.D/L`, `=POSS.3SG…` or not at all; the build rewrites all of these (`morph.possessive_tags`). This changes the tags of 6,800 words.
   - Where the tag and the spelling disagree, the spelling decides (`DINGIR-LIM-KU-NU` tagged `_DEM2/2.GEN.PL`).
   - Where a word is written with a suffix and a nominal reading names none, the suffix is added to the tag. A suffix is recognised when it follows a Sumerogram or an Akkadogram as a piece of its own (`DUMU-ŠU`) and at the end of an Akkadogram (`A-BI-ŠU`), also before Akkadian `-MA`. `UTU-ŠI` is *Šamšī* ‘my Sun’ and has `-IA`.

@@ -45,9 +45,16 @@ def read(path=PATH, drafts=False):
     return out
 
 
+def source(word):
+    """The readings of TLHdig: those of a word without analysis may be copied by us, see parse.transfer()"""
+    if word.get("copied"):                       # candidates of the same spelling elsewhere: TLHdig has none here
+        return []
+    return word["readings"]
+
+
 def first(word):
     """The first analysis of a word as the column 'was' has it."""
-    return "@".join(word["readings"][0][:3]) if word["readings"] else ""
+    return "@".join(source(word)[0][:3]) if source(word) else ""
 
 
 def apply(todo, labels, words):
@@ -63,7 +70,7 @@ def apply(todo, labels, words):
             lost.append(c)
             continue
         w = words[here[n - 1]]
-        done[here[n - 1]] = (c.status, json.dumps([[r.lemma, r.gloss, r.tag, r.cltag] for r in w["readings"][:20]],
+        done[here[n - 1]] = (c.status, json.dumps([[r.lemma, r.gloss, r.tag, r.cltag] for r in source(w)[:20]],
                                                   ensure_ascii=False), c.note)
         w["readings"], w["selected"] = readings({1: c.analysis}, "")[0], True
     return done, lost

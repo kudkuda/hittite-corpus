@@ -16,14 +16,14 @@ import zipfile
 from . import corrections, dictionary, editions
 from .genres import genre_of
 from .morph import POSSESSIVE_TAGS, Reading, bound, features, fold, lemma_keys, loose, possessive_tags
-from .parse import CLAUSE_MARK, MIDDLE, parse
+from .parse import CLAUSE_MARK, MIDDLE, chain_table, parse, spellings
 
 EDITION = "TLHdig Beta 0.4"
 DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "18"
+SCHEMA_VERSION = "24"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
@@ -100,17 +100,42 @@ def progress(done, total):
 
 
 # ---------------------------------------------------------------- building
-_zip = None
+_zip = _table = _chains = None
 
 
-def _open(path):
-    global _zip
-    _zip = zipfile.ZipFile(path)
+def _open(path, table=None, chains=None):
+    global _zip, _table, _chains
+    _zip, _table, _chains = zipfile.ZipFile(path), table, chains
+
+
+def _spellings(name):
+    return spellings(parse(_zip.read(name))[0].stream)
+
+
+def spelling_table(zip_path, names, jobs=None):
+    """{key of parse.spellings(): candidates}: for every spelling, normal form and numeral that TLHdig analyses
+    somewhere, all the candidates it gives it anywhere. TLHdig gives 7,575 spellings different lists from place to
+    place, and the most frequent list often lacks the right analysis. The candidates of the most frequent list
+    stand first. Words without analysis get them, see parse.transfer()."""
+    seen = collections.Counter()
+    with mp.Pool(jobs, _open, (zip_path,)) as pool:
+        for c in pool.imap_unordered(_spellings, names, chunksize=24):
+            seen.update(c)
+    lists = collections.defaultdict(list)
+    for (key, cands), n in seen.items():
+        lists[key].append((-n, -len(cands), cands))
+    table = {}
+    for key, found in lists.items():
+        union = {}                                   # cls and det apart: the same analysis is not taken twice
+        for _, _, cands in sorted(found):
+            for r in cands:
+                union.setdefault((r.lemma, r.gloss, r.tag, r.clitics, r.cltag), r)
+        table[key] = tuple(union.values())
+    return table
 
 
 def _work(name):
-    doc, ok = parse(_zip.read(name))
-    # 1 well-formed, 2 damaged and repaired, 0 damaged and read leniently
+    doc, ok = parse(_zip.read(name), _table, _chains)
     return name, doc.name, doc.manuscripts, doc.lines, doc.words, doc.n_clb, 1 if ok else 2 if doc.repaired else 0
 
 
@@ -250,11 +275,12 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     logos = {}
     poss_lemma, poss_notes = collections.defaultdict(collections.Counter), []
     poss_known, poss_denied, poss_wait, poss_again = set(), set(), [], []   # spellings analysed with a possessive suffix and without; words waiting
-    lost = []
-    ids, stat = {}, dict(possessive_tags=0, possessive_auto=0, corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
+    lost, copy_notes = [], []
+    ids, stat = {}, dict(copied=0, copied_spelling=0, copied_numeral=0, copied_form=0, copied_enclitics=0, copied_damaged=0, possessive_tags=0, possessive_auto=0, corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
     wid = lid = cid = cid2 = pid = 0
     print(f"Строю базу / building the database: {len(names)} files")
-    with mp.Pool(jobs, _open, (zip_path,)) as pool:
+    table = spelling_table(zip_path, names, jobs)
+    with mp.Pool(jobs, _open, (zip_path, table, chain_table(table))) as pool:
         for did, res in enumerate(pool.imap(_work, names, chunksize=24), 1):
             name, title, mss, lines, words, n_clb, ok = res
             folder, base = name.rsplit("/", 2)[-2:]
@@ -277,6 +303,8 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
             lost += missed
             stat["corrections"] += len(ours)
             db.executemany("INSERT INTO corrections VALUES(?,?,?,?)", [(wid + i + 1, *x) for i, x in ours.items()])
+            for i in ours:                           # what the editor wrote by hand stands above all this
+                words[i].pop("copied", None)
             wrows, links, llinks = [], [], []
             for w in words:
                 wid += 1
@@ -302,6 +330,11 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                         poss_again.append((wid, key, suffix, was))
                     elif suffix:
                         poss_denied.add(key)
+                if w.get("copied"):                  # TLHdig has no analysis: the candidates of the same spelling
+                    copy_notes.append((wid, "copy", "[]", w["copied"]))
+                    stat["copied"] += 1
+                    for how in w["copied"].split(","):
+                        stat["copied_" + how] += 1
                 rids = []
                 for r in w["readings"]:
                     rid = ids.get(r)
@@ -366,6 +399,8 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
             poss_notes.append((w, "tag", _was(was), ""))
             stat["possessive_tags"] += 1
     # a word that the editor corrected keeps that note
+    # that the candidates are copied says more than the way the possessive suffix is written in them
+    db.executemany("INSERT OR REPLACE INTO corrections VALUES(?,?,?,?)", copy_notes)
     db.executemany("INSERT INTO corrections SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM corrections WHERE word = ?1)",
                    poss_notes)
     db.executemany("INSERT INTO logogram_links VALUES(?,?)", late)

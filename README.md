@@ -29,7 +29,7 @@ You need Python 3.9 or newer and about 600 MB of disk space. There are no other 
 1. **Check Python.** Type `python3 --version` in a terminal. If you do not have it, get it from [python.org](https://www.python.org/downloads/). On Windows the command is usually `py` instead of `python3`.
 2. **Download this program** with “Code → Download ZIP” on the repository page, or with `git clone`.
 3. **Go to its folder** in the terminal: `cd path/to/hittite-corpus`.
-4. **Prepare the corpus.** You do this once. The program downloads 79 MB and builds the database, which takes about a minute on a computer with 8 cores, plus the download.
+4. **Prepare the corpus.** You do this once. The program downloads 79 MB and builds the database, which takes about two minutes on a computer with 8 cores, plus the download.
 
    ```
    python3 hittite.py setup
@@ -232,7 +232,7 @@ In the results a boundary from the corpus is a solid bar and a restored one is d
 
 ## What to know about the data
 
-- **Not every analysis is checked.** 733,000 words have candidate analyses, but only 448,000 have one selected. The search shows words with a selected analysis first. You can turn on the other levels under the number of hits.
+- **Not every analysis is checked.** 839,000 words have candidate analyses, 106,000 of them copied by the program from the same word elsewhere, but only 448,000 have one selected. The search shows words with a selected analysis first. You can turn on the other levels under the number of hits.
 - **Frequencies in different genres are not directly comparable.** In festival rituals 92% of the analysed words have a selected analysis, in historical texts 25%.
 - **Clause boundaries are not marked everywhere.** A search “within a clause” covers 3,548 of the 24,131 texts.
 - **Few texts have a translation.** Only 276 tablets have one, about 41,000 words: mostly oracles, then festival rituals, the laws and a few letters. For 1,165 more the program links to an online edition instead, because that edition states no licence.
