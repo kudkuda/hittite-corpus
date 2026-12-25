@@ -3,14 +3,14 @@
 # status	file	line	word	n	was	analysis	note
 ok	CTH 3_XML_TLH/KBo 22.2	Vs. 1	MU-an-ti			MU@Jahr@FNL(ant).D/L.SG	Holland & Zorman 2007, glossary: MU-anti dat.-loc. sg. of witt(ant)- 'year'; 'in one year'
 ok	CTH 3_XML_TLH/KBo 22.2	Vs. 1	ŠI-MA			ŠĪ@sie@DEM2/3.NOM.SG.F	Holland & Zorman 2007, glossary: ŠĪ 'she' (3 sg. fem. nom.), UMMA ŠĪ-MA; the tag follows ŠŪ in TLHdig, with F for the feminine
-ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.PL(UNM)@28.1.1.2@	Holland & Zorman 2007: MUNUS.DUMU 'daughter'; 'the queen bore further 30 daughters'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.SG(UNM)@28.1.1.2@	Holland & Zorman 2007: MUNUS.DUMU 'daughter'; 'the queen bore further 30 daughters'; no plural mark after the numeral 30, so singular by our convention (was ACC.PL(UNM), approved 2026-12)
 ok	CTH 3_XML_TLH/KBo 22.2	Vs. 8	ta-ma-ar-ma-ra			tamarmar=a-@Tamarmara@GN.ALL(UNM)@39.2@URU	Holland & Zorman 2007: 'when they reach Tamar(mara)'; only ta-ma-ar[ is on the tablet, the name is restored
 ok	CTH 3_XML_TLH/KBo 22.2	Vs. 9	ka-a-ni-wa			kāni@hier@ADV += wa@QUOT@@	Hoffner & Melchert 2008, §19.5: kā 'here' (OH kāni); ch. 7 n. 10 names this passage; Puhvel HED K: 47
-ok	CTH 3_XML_TLH/KBo 22.2	Vs. 13	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.PL(UNM)@28.1.1.2@	Holland & Zorman 2007: MUNUS.DUMU 'daughter'; 'bore 30 daughters at one time'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 13	MUNUS.DUMU			DUMU.MUNUS@Tochter@ACC.SG(UNM)@28.1.1.2@	Holland & Zorman 2007: MUNUS.DUMU 'daughter'; 'bore 30 daughters at one time'; no plural mark after the numeral 30, so singular by our convention (was ACC.PL(UNM), approved 2026-12)
 ok	CTH 3_XML_TLH/KBo 22.2	Vs. 14	ša-an-ḫi-iš-ki-u-e-ni			šanḫ=išk-@suchen/reinigen@1PL.PRS.IMPF@I.8@	Kassian 2002, s.v. ŠANH- 'to seek': -šk- prs. 1 pl., this passage; Holland & Zorman 2007: 'Whom are we seeking?'
 ok	CTH 3_XML_TLH/KBo 22.2	Vs. 16	AMA-ŠU-NU			AMA@Mutter@NOM.SG(UNM)_PPRO.3PL.M.GEN	Holland & Zorman 2007: AMA=ŠUNU, 'so that their mother does not recognize (them)'
 ok	CTH 3_XML_TLH/KBo 22.2	Vs. 17	DUMU.MUNUS-ŠA			DUMU.MUNUS@Tochter@ACC.PL(UNM)_PPRO.3SG.F.GEN	Holland & Zorman 2007: 'gave her own daughters to her own sons'; -ŠA 'her' (Hoffner & Melchert 2008, §31.25); the tag of the suffix follows -ŠU in TLHdig, with F for the feminine
-ok	CTH 3_XML_TLH/KBo 22.2	Vs. 17	DUMU.NITA-ŠA			DUMU.NITA@Sohn@D/L.PL(UNM)_PPRO.3SG.F.GEN	Holland & Zorman 2007: 'to her own sons', after A-NA; -ŠA 'her', feminine
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 17	DUMU.NITA-ŠA			DUMU.NITA@Sohn@…:D/L.PL_PPRO.3SG.F.GEN	Holland & Zorman 2007: 'to her own sons', after A-NA; -ŠA 'her', feminine; written with MEŠ; the tag after A-NA as TLHdig writes it (was D/L.PL(UNM)_…, approved 2026-12)
 ok	CTH 3_XML_TLH/KBo 22.2	Vs. 18	ga-né-eš-šer			kane/iš(š)-@herausfinden@3PL.PST@I.1.2.1@	Kassian 2002, s.v. KANEŠŠ- 'to recognize': prt. 3 pl., this passage; Holland & Zorman 2007: ganeššir 3 pl. pret.
 ok	CTH 3_XML_TLH/KBo 22.2	Vs. 19	né-e-ku-šum-mu-uš			nik=a-@Schwester@ACC.PL.C@1.1@ += šummuš@POSS.1PL.ACC.PL.C@@	Holland & Zorman 2007: nekuš acc. pl. of neka- 'sister', 'our own sisters'; -šummuš: Hoffner & Melchert 2008, §6.4; CHD L-N: 425 f.
 ok	CTH 3_XML_TLH/KBo 22.2	Rs. 2′	IK-KIR			NAKĀRU@feindlich werden@3SG.PST	Holland & Zorman 2007, glossary: IKKIR 'he was inimical'; '(Zalpa) became inimical'

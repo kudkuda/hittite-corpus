@@ -114,6 +114,7 @@ A row is a `draft` until the editor approves it; then it becomes `ok`. Drafts ar
 Where TLHdig gives a word several analyses and chooses none, or gives none, the choice is made by hand from the edition of the text, word by word. Such rows have the same columns and statuses as the corrections and are kept one file a text in `hittite_corpus/readings/`. The note of a row names the edition and, where the choice is not plain, the reason. An analysis is taken from the candidates of TLHdig wherever one fits; a new one is written only where none does. A word whose reading or case the edition leaves open gets no row.
 
 - `CTH 106 Bronze Tablet.tsv`: Bo 86/299 after H. Otten, *Die Bronzetafel aus Boğazköy* (StBoT Beiheft 1), 1988. 3,803 analyses, approved 2026-12-25, for the two records of the tablet in TLHdig (`Bo 86_299` and `StBoTB 1`).
+- `CTH 3 Zalpa KBo 22.2.tsv`: KBo 22.2 after G. Holland and M. Zorman, *The Tale of Zalpa* (Studia Mediterranea 19), 2007: transliteration, translation and the index of forms (pp. 135–154). 162 analyses, approved 2026-12-25: one analysis for every word that TLHdig leaves with several candidates, and `še` Rs. 13′, the only choice of TLHdig that the index contradicts. The first 21 analyses of this text are in `corrections.tsv`; three of them were changed after the comparison.
 
 ## Translations
 
