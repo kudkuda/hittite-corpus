@@ -1093,6 +1093,21 @@ class Database(unittest.TestCase):
         with self.assertRaisesRegex(QueryError, "limit:export"):
             list(c.export({"terms": [word]}))
 
+        # on your own computer no query is refused, but the lists of hits kept in memory have a size too
+        class Local(Corpus):
+            KEPT = 3 * n
+        c = Local(self.db)
+        queries = [{"terms": [word], "doc": doc} for doc in ("", "*", "Test")]
+        for q in queries:
+            self.assertEqual(len(c.hits(q)), n)
+        self.assertEqual(len(c.cache), 1)                             # a list is two numbers for a hit: one fits, two do not
+        Local.KEPT = 4 * n
+        for q in queries:
+            c.hits(q)
+        self.assertEqual(len(c.cache), 2)
+        self.assertGreater(len(c.hits(chain)), n // 2)                # a list larger than all the room is still given, and kept
+        self.assertEqual(len(c.cache), 1)
+
         class Slow(Limits):
             seconds, step = -1, 1                                     # no time at all
         c = Corpus(self.db, Slow)

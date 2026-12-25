@@ -73,6 +73,10 @@ def form_cond(value, is_loose):
 
 
 class Corpus:
+    # Word ids in the lists of hits kept in memory on your own computer, about 500 MB: the last list is kept whatever
+    # its size, the earlier ones while there is room. Six wide queries for several words in a row took 4 GB.
+    KEPT = 8_000_000
+
     def __init__(self, path, limits=None):
         self.path = path
         self.limits = limits
@@ -345,8 +349,9 @@ class Corpus:
             db.close()
         with self.lock:
             self.cache[key] = rows
-            while len(self.cache) > 6 or (self.limits and len(self.cache) > 1 and
-                                          sum(len(r) * len(r[0]) for r in self.cache.values() if r) > self.limits.cache):
+            most = self.limits.cache if self.limits else self.KEPT
+            while len(self.cache) > 6 or (len(self.cache) > 1 and
+                                          sum(len(r) * len(r[0]) for r in self.cache.values() if r) > most):
                 self.cache.popitem(last=False)
         return rows
 
