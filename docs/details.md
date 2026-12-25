@@ -104,7 +104,7 @@ TLHdig marks every Sumerogram and Akkadogram. In some words the mark is missing:
 
 `hittite_corpus/writing.tsv` holds our marks for such words: one row for each word, with the word written as TLHdig would mark it (`<sGr>LUGAL</sGr>-uš`). `setup` lays them over the corpus, and from then on the word is a logogram everywhere: in the results, in the searches by heterogram, Sumerogram, Akkadogram and preposition, and in the statistics of signs. A preposition marked in this way becomes a word of its own, as everywhere. The window of the word says that the mark is ours.
 
-A row is `ok` only where TLHdig itself analyses the word as a logogram. Capitals may also stand for a sign that the editors did not read (`ḪAR-ši`, a lone `AN` in a fragment), and that is no slip. Where this is possible, the row is a `draft` and is not applied; `setup --drafts` applies the drafts too. `tools/find_unmarked.py` lists the candidates. Words in capitals that TLHdig leaves without any analysis are not marked: there is nothing to tell a logogram from an unread sign.
+Only plain slips of the source are marked: words that TLHdig itself analyses as a logogram. Capitals may also stand for a sign that the editors did not read (`ḪAR-ši`, a lone `AN` in a fragment), and that is no slip. Where this is possible, the word gets no row and stays as it is: a lone sign in a fragment with an automatic analysis, the place name `SIG₄-an-ḫi-la`, which TLHdig never marks, and every word in capitals that TLHdig leaves without analysis. `tools/find_unmarked.py` lists the candidates; the editor decides.
 
 ## Translations
 

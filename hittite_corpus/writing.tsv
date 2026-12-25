@@ -1,5 +1,5 @@
 # Our marks of Sumerograms and Akkadograms that TLHdig left unmarked. The columns are described in writing.py.
-# A row with the status 'draft' is not applied: there the capitals may be a sign that was not read.
+# Only plain slips of the source are marked. Where the capitals may be a sign that was not read, there is no row.
 # The rows were found by tools/find_unmarked.py. 'ok' are words that TLHdig itself analyses as a logogram.
 # status	file	line	word	n	writing	note
 ok	CTH 139_XML_SVH/KBo 60.291	r. Kol. 2′	UD-i		<sGr>UD</sGr>-i	TLHdig analyses the word as UD; each logogram is marked so elsewhere
@@ -136,42 +136,3 @@ ok	CTH 832_XML_TLH/KBo 39.223+	Vs. 19′	KUR-e-wa		<sGr>KUR</sGr>-e-wa	TLHdig an
 ok	CTH 832_XML_TLH/KBo 39.274	1′	ZABAR		<sGr>ZABAR</sGr>	TLHdig analyses the word as ZABAR; the same spelling is marked so elsewhere
 ok	CTH 832_XML_TLH/KBo 60.296	Vs.? 5′	GIŠ-pát		<sGr>GIŠ</sGr>-pát	TLHdig analyses the word as GIŠ; the same spelling is marked so elsewhere
 ok	CTH 834_XML_TLH/KBo 56.24	Rs. 5′	UD-aš		<sGr>UD</sGr>-aš	TLHdig analyses the word as UD; the same spelling is marked so elsewhere
-draft	CTH 187_XML_TLH/KBo 13.57	Vs. 7′	NU-mu		<sGr>NU</sGr>-mu	TLHdig analyses the word as NU; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 187_XML_TLH/KBo 50.148+	Vs. 1	AN-ia		<sGr>AN</sGr>-ia	TLHdig analyses the word as AN; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 209_XML_TLH/KUB 57.5	Vs. 5′	AD-an		<sGr>AD</sGr>-an	TLHdig analyses the word as AD; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 300_XML_TLH/KBo 26.10	Rs. III 9′	GA-a-tu₄		<sGr>GA</sGr>-a-tu₄	TLHdig analyses the word as GA; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 300_XML_TLH/KBo 8.10+	Vs. I 12′/lk. Kol. 12′	GA-a-tù		<sGr>GA</sGr>-a-tù	TLHdig analyses the word as GA; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 323_XML_MYTH/VBoT 58	Rs. IV 29	GAG		<sGr>GAG</sGr>	TLHdig analyses the word as GAG; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 325_XML_MYTH/KBo 26.124+	KUB 33.24, Vs. II 21′	DU		<sGr>DU</sGr>	TLHdig analyses the word as DU; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 341_XML_MYTH/KBo 19.114	7′	IM		<sGr>IM</sGr>	TLHdig analyses the word as IM; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 343_XML_MYTH/KBo 51.10	Vs. I 6′	KAL		<sGr>KAL</sGr>	TLHdig analyses the word as KAL, KAL=, KAL=a-; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 370_XML_MYTH/Bo 1398	15″	AD		<sGr>AD</sGr>	TLHdig analyses the word as AD; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 370_XML_MYTH/Bo 1398	15″	ZI		<sGr>ZI</sGr>	TLHdig analyses the word as ZI; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 370_XML_MYTH/Bo 1398	2′	ZI		<sGr>ZI</sGr>	TLHdig analyses the word as ZI; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 370_XML_MYTH/Bo 69_589	1′	ŠA		<aGr>ŠA</aGr>	TLHdig analyses the word as ŠA; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 370_XML_MYTH/KBo 22.87	19″	TI		<sGr>TI</sGr>	TLHdig analyses the word as TI, TI=; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 370_XML_MYTH/KBo 26.129	re. Kol. 5′	AN		<sGr>AN</sGr>	TLHdig analyses the word as AN; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 470_XML_TLH/EBo 776	3′	MAR		<sGr>MAR</sGr>	TLHdig analyses the word as MAR; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 470_XML_TLH/RBC 2625	7′	PA-tu-uš		<aGr>PA</aGr>-tu-uš	TLHdig analyses the word as PA; each logogram is marked so elsewhere; the kind of PA is not clear
-draft	CTH 500-ohne-Zuordnung/KBo 60.262	6′	BAD-ša		<sGr>BAD</sGr>-ša	TLHdig analyses the word as BAD; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 580_XML_HDivT/KUB 5.17+	obv. II 32′	TI-za		<sGr>TI</sGr>-za	TLHdig analyses the word as TI, TI=; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 582_XML_HDivT/KBo 65.119	2′	SU		<sGr>SU</sGr>	TLHdig analyses the word as SU; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 627_XML_HFR/CHDS 5.12	Rs. III 19′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KBo 12.131	r. Kol. 17′	SIG₄-na-ḫi-la		<sGr>SIG₄</sGr>-na-ḫi-la	TLHdig analyses the word as SIG₄naḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KBo 12.131	r. Kol. 5′	SIG₄-na-ḫi-la		<sGr>SIG₄</sGr>-na-ḫi-la	TLHdig analyses the word as SIG₄naḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KBo 17.21+	Vs. 8′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KBo 30.12	Vs. I 7′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KBo 30.17	lk. Kol./r. Kol. 10′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KBo 30.17	lk. Kol./r. Kol. 11′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KBo 30.17	r. Kol. 16′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KBo 42.9	Rs.? 3′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KBo 42.9	Rs.? 6′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KUB 20.4	Vs. II 20′	SIG₄-〈an〉-ḫi-la		<sGr>SIG₄</sGr>-〈an〉-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KUB 20.4	Vs. II 8′	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 627_XML_HFR/KUB 34.86+	Vs. I 5	SIG₄-an-ḫi-la		<sGr>SIG₄</sGr>-an-ḫi-la	TLHdig analyses the word as SIG₄anḫil=a-; each logogram is marked so elsewhere; the name is never marked in TLHdig, which may be meant
-draft	CTH 634_XML_ARINNA/KBo 30.62	Vs.? r. Kol. 11′	ZI-an		<sGr>ZI</sGr>-an	TLHdig analyses the word as ZI; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 670-0251-0275/KBo 30.152+	Rs.? III 4′	AN-uš		<sGr>AN</sGr>-uš	TLHdig analyses the word as AN; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 670-3976-4000/EBo 199	3′	TIR		<sGr>TIR</sGr>	TLHdig analyses the word as TIR; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 832_XML_TLH/KBo 60.310	4′	NÍG-an		<sGr>NÍG</sGr>-an	TLHdig analyses the word as NÍG; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 832_XML_TLH/KBo 60.320	4′	ŠÚ-mi		<aGr>ŠÚ</aGr>-mi	TLHdig analyses the word as ŠÚ; each logogram is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
-draft	CTH 832_XML_TLH/KBo 67.282	2′	BAD-ma		<sGr>BAD</sGr>-ma	TLHdig analyses the word as BAD, BAD=; the same spelling is marked so elsewhere; the analysis is automatic, and the sign may stand for a syllable that was not read
