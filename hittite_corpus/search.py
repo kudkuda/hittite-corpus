@@ -174,9 +174,10 @@ class Corpus:
         if t.get("det"):
             if not isinstance(t["det"], list):
                 raise QueryError("det")
-            cond.append("w.id IN (SELECT k.word FROM logograms g JOIN logogram_links k ON k.logogram = g.id "
-                        f"WHERE g.kind = 'd' AND g.text IN ({','.join('?' * len(t['det']))}))")
-            args += map(str, t["det"])
+            dets = [] if "ANY" in t["det"] else list(map(str, t["det"]))     # ANY: a word with any determinative
+            cond.append("w.id IN (SELECT k.word FROM logograms g JOIN logogram_links k ON k.logogram = g.id WHERE g.kind = 'd'"
+                        + (f" AND g.text IN ({','.join('?' * len(dets))}))" if dets else ")"))
+            args += dets
         alts = self._signs(t)
         if alts:
             col = "coalesce(w.cu_kept, w.cu)" if t.get("kept") else "w.cu"

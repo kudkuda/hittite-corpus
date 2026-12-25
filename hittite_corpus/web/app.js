@@ -9,7 +9,7 @@ ru: {title:"Хеттский корпус с поиском: слова, фор�
  also:"та же табличка в корпусе ещё раз", alsoSame:"текст и разбор те же", otherReading:"Другое чтение", otherAnalysis:"Другой разбор",
  stats:"Частоты", csv:"Скачать CSV", form:"Форма", lemma:"Лемма", pos:"Часть речи", translit:"Транслитерация", tag:"Тег целиком",
  case:"Падеж", number:"Число", gender:"Род", person:"Лицо", vform:"Время, форма глагола", sumPh:"LUGAL, * – любая", akkPh:"ŠA, * – любая", vOne:"Подойдёт любое из отмеченных", vAlso:"И при этом обязательно", det:"Детерминатив",
- sign:"Клинописный знак", pickSign:"выбрать знак из списка", filterSign:"отбор по чтению: an, kur, gur4", byFreq:"по частоте", byAbc:"по алфавиту", signRow:"несколько знаков подряд", kept:"знак сохранился", keptHint:"не считать знаки, восстановленные в скобках", cunei:"показывать клинопись", noSign:"такого чтения или знака нет", restore:"восстанавливать пропущенные границы клауз", partClauses:"клаузы размечены частично", addedEdge:"граница клаузы: в TLHdig её нет, восстановлена программой", noClauses:"клаузы не размечены", clauseEdge:"граница клаузы", place:"Место в клаузе", prep:"С аккад. предлогом", poss:"С притяж. суффиксом", script:"Гетерограмма", akk:"Аккадограмма", sum:"Шумерограмма", ownTag:"нет в списке TLHdig, расшифровка наша", legend:"Сокращения", clitics:"Энклитики", clitic:"энклитика", addClitic:"+ ещё энклитика", chain:"цепочка", mode_has:"среди энклитик слова есть такая", mode_order:"в этом порядке, между ними могут быть другие", mode_adjacent:"именно подряд", mode_whole:"это вся цепочка, других нет", mode_any:"порядок не важен", loose:"форма в любом написании", looseHint:"не различать двойные и одиночные буквы, <i>e</i> и <i>i</i>, <i>w</i> и <i>u</i>", plene:"Plene", clear:"снять всё", dist:"расстояние от предыдущего слова: от", to:"до", any:"—",
+ sign:"Клинописный знак", pickSign:"выбрать знак из списка", filterSign:"отбор по чтению: an, kur, gur4", byFreq:"по частоте", byAbc:"по алфавиту", signRow:"несколько знаков подряд", kept:"знак сохранился", keptHint:"не считать знаки, восстановленные в скобках", cunei:"показывать клинопись", noSign:"такого чтения или знака нет", restore:"восстанавливать пропущенные границы клауз", partClauses:"клаузы размечены частично", addedEdge:"граница клаузы: в TLHdig её нет, восстановлена программой", noClauses:"клаузы не размечены", clauseEdge:"граница клаузы", place:"Место в клаузе", prep:"С аккад. предлогом", poss:"С притяж. суффиксом", script:"Гетерограмма", anyDet:"любой детерминатив", akk:"Аккадограмма", sum:"Шумерограмма", ownTag:"нет в списке TLHdig, расшифровка наша", legend:"Сокращения", clitics:"Энклитики", clitic:"энклитика", addClitic:"+ ещё энклитика", chain:"цепочка", mode_has:"среди энклитик слова есть такая", mode_order:"в этом порядке, между ними могут быть другие", mode_adjacent:"именно подряд", mode_whole:"это вся цепочка, других нет", mode_any:"порядок не важен", loose:"форма в любом написании", looseHint:"не различать двойные и одиночные буквы, <i>e</i> и <i>i</i>, <i>w</i> и <i>u</i>", plene:"Plene", clear:"снять всё", dist:"расстояние от предыдущего слова: от", to:"до", any:"—",
  found:"Найдено", of:"из", page:"Страница", prev:"← назад", next:"вперёд →", none:"Ничего не найдено.", noneLevel:"С отмеченными уровнями ничего нет. Отметьте другие уровни ниже.", searching:"Ищу…", empty:"Заполните хотя бы одно поле у каждого слова.",
  l1:"разбор выбран", l2:"выбрано несколько, подходит часть", l3:"не выбран, но подходят все варианты", l4:"не выбран, подходит часть вариантов",
  clauseNote:"Границы клауз размечены только в {n} текстах из {m}: остальные в этом поиске не участвуют.",
@@ -29,7 +29,7 @@ en: {title:"Searchable Hittite corpus: words, forms, signs", other:"Русски
  also:"the same tablet once more in the corpus", alsoSame:"same text and analysis", otherReading:"Another reading", otherAnalysis:"Another analysis",
  stats:"Frequencies", csv:"Download CSV", form:"Form", lemma:"Lemma", pos:"Part of speech", translit:"Transliteration", tag:"Whole tag",
  case:"Case", number:"Number", gender:"Gender", person:"Person", vform:"Tense, verb form", sumPh:"LUGAL, * for any", akkPh:"ŠA, * for any", vOne:"Any of those ticked", vAlso:"And in addition", det:"Determinative",
- sign:"Cuneiform sign", pickSign:"choose a sign from the list", filterSign:"filter by reading: an, kur, gur4", byFreq:"by frequency", byAbc:"alphabetically", signRow:"several signs in a row", kept:"sign preserved", keptHint:"leave out signs restored in brackets", cunei:"show cuneiform", noSign:"no such reading or sign", restore:"restore missing clause boundaries", partClauses:"clauses marked in part", addedEdge:"clause boundary: not in TLHdig, restored by this program", noClauses:"clauses not marked", clauseEdge:"clause boundary", place:"Place in clause", prep:"With Akk. preposition", poss:"With Akk. possessive", script:"Heterogram", akk:"Akkadogram", sum:"Sumerogram", ownTag:"not in the TLHdig list, our explanation", legend:"Abbreviations", clitics:"Enclitics", clitic:"enclitic", addClitic:"+ another enclitic", chain:"chain", mode_has:"the word has it among its enclitics", mode_order:"in this order, others may stand between", mode_adjacent:"directly one after another", mode_whole:"this is the whole chain", mode_any:"in any order", loose:"form in any spelling", looseHint:"ignore double letters, <i>e</i> or <i>i</i>, <i>w</i> or <i>u</i>", plene:"Plene", clear:"clear", dist:"distance from the previous word: from", to:"to", any:"—",
+ sign:"Cuneiform sign", pickSign:"choose a sign from the list", filterSign:"filter by reading: an, kur, gur4", byFreq:"by frequency", byAbc:"alphabetically", signRow:"several signs in a row", kept:"sign preserved", keptHint:"leave out signs restored in brackets", cunei:"show cuneiform", noSign:"no such reading or sign", restore:"restore missing clause boundaries", partClauses:"clauses marked in part", addedEdge:"clause boundary: not in TLHdig, restored by this program", noClauses:"clauses not marked", clauseEdge:"clause boundary", place:"Place in clause", prep:"With Akk. preposition", poss:"With Akk. possessive", script:"Heterogram", anyDet:"any determinative", akk:"Akkadogram", sum:"Sumerogram", ownTag:"not in the TLHdig list, our explanation", legend:"Abbreviations", clitics:"Enclitics", clitic:"enclitic", addClitic:"+ another enclitic", chain:"chain", mode_has:"the word has it among its enclitics", mode_order:"in this order, others may stand between", mode_adjacent:"directly one after another", mode_whole:"this is the whole chain", mode_any:"in any order", loose:"form in any spelling", looseHint:"ignore double letters, <i>e</i> or <i>i</i>, <i>w</i> or <i>u</i>", plene:"Plene", clear:"clear", dist:"distance from the previous word: from", to:"to", any:"—",
  found:"Found", of:"of", page:"Page", prev:"← previous", next:"next →", none:"Nothing found.", noneLevel:"Nothing at the ticked levels. Tick other levels below.", searching:"Searching…", empty:"Fill in at least one field for every word.",
  l1:"analysis selected", l2:"several selected, some match", l3:"not selected, but all candidates match", l4:"not selected, some candidates match",
  clauseNote:"Clause boundaries are marked in {n} of {m} texts only: the others are left out of this search.",
@@ -145,19 +145,25 @@ const hxLemma = v => { const i = v.indexOf(" «"); return i < 0 ? hx(v) : hx(v.s
 // _..._ in the name of a choice marks an example that is set in italics
 const ital = s => esc(s).replace(/_([^_]+)_/g, "<i>$1</i>");
 // a drop-down panel where several values may be ticked
-const multiValues = key => key === "det" ? DETS.flatMap(g => g[2]).map(d => [d[0], `${d[0]}: ${d[1 + li()]}`]) : WV[key] ? Object.entries(WV[key]).map(([v, n]) => [v, n[li()]]) : key === "vform" ? [...VFORM, ...VALSO].map(f => [f, `${vname(...f.split(":"))} (${f.split(":")[1]})`]) : featValues(key);
+const multiValues = key => key === "det" ? [["ANY", t("anyDet")], ...DETS.flatMap(g => g[2]).map(d => [d[0], `${d[0]}: ${d[1 + li()]}`])] : WV[key] ? Object.entries(WV[key]).map(([v, n]) => [v, n[li()]]) : key === "vform" ? [...VFORM, ...VALSO].map(f => [f, `${vname(...f.split(":"))} (${f.split(":")[1]})`]) : featValues(key);
 // the heading before a value in a panel with groups
 const heading = (key, v) => key === "det" ? DETS.find(g => g[2][0][0] === v)?.[li()] : key === "vform" ? v === VFORM[0] ? t("vOne") : v === VALSO[0] && t("vAlso") : "";
-// "any heterogram" is both kinds of them: it ticks "no syllabic part" and "with a syllabic part", and both tick it
-const BOTH = ["full", "part"];
-const withBoth = (key, chosen) => key === "script" && chosen.includes("any") ? [...new Set([...chosen, ...BOTH])] : chosen;
+// "any" in a panel is all its values: it ticks them, and all of them tick it. "any heterogram" is "no syllabic part"
+// and "with a syllabic part"; a word written phonetically has no heterogram
+const ANY_OF = {script: ["any", v => v === "full" || v === "part"], plene: ["any"], prep: ["ANY"], poss: ["ANY"], det: ["ANY"]};
+function anyOf(key) {
+  if (!ANY_OF[key]) return null;
+  const [any, fits = () => true] = ANY_OF[key];
+  return [any, multiValues(key).map(([v]) => v).filter(v => v !== any && fits(v))];
+}
+const withAll = (key, chosen) => anyOf(key) && chosen.includes(anyOf(key)[0]) ? [...new Set([...chosen, ...anyOf(key)[1]])] : chosen;
 function multiText(key, chosen) {
-  if (key === "script" && chosen.includes("any")) chosen = chosen.filter(v => !BOTH.includes(v));
+  if (anyOf(key) && chosen.includes(anyOf(key)[0])) chosen = chosen.filter(v => !anyOf(key)[1].includes(v));
   const names = multiValues(key).filter(([v]) => chosen.includes(v)).map(([, n]) => n.replace(/ \([^)]*\)$|: .*$|_/g, ""));
   return names.join(", ") || t("any");
 }
 function multi(i, key) {
-  const chosen = withBoth(key, (terms[i].m || {})[key] || []);
+  const chosen = withAll(key, (terms[i].m || {})[key] || []);
   return `<div class="cell"><span id="l${i}${key}">${t(key)}</span><details class="multi" data-i="${i}" data-m="${key}"><summary aria-labelledby="l${i}${key} s${i}${key}"><span id="s${i}${key}">${esc(multiText(key, chosen))}</span></summary><div class="panel">` +
     multiValues(key).map(([v, n]) => `${heading(key, v) ? `<b>${esc(heading(key, v))}</b>` : ""}<label><input type="checkbox" value="${esc(v)}" ${chosen.includes(v) ? "checked" : ""}> ${ital(n)}</label>`).join("") +
     `<button type="button" class="link" data-clear>${t("clear")}</button></div></details></div>`;
@@ -428,7 +434,7 @@ ru: `<ul><li><b>Лемма</b> – словарная форма: <code>pai-</co
 <li><b>Место в клаузе</b> указано, если между словом и границей клаузы нет лакуны. Границы, пропущенные в TLHdig, могут его исказить. Клауза из одного слова – сразу первое и последнее. «В середине» – знаки есть с обеих сторон.</li>
 <li><b>Энклитики.</b> В панели отметьте одну или несколько: подойдёт любая из отмеченных. Галочка у группы отмечает её целиком, например «ваккернагелевские» или «все объектные» местоимения. Кнопка «ещё энклитика» строит цепочку: <i>=wa(r) = местоимение = =kkan</i>. Справа выберите, могут ли между ними стоять другие. Ваккернагелевские здесь – <i>=(m)a</i>, <i>=man</i>, <i>=wa(r)</i>, местоимения, <i>=za</i> и локальные частицы. <i>=mu</i>, <i>=tta</i>, <i>=šmaš</i> часто размечены и как прямой, и как косвенный объект.</li>
 <li><b>Plene</b> – отдельный знак гласного рядом со слогом с той же гласной: <i>ma-a-an</i>, <i>e-ep-zi</i>, <i>ki-i</i>. Начальное, внутреннее и конечное различаются по месту знака в записи, вместе с энклитиками: в <i>pa-ra-a-ma</i> оно внутреннее. Если слово обломано сразу у этого знака, оно найдётся только по «любое». Не считаются <i>ša-an</i>, глайд в <i>i-ia</i> и знак, восстановленный в лакуне.</li>
-<li><b>Детерминатив</b> ищется в самом написании слова, разбор для этого не нужен: <code>URU</code> найдёт <i><sup>URU</sup>ḫa-at-tu-ša</i>, но не само слово <i>URU</i> «город». <i>LÚ.MEŠ</i> находится и по LÚ, и по MEŠ. Учтены и детерминативы, восстановленные издателями.</li>
+<li><b>Детерминатив</b> ищется в самом написании слова, разбор для этого не нужен; «любой детерминатив» найдёт все слова, у которых он есть: <code>URU</code> найдёт <i><sup>URU</sup>ḫa-at-tu-ša</i>, но не само слово <i>URU</i> «город». <i>LÚ.MEŠ</i> находится и по LÚ, и по MEŠ. Учтены и детерминативы, восстановленные издателями.</li>
 <li><b>Гетерограмма</b> – слово записано шумерограммой или аккадограммой, какой именно, уточняют соседние поля. «Со слоговой частью» – есть и слоговая запись: <i>LUGAL-uš</i>, <i>LUGAL-ma</i>. «Только фонетическое написание» – наоборот, гетерограмм в слове нет: с леммой <code>ḫaššu-</code> найдёт <i>ḫa-aš-šu-uš</i>, но не <i>LUGAL-uš</i>. Детерминативы и цифры не считаются: <i><sup>URU</sup>ḫa-at-tu-ša</i> – фонетическое написание.</li>
 <li><b>Уровни надёжности</b> под числом находок. «Разбор выбран» значит, что в корпусе отмечен подходящий вариант; проверял ли его человек, из файлов не видно. У остальных слов стоят автоматические варианты, они помечены «?».</li>
 <li><b>Язык слова</b> (в фильтрах) – язык, которым в корпусе помечен отрывок. Если разбор говорит другое, например лувийская форма стоит в хеттском тексте, учитывается разбор.</li>
@@ -451,7 +457,7 @@ en: `<ul><li><b>Lemma</b> is the citation form: <code>pai-</code>, <code>halzai-
 <li><b>Place in clause</b> is given if there is no lacuna between the word and the clause boundary. Boundaries missing in TLHdig can make it wrong. The only word of a clause is both first and last. “In the middle” means there are signs on both sides.</li>
 <li><b>Enclitics.</b> Tick one or more in the panel: any of them will do. Ticking a group takes all of it, for example “Wackernagel” or “all objects” among the pronouns. “Another enclitic” builds a chain: <i>=wa(r) = pronoun = =kkan</i>. Choose on the right whether others may stand between. Wackernagel here means <i>=(m)a</i>, <i>=man</i>, <i>=wa(r)</i>, the pronouns, <i>=za</i> and the local particles. <i>=mu</i>, <i>=tta</i>, <i>=šmaš</i> are often annotated both as direct and as indirect object.</li>
 <li><b>Plene</b> is a separate vowel sign next to a syllable with the same vowel: <i>ma-a-an</i>, <i>e-ep-zi</i>, <i>ki-i</i>. Beginning, inside and end go by the place of the sign in the written word with its enclitics: in <i>pa-ra-a-ma</i> it is inside. A word broken off right at that sign is found only by “any”. Not counted: <i>ša-an</i>, the glide in <i>i-ia</i>, and a sign restored in a lacuna.</li>
-<li><b>Determinative</b> is looked for in the writing of the word, so no analysis is needed: <code>URU</code> finds <i><sup>URU</sup>ḫa-at-tu-ša</i> but not the word <i>URU</i> ‘town’ itself. <i>LÚ.MEŠ</i> is found both by LÚ and by MEŠ. Determinatives restored by the editors count too.</li>
+<li><b>Determinative</b> is looked for in the writing of the word, so no analysis is needed; “any determinative” finds every word that has one: <code>URU</code> finds <i><sup>URU</sup>ḫa-at-tu-ša</i> but not the word <i>URU</i> ‘town’ itself. <i>LÚ.MEŠ</i> is found both by LÚ and by MEŠ. Determinatives restored by the editors count too.</li>
 <li><b>Heterogram</b>: the word is written with a Sumerogram or Akkadogram; the fields next to it say which one. “With a syllabic part” means there is syllabic writing too: <i>LUGAL-uš</i>, <i>LUGAL-ma</i>. “Phonetic writing only” is the opposite, a word with no heterogram: with the lemma <code>ḫaššu-</code> it finds <i>ḫa-aš-šu-uš</i>, but not <i>LUGAL-uš</i>. Determinatives and digits do not count: <i><sup>URU</sup>ḫa-at-tu-ša</i> is phonetic writing.</li>
 <li><b>Levels of certainty</b> stand under the number of hits. “Analysis selected” means the corpus marks a matching reading; the files do not say whether a person checked it. Other words carry automatic candidates, marked “?”.</li>
 <li><b>Word language</b> (in the filters) is the language the corpus gives for the passage. If the analysis says otherwise, for example for a Luwian form in a Hittite text, the analysis counts.</li>
@@ -491,12 +497,14 @@ $("terms").addEventListener("change", e => {
   } else if (box && box.matches(".clit")) {
     const g = e.target.dataset.g;
     if (g) inGroup(g).forEach(k => { box.querySelector(`input[value="${k}"]`).checked = e.target.checked; });
+    cliticAny(box, e.target.value === "ANY");
     clitChanged(box);
   } else if (box) {
-    if (box.dataset.m === "script") {
-      const tick = v => box.querySelector(`input[value="${v}"]`);
-      if (e.target.value === "any") BOTH.forEach(v => { tick(v).checked = e.target.checked; });
-      else if (BOTH.includes(e.target.value)) tick("any").checked = BOTH.every(v => tick(v).checked);
+    const group = anyOf(box.dataset.m);
+    if (group) {
+      const [any, all] = group, tick = v => [...box.querySelectorAll("input")].find(x => x.value === v);
+      if (e.target.value === any) all.forEach(v => { tick(v).checked = e.target.checked; });
+      else if (all.includes(e.target.value)) tick(any).checked = all.every(v => tick(v).checked);
     }
     box.querySelector("summary span").textContent = multiText(box.dataset.m, [...box.querySelectorAll("input:checked")].map(x => x.value));
   }

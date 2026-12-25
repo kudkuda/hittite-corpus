@@ -103,7 +103,7 @@ The four fields in the frame describe heterograms and work together.
 | **Sumerogram** | A Sumerogram inside the word; `*` means any Sumerogram. A compound is one Sumerogram: `LUGAL` does not find MUNUS.LUGAL or DUMU.LUGAL, `*LUGAL*` finds them all, `*.LUGAL` only the compounds that end in LUGAL | `LUGAL`, `*LUGAL*`, `*` |
 | **Akkadogram** | An Akkadogram inside the word; `*` means any Akkadogram | `LIM` finds DINGIR-*LIM* |
 | **With Akk. preposition** | The word governed by an Akkadian preposition: any, *ŠA*, *A-NA*, *I-NA*, *IŠ-TU* / *TA*, *IT-TI*, *QA-DU*, *AŠ-ŠUM*, *PA-NI*, *ŠA-PAL* | *ŠA* finds LUGAL in *ŠA* LUGAL |
-| **Determinative** | A determinative in the writing of the word. The list is grouped: names (D, m, f), people, places, objects and materials, food and plants, animals, and the plural marks MEŠ, ḪI.A | `URU` finds <sup>URU</sup>*ḫa-at-tu-ša*, but not the word URU ‘town’ |
+| **Determinative** | A determinative in the writing of the word; **any determinative** finds every word that has one. The list is grouped: names (D, m, f), people, places, objects and materials, food and plants, animals, and the plural marks MEŠ, ḪI.A | `URU` finds <sup>URU</sup>*ḫa-at-tu-ša*, but not the word URU ‘town’ |
 | **Cuneiform sign** | Every word with this sign, whatever its reading. Type a reading or the sign itself, or choose from the list that the arrow opens. A hyphen joins signs that follow each other | `an` finds *an*, DINGIR and the determinative D; `na-at` |
 | **sign preserved** (tick box, appears with a sign) | Leaves out signs that the editors restored in brackets | |
 

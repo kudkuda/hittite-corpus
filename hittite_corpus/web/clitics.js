@@ -52,7 +52,7 @@ function cliticText(leaves, lang, empty) {
 }
 function cliticPanel(leaves, lang) {
   const c = CL[lang];
-  const leaf = (k, text) => `<label><input type="checkbox" value="${k}" ${leaves.includes(k) ? "checked" : ""}> ${text}</label>`;
+  const leaf = (k, text) => `<label><input type="checkbox" value="${k}" ${leaves.includes(k) || leaves.includes("ANY") ? "checked" : ""}> ${text}</label>`;
   const group = (g, cls = "") => `<label class="${cls}"><input type="checkbox" data-g="${g}"> ${c[g]}</label>`;
   const line = (g, items) => `<div class="cl-line">${group(g, "cl-sub")}<span class="cl-items">${items}</span></div>`;
   return leaf("ANY", c.ANY) +
@@ -67,6 +67,12 @@ function cliticPanel(leaves, lang) {
     line("POSS", CL_POSS.map((p, i) => leaf("POSS:" + p, c.poss[i])).join("")) + "</section>";
 }
 const cliticLeaves = box => [...box.querySelectorAll("input[value]:checked")].map(x => x.value).filter(v => v === "ANY" || v in CL_LEAVES);
+// "any enclitic" is all of them: it ticks every leaf, and all the leaves tick it
+function cliticAny(box, clicked) {
+  const any = box.querySelector('input[value="ANY"]'), leaves = [...box.querySelectorAll("input[value]")].filter(x => x.value in CL_LEAVES);
+  if (clicked) leaves.forEach(x => { x.checked = any.checked; });
+  else any.checked = leaves.every(x => x.checked);
+}
 // a group is ticked if all its leaves are, and half-ticked if some are
 function cliticGroups(box) {
   const on = cliticLeaves(box);

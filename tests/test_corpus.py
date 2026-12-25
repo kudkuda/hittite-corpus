@@ -718,6 +718,8 @@ class Database(unittest.TestCase):
         find = lambda *d: [x["form"] for h in Corpus(db).search({"terms": [{"det": list(d)}]})["hits"] for l in h["lines"] for x in l["words"] if x["id"] in h["ids"]]
         for det, want in ((["LÚ"], ["a"]), (["MEŠ"], ["a"]), (["URU"], ["b"]), (["m"], ["d", "e"]), (["D", "URUDU"], ["e", "f"]), (["GIŠ"], [])):
             self.assertEqual(find(*det), want, det)
+        self.assertEqual(find("ANY"), ["a", "b", "d", "e", "f"])
+        self.assertEqual(find("ANY", "GIŠ"), find("ANY"))
 
     def test_logograms(self):
         ws = ["<aGr>ŠA</aGr> <sGr>LUGAL</sGr>", "<aGr>Š<del_in/>A</aGr><del_fin/>", "<aGr>I-NA</aGr> <sGr>ŠÀ</sGr>",
