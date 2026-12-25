@@ -20,7 +20,7 @@ from .morph import fold, form_query, lemma_keys, loose, spelling
 # see FIRST/LAST/MIDDLE and SUM/AKK/SYLL in parse.py
 PLACES = {"first": 1, "last": 2, "middle": 4}
 SCRIPTS = {"any": "w.script & 3", "full": "w.script IN (1, 2, 3)", "part": "w.script & 3 AND w.script & 4",
-           "sum": "w.script & 1", "akk": "w.script & 2"}
+           "sum": "w.script & 1", "akk": "w.script & 2", "syll": "w.script = 4"}
 # see PLENE_ in morph.py; "any" includes the words broken at the vowel sign
 PLENE = {"any": 15, "first": 1, "middle": 2, "last": 4}
 UNITS = {"clause": "clause", "line": "line", "para": "para", "doc": "doc"}

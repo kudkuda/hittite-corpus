@@ -99,7 +99,7 @@ The four fields in the frame describe heterograms and work together.
 
 | Field | What it finds | Example |
 |---|---|---|
-| **Heterogram** | Words written with a Sumerogram or Akkadogram: **any**; **no syllabic part** (LUGAL, DINGIR-*LIM*); **with a syllabic part** (LUGAL-*uš*, LUGAL-*ma*). Determinatives and digits do not count | “with a syllabic part” |
+| **Heterogram** | Words written with a Sumerogram or Akkadogram: **any**; **no syllabic part** (LUGAL, DINGIR-*LIM*); **with a syllabic part** (LUGAL-*uš*, LUGAL-*ma*); **phonetic writing only**, the opposite: no Sumerogram or Akkadogram in the word (*ḫa-aš-šu-uš*). Determinatives and digits do not count, so <sup>URU</sup>*ḫa-at-tu-ša* is phonetic writing | “with a syllabic part” |
 | **Sumerogram** | A Sumerogram inside the word; `*` means any Sumerogram. A compound is one Sumerogram: `LUGAL` does not find MUNUS.LUGAL or DUMU.LUGAL, `*LUGAL*` finds them all, `*.LUGAL` only the compounds that end in LUGAL | `LUGAL`, `*LUGAL*`, `*` |
 | **Akkadogram** | An Akkadogram inside the word; `*` means any Akkadogram | `LIM` finds DINGIR-*LIM* |
 | **With Akk. preposition** | The word governed by an Akkadian preposition: any, *ŠA*, *A-NA*, *I-NA*, *IŠ-TU* / *TA*, *IT-TI*, *QA-DU*, *AŠ-ŠUM*, *PA-NI*, *ŠA-PAL* | *ŠA* finds LUGAL in *ŠA* LUGAL |
