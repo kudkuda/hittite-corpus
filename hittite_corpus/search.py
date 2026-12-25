@@ -72,6 +72,10 @@ def form_cond(value, is_loose):
     return "(" + " OR ".join(c for c, _ in conds) + ")", [a for _, args in conds for a in args]
 
 
+class _Connection(sqlite3.Connection):
+    ours = False                                 # see Corpus.connect()
+
+
 class Corpus:
     def __init__(self, path, limits=None):
         self.path = path
@@ -81,15 +85,28 @@ class Corpus:
         self.same = self.tied = None             # see copies()
         self.sizes = None
         self.logograms = None                    # see render()
+        self.columns = None                      # of the table words, see connect()
         self.lock = threading.Lock()
 
-    def connect(self, limited=True):
-        db = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)
+    def connect(self, limited=True, ours=True):
+        """ours: with all that we add to the analyses of TLHdig (see links_all in build.py), as the page has it
+        at first; without it the corpus is as TLHdig has it.
+
+        The tables 'links' and 'words' of the database describe TLHdig. With our corrections two views of this
+        connection stand in their place, so every query reads the same state of the corpus."""
+        db = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True, factory=_Connection)
         db.row_factory = sqlite3.Row
         db.create_function("spelling", 2, lambda s, case: spelling(s) if case else spelling(s).lower(),
                            deterministic=True)
         db.create_function("chain_fits", 3, clitics.reading_fits, deterministic=True)
         db.executescript("PRAGMA temp_store=MEMORY; PRAGMA cache_size=-100000; PRAGMA query_only=OFF;")
+        if ours:
+            if self.columns is None:
+                self.columns = [r[1] for r in db.execute("PRAGMA main.table_info(words)")]
+            swap = {"selected": "oselected AS selected", "nread": "onread AS nread"}
+            db.executescript("CREATE TEMP VIEW links AS SELECT reading, word FROM links_all WHERE kind <> 1;"
+                             f"CREATE TEMP VIEW words AS SELECT {', '.join(swap.get(c, c) for c in self.columns)} FROM main.words;")
+            db.ours = True
         if self.limits and limited:
             end = time.monotonic() + self.limits.seconds
             db.set_progress_handler(lambda: time.monotonic() > end, self.limits.step)
@@ -255,7 +272,7 @@ class Corpus:
     def hits(self, q):
         """-> list of (level, id1, id2, ...) in corpus order; cached."""
         key = repr(sorted((k, repr(v)) for k, v in q.items()
-                          if k in ("terms", "genres", "cth", "doc", "lang", "unit", "anyorder", "attested", "translated", "restore")))
+                          if k in ("terms", "genres", "cth", "doc", "lang", "unit", "anyorder", "attested", "translated", "restore")) + [("ours", bool(q.get("ours", True)))])
         with self.lock:
             if key in self.cache:
                 self.cache.move_to_end(key)
@@ -266,7 +283,7 @@ class Corpus:
         unit = UNITS.get(q.get("unit"), "line")
         if unit == "clause":
             unit = self.clause(q)
-        db = self.connect()
+        db = self.connect(ours=bool(q.get("ours", True)))
         try:
             for i, t in enumerate(terms):
                 self._term(db, i, t, bool(q.get("restore")))
@@ -419,7 +436,7 @@ class Corpus:
         if q.get("order") == "random":
             import random
             sel = random.Random(int(q.get("seed") or 1)).sample(sel, len(sel))
-        db = self.connect()
+        db = self.connect(ours=bool(q.get("ours", True)))
         try:
             part = sel[(page - 1) * size: page * size]
             return dict(total=len(sel), counts={str(k): counts[k] for k in (1, 2, 3, 4)},
@@ -490,14 +507,20 @@ class Corpus:
                 rd[wid] = (good + [r for r in rd[wid] if r not in good])[:60]
         if self.logograms is None:               # meanings from the glossary for words without analysis
             self.logograms = dictionary.Logograms(db.execute("SELECT list, lemma, gloss, url FROM hfr").fetchall())
-        ours = {}
-        if words:                                # our analyses, see corrections.py: ["" or draft, auto, tag, copy; what the corpus had; why]
-            ours = {r["word"]: [{"ok": ""}.get(r["status"], r["status"]), json.loads(r["was"]), r["note"]] for r in db.execute(
-                "SELECT * FROM corrections WHERE word BETWEEN ? AND ?", (words[0]["id"], words[-1]["id"]))}
+        ours, fixable = {}, set()
+        # analyses that are not from TLHdig: ["" or draft, auto, tag, copy; what the corpus had; why].
+        # They are shown only when our additions are switched on. 'fixable' are the words that differ between
+        # the two states: marked as ours when the additions are on, else there is an analysis of ours to look at
+        if words:
+            span = (words[0]["id"], words[-1]["id"])
+            fixable = {r[0] for r in db.execute("SELECT DISTINCT word FROM links_all WHERE word BETWEEN ? AND ? AND kind <> 0", span)}
+            if db.ours:
+                ours = {r["word"]: [{"ok": ""}.get(r["status"], r["status"]), json.loads(r["was"]), r["note"]]
+                        for r in db.execute("SELECT * FROM corrections WHERE word BETWEEN ? AND ?", span)}
         by = collections.defaultdict(list)
         for w in words:
-            by[w["line"]].append(dict(ours=ours.get(w["id"]),
-                                      own=[] if rd.get(w["id"]) or not w["script"] & 3 else self.logograms.find(w["html"]),
+            by[w["line"]].append(dict(ours=ours.get(w["id"]), fix=w["id"] in fixable and not db.ours, mark=w["id"] in fixable and db.ours,
+                                      own=[] if rd.get(w["id"]) or not w["script"] & 3 or not db.ours else self.logograms.find(w["html"]),
                                       id=w["id"], html=w["html"], pre=w["pre"], form=w["form"], derived=w["derived"], lang=w["lang"],
                                       sel=w["selected"], rest=w["restored"], read=rd.get(w["id"], []),
                                       cl=w["clause2" if restore else "clause"], added=w["added"] if restore else 0, cu=w["cu"]))
@@ -532,7 +555,7 @@ class Corpus:
         rows = self.filter(self.hits(q), q)
         if not 0 <= k < len(q["terms"]):
             raise QueryError("term")
-        db = self.connect()
+        db = self.connect(ours=bool(q.get("ours", True)))
         try:
             db.execute("CREATE TEMP TABLE s(id INT)")
             db.executemany("INSERT INTO s VALUES(?)", ((r[k + 1],) for r in rows))
@@ -592,7 +615,7 @@ class Corpus:
         for i in range(1, n + 1):
             head += [f"form{i}", f"translit{i}", f"analysis{i}"]
         yield head + ["context", "translation", "edition", "other copies", "other reading", "url"]
-        db = self.connect()
+        db = self.connect(ours=bool(q.get("ours", True)))
         try:
             for r in rows:
                 out, first, found = [], None, []
@@ -637,8 +660,8 @@ class Corpus:
         finally:
             db.close()
 
-    def document(self, doc_id, restore=False):
-        db = self.connect()
+    def document(self, doc_id, restore=False, ours=True):
+        db = self.connect(ours=ours)
         try:
             d = db.execute("SELECT * FROM docs WHERE id=?", (doc_id,)).fetchone()
             if not d:
@@ -650,9 +673,9 @@ class Corpus:
         finally:
             db.close()
 
-    def dictionaries(self, word):
+    def dictionaries(self, word, ours=True):
         """Entries in dictionaries for each lemma a word may have."""
-        db = self.connect()
+        db = self.connect(ours=ours)
         try:
             out = {}
             for r in db.execute("""SELECT r.* FROM links l JOIN readings r ON r.id=l.reading WHERE l.word=?
@@ -669,7 +692,7 @@ class Corpus:
 
     def info(self):
         # asked once when the site starts, not by a visitor: on a cold disk it may take longer than a query may
-        db = self.connect(limited=False)
+        db = self.connect(limited=False, ours=True)
         try:
             meta = dict(db.execute("SELECT key, value FROM meta"))
             feats = collections.defaultdict(list)

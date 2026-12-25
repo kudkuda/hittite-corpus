@@ -84,5 +84,5 @@ def apply(todo, labels, words):
         w = words[here[n - 1]]
         done[here[n - 1]] = (c.status, json.dumps([[r.lemma, r.gloss, r.tag, r.cltag] for r in source(w)[:20]],
                                                   ensure_ascii=False), c.note)
-        w["readings"], w["selected"] = readings({1: c.analysis}, "")[0], True
+        w["ours"] = readings({1: c.analysis}, "")[0]
     return done, lost

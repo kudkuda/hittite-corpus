@@ -103,7 +103,18 @@ The index `hittite_corpus/kloekhorst.tsv` has 2,435 rows: headwords, derivatives
 
 ## Our corrections
 
-TLHdig leaves some words without analysis and gives others a wrong one. `hittite_corpus/corrections.tsv` holds our analyses for such words, one row for each word, written as TLHdig writes its records. `setup` lays them over the corpus when it builds the database; the archive of TLHdig is not changed. A corrected word is found, counted and exported as any other. In the results it looks like any other too; the window of the word says that the analysis is ours and shows what TLHdig has there.
+TLHdig leaves some words without analysis and gives others a wrong one. `hittite_corpus/corrections.tsv` holds our analyses for such words, one row for each word, written as TLHdig writes its records. `setup` lays them over the corpus when it builds the database; the archive of TLHdig is not changed.
+
+### What is ours and what is TLHdig's
+
+The database keeps two states of every word: what TLHdig has, and the same with all that we add. The search page has the checkbox “✎ use updated glosses”. It is on at first.
+
+- On: the page shows and searches all our additions. These are the rows of `corrections.tsv` and `readings/`, the candidates copied to words without analysis, the tags of possessive suffixes written in one way and the analyses made for words with such a suffix, the analyses of prepositions, and the meanings of logograms from the glossary. Search, statistics and export go by them. A gloss that is not from TLHdig is marked ✎ in the results (? and ≈ where nothing is selected); the window of the word says what kind of addition it is and shows what TLHdig has there.
+- Off: the corpus is as TLHdig has it, and search, statistics, export and the window of a word use the analyses of the source only. The window of a word that has an analysis of ours says so.
+
+A request to the API without the key `ours` is answered as with the checkbox on. The option “✎ restore missing clause boundaries” is marked in the same way: it is the other addition of ours that can be switched off. The numbers in the footer of the page count the corpus with our additions.
+
+In the database the table `links_all` holds the analyses of each word with a column `kind` (0 in both states, 1 TLHdig only, 2 ours only); `words.selected` and `nread` describe TLHdig, `oselected` and `onread` the state with our additions; the table `corrections` lists the words whose analysis is not that of TLHdig, with the kind of the addition.
 
 Each row names the file, the line, the word and the first analysis that TLHdig has for it. If a later edition of the corpus has something else there, the row is not applied and `setup` reports it.
 

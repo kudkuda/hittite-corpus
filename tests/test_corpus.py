@@ -459,12 +459,14 @@ class PossessiveBuild(unittest.TestCase):
                 z.writestr("TLHdig/CTH 1_XML_TLH/KBo 1.1.xml", XML.replace("<w>x x<del_fin/></w>", words + "<del_fin/>"))
             build.build(d + "/t.zip", d + "/c.sqlite", jobs=1)
             with contextlib.closing(sqlite3.connect(d + "/c.sqlite")) as db:
-                got = db.execute("""SELECT w.translit, r.lemma, r.tag, w.selected, c.status FROM words w
-                                    JOIN links l ON l.word = w.id JOIN readings r ON r.id = l.reading
-                                    LEFT JOIN corrections c ON c.word = w.id
-                                    WHERE w.translit LIKE '%ŠU' ORDER BY w.id""").fetchall()
+                sql = """SELECT w.translit, r.lemma, r.tag, w.{}, c.status FROM words w
+                         JOIN links_all l ON l.word = w.id AND l.kind <> {} JOIN readings r ON r.id = l.reading
+                         LEFT JOIN corrections c ON c.word = w.id WHERE w.translit LIKE '%ŠU' ORDER BY w.id"""
+                got, source = (db.execute(sql.format(*x)).fetchall() for x in (("oselected", 1), ("selected", 2)))
         self.assertEqual(got, [("DUMU-ŠU", "DUMU", "NOM.SG(UNM)_PPRO.3SG.M.GEN", 1, "tag"),
                                ("DUMU-ŠU", "DUMU", "_PPRO.3SG.M.GEN", 0, "auto")])
+        # without our additions the word is as TLHdig has it, and the word without analysis has none
+        self.assertEqual(source, [("DUMU-ŠU", "DUMU", "NOM.SG(UNM)_DEM2/3.GEN.SG", 1, "tag")])
 
 
 class Corrections(unittest.TestCase):
@@ -507,13 +509,30 @@ class Corrections(unittest.TestCase):
 
     def test_applied_and_shown(self):
         c = Corpus(self.db)
-        hit = c.search({"terms": [{"gloss": "schreien"}]})["hits"]
+        hit = c.search({"terms": [{"gloss": "schreien"}], "ours": True})["hits"]
         self.assertEqual(len(hit), 1)                            # found as any analysis of the corpus is
         w = [w for l in hit[0]["lines"] for w in l["words"] if w["id"] in hit[0]["ids"]][0]
         self.assertEqual((w["form"], w["sel"], w["read"]), ("ḫalzai", 1, [["ḫalz=ai-", "schreien", "2SG.IMP", "wa", "QUOT", "II.6"]]))
         self.assertEqual(w["ours"], ["", [["ḫalz=ai-", "rufen", "3SG.PRS", ""]], "why"])
+        self.assertEqual((w["mark"], w["fix"]), (True, False))
         others = [w["ours"] for l in hit[0]["lines"] for w in l["words"] if w["id"] not in hit[0]["ids"]]
         self.assertEqual(set(others), {None})
+        self.assertEqual(c.search({"terms": [{"gloss": "rufen"}], "ours": True})["total"], 0)
+        self.assertEqual(c.dictionaries(w["id"], ours=True)[0]["gloss"], "schreien")
+
+    def test_without_the_switch_the_corpus_is_as_tlhdig_has_it(self):
+        c = Corpus(self.db)
+        self.assertEqual(c.search({"terms": [{"gloss": "schreien"}], "ours": False})["total"], 0)
+        hit = c.search({"terms": [{"gloss": "rufen"}], "ours": False})["hits"]
+        self.assertEqual(len(hit), 1)
+        w = [w for l in hit[0]["lines"] for w in l["words"] if w["id"] in hit[0]["ids"]][0]
+        self.assertFalse(w["mark"])
+        self.assertEqual((w["read"], w["ours"], w["fix"]), ([["ḫalz=ai-", "rufen", "3SG.PRS", "", "", w["read"][0][5]]], None, True))
+        self.assertEqual(c.dictionaries(w["id"], ours=False)[0]["gloss"], "rufen")
+        self.assertEqual(c.stats({"terms": [{"gloss": "rufen"}], "by": "lemma", "ours": False})["total"], 1)
+        self.assertEqual(c.stats({"terms": [{"gloss": "rufen"}], "by": "lemma", "ours": True})["total"], 0)
+        self.assertIn("schreien", [r[1] for l in c.document(1)["lines"] for x in l["words"] for r in x["read"]])
+        self.assertNotIn("schreien", [r[1] for l in c.document(1, ours=False)["lines"] for x in l["words"] for r in x["read"]])
 
     def test_rows_that_fit_no_word_are_reported(self):
         self.assertEqual(self.out.getvalue().count("a correction fits no word"), 2)
@@ -1044,8 +1063,8 @@ class Transfer(unittest.TestCase):
                 build.build(d + "/t.zip", d + "/c.sqlite", jobs=1)
             with contextlib.closing(sqlite3.connect(d + "/c.sqlite")) as db:
                 self.assertEqual(db.execute("SELECT value FROM meta WHERE key = 'copied'").fetchone(), ("3",))
-                self.assertEqual(db.execute("SELECT count(*), sum(w.selected), sum(w.nread) FROM corrections c JOIN words w "
-                                            "ON w.id = c.word WHERE c.status = 'copy'").fetchone(), (3, 0, 6))
+                self.assertEqual(db.execute("SELECT count(*), sum(w.oselected), sum(w.onread), sum(w.nread) FROM corrections c "
+                                            "JOIN words w ON w.id = c.word WHERE c.status = 'copy'").fetchone(), (3, 0, 6, 0))
 
 
 if __name__ == "__main__":

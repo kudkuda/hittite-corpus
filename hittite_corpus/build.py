@@ -23,7 +23,7 @@ DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "24"
+SCHEMA_VERSION = "26"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
@@ -36,7 +36,7 @@ CREATE TABLE words(id INTEGER PRIMARY KEY, doc INT, line INT, clause INT, para I
                    form TEXT, form_k TEXT, translit TEXT, translit_k TEXT, html TEXT, pre TEXT,
                    restored INT, selected INT, nread INT, place INT, script INT, derived INT, plene INT,
                    clause2 INT, place2 INT, added INT, cu TEXT, cu_kept TEXT,
-                   sign_readings TEXT, same INT);
+                   sign_readings TEXT, same INT, oselected INT, onread INT);
 CREATE TABLE loose_forms(form TEXT PRIMARY KEY, key TEXT) WITHOUT ROWID;
 CREATE TABLE readings(id INTEGER PRIMARY KEY, lemma TEXT, gloss TEXT, gloss_k TEXT, tag TEXT, cls TEXT,
                       det TEXT, clitics TEXT, cltag TEXT);
@@ -44,7 +44,14 @@ CREATE TABLE lemma_keys(key TEXT, reading INT, PRIMARY KEY(key, reading)) WITHOU
 CREATE TABLE feats(feat TEXT, reading INT, PRIMARY KEY(feat, reading)) WITHOUT ROWID;
 CREATE TABLE logograms(id INTEGER PRIMARY KEY, kind TEXT, text TEXT, text_k TEXT);
 CREATE TABLE logogram_links(logogram INT, word INT, PRIMARY KEY(logogram, word)) WITHOUT ROWID;
-CREATE TABLE links(reading INT, word INT, PRIMARY KEY(reading, word)) WITHOUT ROWID;
+-- The analyses of a word. kind: 0 in TLHdig and with our additions alike, 1 in TLHdig only, 2 ours only.
+-- Ours is all that TLHdig does not have: our corrections (corrections.py), the candidates copied to words without
+-- analysis, the tags of possessive suffixes written our way, the analyses of prepositions.
+-- 'links' is what TLHdig has; with our additions switched on, search.py puts its own view in its place.
+-- words.selected and nread describe TLHdig, oselected and onread the same word with our additions.
+CREATE TABLE links_all(reading INT, word INT, kind INT, PRIMARY KEY(reading, word)) WITHOUT ROWID;
+CREATE VIEW links AS SELECT reading, word FROM links_all WHERE kind <> 2;
+-- the words whose analysis is not that of TLHdig: status ok or draft (corrections.py), copy, tag, auto
 CREATE TABLE corrections(word INTEGER PRIMARY KEY, status TEXT, was TEXT, note TEXT);
 """
 INDEXES = """
@@ -54,7 +61,7 @@ CREATE INDEX words_clause2 ON words(clause2);
 CREATE INDEX words_form ON words(form_k);
 CREATE INDEX words_form_exact ON words(form);
 CREATE INDEX loose_key ON loose_forms(key);
-CREATE INDEX links_word ON links(word);
+CREATE INDEX links_word ON links_all(word);
 CREATE INDEX lines_doc ON lines(doc);
 CREATE INDEX words_same ON words(same) WHERE same IS NOT NULL;
 """
@@ -202,7 +209,7 @@ def mark_copies(db):
         names[name].append((d, clauses))
     text, analysed, of = collections.defaultdict(list), collections.Counter(), {}
     held = {d for docs in names.values() for d, _ in docs}
-    for w, d, translit, sure in db.execute("SELECT id, doc, translit, selected AND nread > 0 FROM words ORDER BY id"):
+    for w, d, translit, sure in db.execute("SELECT id, doc, translit, oselected AND onread > 0 FROM words ORDER BY id"):
         if d in held:                            # the table has no index yet: one pass
             text[d].append((w, translit))
             analysed[d] += sure
@@ -303,8 +310,12 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
             lost += missed
             stat["corrections"] += len(ours)
             db.executemany("INSERT INTO corrections VALUES(?,?,?,?)", [(wid + i + 1, *x) for i, x in ours.items()])
-            for i in ours:                           # what the editor wrote by hand stands above all this
+            for w in words:                          # what TLHdig has, before anything of ours is laid over it
+                w["source"] = [] if w["prep"] or w.get("copied") else list(w["readings"])
+                w["source_selected"] = bool(w["source"]) and w["selected"]
+            for i in ours:                           # what the editor wrote by hand stands above all the rest
                 words[i].pop("copied", None)
+                words[i]["readings"], words[i]["selected"] = words[i].pop("ours"), True
             wrows, links, llinks = [], [], []
             for w in words:
                 wid += 1
@@ -341,7 +352,9 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                     if rid is None:
                         rid = ids[r] = len(ids) + 1
                     rids.append(rid)
-                links += [(r, wid) for r in rids]
+                srids = [ids.setdefault(r, len(ids) + 1) for r in w["source"]]
+                links += [(r, wid, 0 if r in srids else 2) for r in dict.fromkeys(rids)]
+                links += [(r, wid, 1) for r in dict.fromkeys(srids) if r not in rids]
                 llinks += [(logos.setdefault(x, len(logos) + 1), wid) for x in w["logograms"]]
                 stat["prepositions"] += w["prep"]
                 if not w["prep"]:                    # its analysis is ours, not from the source
@@ -350,17 +363,18 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                 stat["single"] += not w["prep"] and w["selected"] and len(rids) == 1
                 wrows.append((wid, did, lid + w["line"] + 1, cid + w["clause"] if use_cl else None,
                               pid + w["para"], word_lang(w), w["form"], fold(w["form"]), w["translit"],
-                              fold(w["translit"]), w["html"], w["pre"], w["restored"], int(w["selected"]),
-                              len(rids), w["place"] if use_cl else 0, w["script"], int(not w["form"]), w["plene"],
+                              fold(w["translit"]), w["html"], w["pre"], w["restored"], int(w["source_selected"]),
+                              len(set(srids)), w["place"] if use_cl else 0, w["script"], int(not w["form"]), w["plene"],
                               # with the boundaries we restore; a text without marks gets too few of them
                               # to say that a word is in the middle
                               cid2 + w["clause2"] if use_cl else None,
                               w["place2"] if use_cl else w["place2"] & ~MIDDLE, w["added"],
-                              w["cu"], w["cu_kept"] if w["cu_kept"] != w["cu"] else None, w["sign_readings"], None))
+                              w["cu"], w["cu_kept"] if w["cu_kept"] != w["cu"] else None, w["sign_readings"], None,
+                              int(w["selected"]), len(rids)))
                 stat["added"] += w["added"]
                 stat["added_marked"] += w["added"] and use_cl
-            db.executemany("INSERT INTO words VALUES(" + ",".join("?" * 26) + ")", wrows)
-            db.executemany("INSERT INTO links VALUES(?,?)", links)
+            db.executemany("INSERT INTO words VALUES(" + ",".join("?" * 28) + ")", wrows)
+            db.executemany("INSERT INTO links_all VALUES(?,?,?)", links)
             db.executemany("INSERT INTO logogram_links VALUES(?,?)", llinks)
             lid += len(lines)
             if words:
@@ -386,15 +400,17 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                 (re.sub(r"-[^-]+(?:-NU|-NA)?$", "", key) if suffix.endswith(("NU", "NA")) else key.rsplit("-", 1)[0],
                  "", "", "")
             r = Reading(lemma, gloss, "_" + POSSESSIVE_TAGS[suffix], cls, det, "", "")
-            db.execute("INSERT INTO links VALUES(?,?)", (ids.setdefault(r, len(ids) + 1), w))
-            db.execute("UPDATE words SET nread = 1 WHERE id = ?", (w,))
+            db.execute("INSERT INTO links_all VALUES(?,?,2)", (ids.setdefault(r, len(ids) + 1), w))
+            db.execute("UPDATE words SET onread = 1 WHERE id = ?", (w,))
             poss_notes.append((w, "auto", "[]", "twin" if twin else "hfr" if entry else "spelling"))
             stat["possessive_auto"] += 1
     for w, key, suffix, was in poss_again:       # analysed, but this BE-LÍ-NI was left without the suffix
         new, tagged = possessive_tags(was, suffix, True) if key in poss_known else (was, None)
         if tagged:
-            db.execute("DELETE FROM links WHERE word = ?", (w,))
-            db.executemany("INSERT INTO links VALUES(?,?)", [(ids.setdefault(r, len(ids) + 1), w) for r in new])
+            db.execute("DELETE FROM links_all WHERE word = ? AND kind = 2", (w,))     # TLHdig keeps what it has
+            db.execute("UPDATE links_all SET kind = 1 WHERE word = ?", (w,))
+            db.executemany("INSERT INTO links_all VALUES(?,?,2) ON CONFLICT(reading, word) DO UPDATE SET kind = 0",
+                           [(ids.setdefault(r, len(ids) + 1), w) for r in dict.fromkeys(new)])
             late.append((logos.setdefault(("x", tagged), len(logos) + 1), w))
             poss_notes.append((w, "tag", _was(was), ""))
             stat["possessive_tags"] += 1
@@ -403,7 +419,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     db.executemany("INSERT OR REPLACE INTO corrections VALUES(?,?,?,?)", copy_notes)
     db.executemany("INSERT INTO corrections SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM corrections WHERE word = ?1)",
                    poss_notes)
-    db.executemany("INSERT INTO logogram_links VALUES(?,?)", late)
+    db.executemany("INSERT OR IGNORE INTO logogram_links VALUES(?,?)", late)
     lost += [c for rows in corrected.values() for c in rows]     # no such file
     stat["corrections_lost"] = len(lost)
     print("\n  индексы / indexes ...")

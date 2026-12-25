@@ -138,7 +138,7 @@ def scan_volume(path, lemmas):
 def corpus_lemmas():
     db = sqlite3.connect(os.path.join(HERE, "data", "corpus.sqlite"))
     n = collections.Counter()
-    for lemma, tag, det, c in db.execute("""SELECT r.lemma, r.tag, r.det, count(*) FROM readings r JOIN links l ON l.reading=r.id
+    for lemma, tag, det, c in db.execute("""SELECT r.lemma, r.tag, r.det, count(*) FROM readings r JOIN links_all l ON l.kind <> 1 AND l.reading=r.id
                                             WHERE r.lemma GLOB '[lmn]*' GROUP BY 1, 2, 3"""):
         if not is_logogram(lemma) and lists_of(lemma, tag, det) == ("hit",):
             n[lemma] += c
