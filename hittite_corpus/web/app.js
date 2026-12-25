@@ -58,7 +58,7 @@ const WV = {
  poss:{ANY:["любым","any"],IA:["_-IA_ «мой» (и _UTU-ŠI_)","_-IA_ ‘my’ (and _UTU-ŠI_)"],KA:["_-KA_ «твой»","_-KA_ ‘your’ (sg.)"],KI:["_-KI_ «твой» (ж.)","_-KI_ ‘your’ (sg. f.)"],"ŠU":["_-ŠU, -ŠÚ, -SÚ_ «его»","_-ŠU, -ŠÚ, -SÚ_ ‘his’"],"ŠA":["_-ŠA_ «её»","_-ŠA_ ‘her’"],NI:["_-NI_ «наш»","_-NI_ ‘our’"],KUNU:["_-KU-NU_ «ваш»","_-KU-NU_ ‘your’ (pl.)"],KINA:["_-KI-NA_ «ваш» (ж.)","_-KI-NA_ ‘your’ (pl. f.)"],"ŠUNU":["_-ŠU-NU, -SÚ-NU_ «их»","_-ŠU-NU, -SÚ-NU_ ‘their’"],"ŠINA":["_-ŠI-NA_ «их» (ж.)","_-ŠI-NA_ ‘their’ (f.)"]},
  prep:{ANY:["любым","any"],ŠA:["_ŠA_","_ŠA_"],ANA:["_A-NA_","_A-NA_"],INA:["_I-NA_","_I-NA_"],"IŠTU":["_IŠ-TU, TA_","_IŠ-TU, TA_"],ITTI:["_IT-TI_","_IT-TI_"],QADU:["_QA-DU_","_QA-DU_"],"AŠŠUM":["_AŠ-ŠUM_","_AŠ-ŠUM_"],"PĀNI":["_PA-NI_","_PA-NI_"],"ŠAPAL":["_ŠA-PAL_","_ŠA-PAL_"]},
  place:{first:["первое слово","first word"],middle:["в середине","in the middle"],last:["последнее слово","last word"]},
- script:{any:["любая","any"],full:["без слоговой части (LUGAL)","no syllabic part (LUGAL)"],part:["со слоговой частью (LUGAL_-uš_)","with a syllabic part (LUGAL_-uš_)"],syll:["только фонетическое написание (_ḫa-aš-šu-uš_)","phonetic writing only (_ḫa-aš-šu-uš_)"]}};
+ script:{any:["любая гетерограмма","any heterogram"],full:["без слоговой части (LUGAL)","no syllabic part (LUGAL)"],part:["со слоговой частью (LUGAL_-uš_)","with a syllabic part (LUGAL_-uš_)"],syll:["только фонетическое написание (_ḫa-aš-šu-uš_)","phonetic writing only (_ḫa-aš-šu-uš_)"]}};
 const WL = {Hit:["хеттский","Hittite"],Akk:["аккадский","Akkadian"],Hur:["хурритский","Hurrian"],Hat:["хаттский","Hattic"],Luw:["лувийский","Luwian"],Sum:["шумерский","Sumerian"],Pal:["палайский","Palaic"],"":["не указан","not given"]};
 // determinatives, see DETERMINATIVES in parse.py
 const DETS = [
@@ -148,12 +148,16 @@ const ital = s => esc(s).replace(/_([^_]+)_/g, "<i>$1</i>");
 const multiValues = key => key === "det" ? DETS.flatMap(g => g[2]).map(d => [d[0], `${d[0]}: ${d[1 + li()]}`]) : WV[key] ? Object.entries(WV[key]).map(([v, n]) => [v, n[li()]]) : key === "vform" ? [...VFORM, ...VALSO].map(f => [f, `${vname(...f.split(":"))} (${f.split(":")[1]})`]) : featValues(key);
 // the heading before a value in a panel with groups
 const heading = (key, v) => key === "det" ? DETS.find(g => g[2][0][0] === v)?.[li()] : key === "vform" ? v === VFORM[0] ? t("vOne") : v === VALSO[0] && t("vAlso") : "";
+// "any heterogram" is both kinds of them: it ticks "no syllabic part" and "with a syllabic part", and both tick it
+const BOTH = ["full", "part"];
+const withBoth = (key, chosen) => key === "script" && chosen.includes("any") ? [...new Set([...chosen, ...BOTH])] : chosen;
 function multiText(key, chosen) {
+  if (key === "script" && chosen.includes("any")) chosen = chosen.filter(v => !BOTH.includes(v));
   const names = multiValues(key).filter(([v]) => chosen.includes(v)).map(([, n]) => n.replace(/ \([^)]*\)$|: .*$|_/g, ""));
   return names.join(", ") || t("any");
 }
 function multi(i, key) {
-  const chosen = (terms[i].m || {})[key] || [];
+  const chosen = withBoth(key, (terms[i].m || {})[key] || []);
   return `<div class="cell"><span id="l${i}${key}">${t(key)}</span><details class="multi" data-i="${i}" data-m="${key}"><summary aria-labelledby="l${i}${key} s${i}${key}"><span id="s${i}${key}">${esc(multiText(key, chosen))}</span></summary><div class="panel">` +
     multiValues(key).map(([v, n]) => `${heading(key, v) ? `<b>${esc(heading(key, v))}</b>` : ""}<label><input type="checkbox" value="${esc(v)}" ${chosen.includes(v) ? "checked" : ""}> ${ital(n)}</label>`).join("") +
     `<button type="button" class="link" data-clear>${t("clear")}</button></div></details></div>`;
@@ -488,7 +492,14 @@ $("terms").addEventListener("change", e => {
     const g = e.target.dataset.g;
     if (g) inGroup(g).forEach(k => { box.querySelector(`input[value="${k}"]`).checked = e.target.checked; });
     clitChanged(box);
-  } else if (box) box.querySelector("summary span").textContent = multiText(box.dataset.m, [...box.querySelectorAll("input:checked")].map(x => x.value));
+  } else if (box) {
+    if (box.dataset.m === "script") {
+      const tick = v => box.querySelector(`input[value="${v}"]`);
+      if (e.target.value === "any") BOTH.forEach(v => { tick(v).checked = e.target.checked; });
+      else if (BOTH.includes(e.target.value)) tick("any").checked = BOTH.every(v => tick(v).checked);
+    }
+    box.querySelector("summary span").textContent = multiText(box.dataset.m, [...box.querySelectorAll("input:checked")].map(x => x.value));
+  }
 });
 function clitChanged(box) {
   cliticGroups(box);
