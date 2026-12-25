@@ -109,6 +109,12 @@ Each row names the file, the line, the word and the first analysis that TLHdig h
 
 A row is a `draft` until the editor approves it; then it becomes `ok`. Drafts are not applied. To look at them in the search page, build the database with `python3 hittite.py setup --drafts`: the window of the word then says that the analysis is a draft. Do not do this for a public site. The columns of the file are described in `hittite_corpus/corrections.py`.
 
+### Texts read with their edition
+
+Where TLHdig gives a word several analyses and chooses none, or gives none, the choice is made by hand from the edition of the text, word by word. Such rows have the same columns and statuses as the corrections and are kept one file a text in `hittite_corpus/readings/`. The note of a row names the edition and, where the choice is not plain, the reason. An analysis is taken from the candidates of TLHdig wherever one fits; a new one is written only where none does. A word whose reading or case the edition leaves open gets no row.
+
+- `CTH 106 Bronze Tablet.tsv`: Bo 86/299 after H. Otten, *Die Bronzetafel aus Boğazköy* (StBoT Beiheft 1), 1988. 3,803 analyses, approved 2026-12-25, for the two records of the tablet in TLHdig (`Bo 86_299` and `StBoTB 1`).
+
 ## Translations
 
 The critical editions of the Hethitologie-Portal Mainz divide a text into cola, each with a translation, and say which words of a colon stand on which line of which tablet. `tools/learn_editions.py` has put this into `hittite_corpus/editions.jsonl`. During `setup` each line is compared with the same line of the corpus, and each word gets its colon.
