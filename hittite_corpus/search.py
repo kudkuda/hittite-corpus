@@ -236,13 +236,16 @@ class Corpus:
             args += genres
         if str(q.get("cth") or "").strip():
             ors = []
-            for part in re.split(r"[,;\s]+", str(q["cth"]).strip()):
-                m = re.match(r"^(\d+)(?:[-–](\d+))?$", part)
+            # as people type it: "CTH 291 – 292, 40," with any dash, spaces around it and a comma left at the end
+            text = re.sub(r"\s*[-–—]\s*", "-", re.sub(r"cth", " ", str(q["cth"]), flags=re.I))
+            for part in filter(None, re.split(r"[,;\s]+", text)):
+                m = re.match(r"^(\d{1,6})(?:-(\d{1,6}))?$", part)
                 if not m:
                     raise QueryError(f"CTH: {part}")
                 ors.append("cth BETWEEN ? AND ?")
-                args += [int(m[1]), int(m[2] or m[1])]
-            cond.append("(" + " OR ".join(ors) + ")")
+                args += sorted((int(m[1]), int(m[2] or m[1])))
+            if ors:
+                cond.append("(" + " OR ".join(ors) + ")")
         names = tablet_names(q.get("doc"))
         if not cond and not names:
             return False

@@ -690,6 +690,14 @@ class Database(unittest.TestCase):
     def test_filters(self):
         self.assertEqual(self.count({"form": "nu"}, cth="290-292", genres=["law"])["1"], 1)
         self.assertEqual(self.count({"form": "nu"}, cth="1")["1"], 0)
+        # the numbers as people type them
+        for cth in ("291,", " ,291; ", "290 - 292", "290 – 292", "290—292", "CTH 291", "cth291-292", "292-290", "1, 291"):
+            self.assertEqual(self.count({"form": "nu"}, cth=cth)["1"], 1, cth)
+        self.assertEqual(self.count({"form": "nu"}, cth="1-290, 292")["1"], 0)
+        self.assertEqual(self.count({"form": "nu"}, cth=" , ")["1"], 1)                # nothing asked for
+        for cth in ("abc", "291-", "-291", "1.1", "291..292", "9" * 30):
+            with self.assertRaises(QueryError, msg=cth):
+                self.count({"form": "nu"}, cth=cth)
 
     def test_matching_reading_first(self):
         r = self.c.search({"terms": [{"feats": ["mood:IMP"]}], "levels": [4]})
