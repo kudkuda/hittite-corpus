@@ -56,6 +56,7 @@ CREATE INDEX words_form ON words(form_k);
 CREATE INDEX words_form_exact ON words(form);
 CREATE INDEX loose_key ON loose_forms(key);
 CREATE INDEX links_word ON links(word);
+CREATE INDEX lemma_keys_reading ON lemma_keys(reading);
 CREATE INDEX lines_doc ON lines(doc);
 CREATE INDEX words_same ON words(same) WHERE same IS NOT NULL;
 """

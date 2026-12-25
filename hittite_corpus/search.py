@@ -97,15 +97,23 @@ class Corpus:
 
     # ------------------------------------------------------------ one word
     @staticmethod
-    def _reading_cond(t):
-        """Conditions on the table of readings for one word of the query."""
+    def _reading_cond(t, one=False):
+        """Conditions on the table of readings for one word of the query.
+
+        one: the conditions are for the few readings of one word. Then each reading is looked up in the lists of
+        lemmas and features. Otherwise the lists are read once for the whole corpus, which is the faster way to
+        find all the words, and far too slow a way to look at twenty of them."""
         rcond, rargs = [], []
+
+        def listed(table, cond):
+            return (f"EXISTS (SELECT 1 FROM {table} x WHERE x.reading = readings.id AND {cond})" if one
+                    else f"id IN (SELECT reading FROM {table} WHERE {cond})")
         if t.get("lemma", "").strip():
             # a citation form with variants, pai-/pā- or ti(ya)-, has several keys: the lemma must have them all
             keys = sorted(lemma_keys(t["lemma"])) if re.search(r"[/,()]", t["lemma"]) else []
             for key in keys or [t["lemma"].replace("=", "").strip().strip("-")]:
                 c, a = pattern(key, "key")
-                rcond.append(f"id IN (SELECT reading FROM lemma_keys WHERE {c})")
+                rcond.append(listed("lemma_keys", c))
                 rargs.append(a)
         if t.get("gloss", "").strip():
             rcond.append("gloss_k LIKE ? ESCAPE '\\'")
@@ -121,12 +129,11 @@ class Corpus:
                     raise QueryError("bad feature")
                 group.append(f)
             if group:
-                rcond.append("id IN (SELECT reading FROM feats WHERE "
-                             + " OR ".join(["feat = ?"] * len(group)) + ")")
+                rcond.append(listed("feats", f"feat IN ({','.join('?' * len(group))})"))
                 rargs += group
         slots, mode = Corpus._clitics(t)
         if slots:
-            rcond.append("id IN (SELECT reading FROM feats WHERE feat = 'clitic:ANY') AND chain_fits(tag, cltag, ?)")
+            rcond.append(listed("feats", "feat = 'clitic:ANY'") + " AND chain_fits(tag, cltag, ?)")
             rargs.append("|".join([mode] + [",".join(sorted(x)) for x in slots]))
         return rcond, rargs
 
@@ -472,6 +479,9 @@ class Corpus:
                     tr=tr, editions=[] if tr else self.edition_links(db, d["id"]),
                     clauses=sorted(clauses), lines=shown)
 
+    # the readings of one word that fit the query; CROSS JOIN: begin with the word, not with the lists
+    FITTING = "SELECT readings.* FROM links l CROSS JOIN readings ON readings.id = l.reading WHERE l.word = ? AND "
+
     def render(self, db, lines, found=None, restore=False):
         if not lines:
             return []
@@ -485,12 +495,10 @@ class Corpus:
                 if len(rd[r["word"]]) < 60:
                     rd[r["word"]].append([r["lemma"], r["gloss"], r["tag"], r["clitics"], r["cltag"], r["cls"]])
         for wid, t in (found or {}).items():     # show the readings that match the query first
-            cond, args = self._reading_cond(t)
+            cond, args = self._reading_cond(t, one=True)
             if cond and len(rd[wid]) > 1:
                 good = [[r["lemma"], r["gloss"], r["tag"], r["clitics"], r["cltag"], r["cls"]] for r in db.execute(
-                    "SELECT r.* FROM links l JOIN readings r ON r.id=l.reading WHERE l.word=? AND r.id IN "
-                    f"(SELECT l.reading FROM links l JOIN readings ON id=l.reading WHERE l.word=? AND {' AND '.join(cond)})",
-                    [wid, wid, *args])]
+                    self.FITTING + " AND ".join(cond), [wid, *args])]
                 rd[wid] = (good + [r for r in rd[wid] if r not in good])[:60]
         if self.logograms is None:               # meanings from the glossary for words without analysis
             self.logograms = dictionary.Logograms(db.execute("SELECT list, lemma, gloss, url FROM hfr").fetchall())

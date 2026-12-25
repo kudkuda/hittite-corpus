@@ -704,6 +704,24 @@ class Database(unittest.TestCase):
         w = [w for l in r["hits"][0]["lines"] for w in l["words"] if w["id"] in r["hits"][0]["ids"]][0]
         self.assertEqual(w["read"][0][2], "2SG.IMP")
 
+    def test_fitting_readings_of_a_word_are_looked_up(self):
+        # A page of hits asks twenty times which readings of a word fit the query. Each time the lists of lemmas and
+        # features of the whole corpus were read through: 1 s for a page instead of 20 ms
+        for t in ({"lemma": "halzai"}, {"lemma": "ḫalzai-/ḫalziya-"}, {"lemma": "h*"}, {"feats": ["tense:PRS", ["case:NOM", "mood:IMP"]]},
+                  {"clitics": {"slots": [["PPRO"]], "mode": "order"}}, {"lemma": "nu", "tag": "CONN*", "gloss": "ruf", "feats": ["pos:V"]}):
+            cond, args = Corpus._reading_cond(t, one=True)
+            db = self.c.connect()
+            try:
+                plan = [r[3] for r in db.execute("EXPLAIN QUERY PLAN " + Corpus.FITTING + " AND ".join(cond), [1, *args])]
+                self.assertFalse([p for p in plan if p.startswith("SCAN")], t)
+                # the same readings as the conditions for the whole corpus give
+                whole, wargs = Corpus._reading_cond(t)
+                for w, in db.execute("SELECT id FROM words").fetchall():
+                    self.assertEqual([r["id"] for r in db.execute(Corpus.FITTING + " AND ".join(cond), [w, *args])],
+                                     [r["id"] for r in db.execute(Corpus.FITTING + " AND ".join(whole), [w, *wargs])], (t, w))
+            finally:
+                db.close()
+
     def test_word_properties(self):
         self.assertEqual(self.count({"place": "first"})["1"], 2)
         self.assertEqual(self.count({"script": "part"})["1"], 1)
