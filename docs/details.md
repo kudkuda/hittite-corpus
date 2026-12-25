@@ -135,6 +135,6 @@ The critical editions of the Hethitologie-Portal Mainz divide a text into cola, 
 | `hittite_corpus/server.py`, `web/` | the server (127.0.0.1 only, unless started with `--site`) and the page |
 | `hittite_corpus/journal.py` | the log of queries of the public website |
 | `Dockerfile`, `deploy/` | the public website, see [deploy.md](deploy.md) |
-| `tools/` | scripts that made the tables above. You need them only for a new version of the sources. `learn_chd.py` and `learn_kloekhorst.py` require PyMuPDF. `find_unmarked.py` lists logograms that TLHdig left without a mark |
+| `tools/` | scripts that made the tables above. You need them only for a new version of the sources. `learn_chd.py` and `learn_kloekhorst.py` require PyMuPDF. `find_unmarked.py` lists logograms that TLHdig left without a mark. `search_fuzz.py` checks the search itself: it asks random queries and compares each answer with what `search_oracle.py` finds by going through all the words |
 
 Tests: `python3 -m unittest discover tests`
