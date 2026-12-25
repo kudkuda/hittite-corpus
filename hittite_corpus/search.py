@@ -692,6 +692,9 @@ class Corpus:
             db.close()
 
 
+STARS = 3, 20                                    # so many * in one tablet number, so many numbers with a * in the filter
+
+
 def tablet_names(text):
     """The filter by tablet -> a pattern for docs.name_k, or None. Several numbers go with commas.
 
@@ -700,14 +703,21 @@ def tablet_names(text):
     """
     if not isinstance(text, (str, type(None))):
         raise QueryError("tablet")
-    alts = []
+    alts, stars = [], 0
     for part in re.split(r"[,;]+", fold(text or "").lower()):
         # the space between the series and the number is optional: kbo3.22
-        words = [re.escape(w).replace(r"\*", ".*").replace(r"\?", ".")
-                 for w in re.sub(r"(?<=[^\W\d_])(?=\d)", " ", part).split()]
-        if words:
-            alts.append(r"\s*".join(words))
-    return re.compile(r"(?<![^\W_])(?:" + "|".join(alts) + r")(?![^\W_])", re.S) if alts else None
+        words = re.sub(r"(?<=[^\W\d_])(?=\d)", " ", part).split()
+        if not words:
+            continue
+        # The pattern must not make the search try the same thing in many ways: "*******x" took hours.
+        # So a run of * and ? is one piece, "so many characters or more", and a space next to * means nothing.
+        pieces = re.findall(r"[*?]*\*[*?]*|\?| |[^*? ]+", re.sub(r" ?\*[* ]*", "*", " ".join(words)))
+        stars += any("*" in x for x in pieces)
+        if sum("*" in x for x in pieces) > STARS[0] or stars > STARS[1]:
+            raise QueryError("tablet: too many *")
+        alts.append("".join(".{%d,}" % x.count("?") if "*" in x else "." if x == "?" else r"\s*" if x == " "
+                            else re.escape(x) for x in pieces))
+    return re.compile(r"(?<![^\W_])(?:" + "|".join(dict.fromkeys(alts)) + r")(?![^\W_])", re.S) if alts else None
 
 
 def akkadograms(db):

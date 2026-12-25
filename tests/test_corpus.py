@@ -7,6 +7,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+import time
 import unicodedata
 import unittest
 import urllib.error
@@ -921,6 +922,18 @@ class Database(unittest.TestCase):
         self.assertIsNone(tablet_names(None))
         with self.assertRaises(QueryError):
             tablet_names(5)
+        # many * and ? in a row are one "anything": with ".*.*.*.*.*.*.*" the answer took hours, and a public site stood still
+        long = "kub 1.1 (" + "sumerisch-akkadisch-hethitisch; " * 3 + ")"
+        for doc, want in {"*******1": True, "KUB *?*?*?*?*?*?*?*?*?~": False, "* * * * * * * * *~": False, "KUB ?*?.1 (*)": True,
+                          "kub ??* ?*?~": False, "kub**?**(*)": True, "*?.1*, *******~": True}.items():
+            started = time.monotonic()
+            self.assertEqual(bool(tablet_names(doc).search(long)), want, doc)
+            self.assertLess(time.monotonic() - started, 1, doc)
+        self.assertEqual(find("K*?*o **3.2?"), ["KBo 3.22"])
+        self.assertEqual(find("* * *"), sorted(names))
+        for doc in ("*a*a*a*a*", ", ".join(["KUB *"] * 21)):          # nobody needs these, and they would still be slow
+            with self.assertRaises(QueryError, msg=doc):
+                tablet_names(doc)
 
     def far(self):
         """Two words 59 lines apart and two more next to each other."""
