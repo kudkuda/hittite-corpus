@@ -682,6 +682,14 @@ class Database(unittest.TestCase):
         self.assertEqual(sum(self.count(dict(b), dict(a, min=1, max=1), unit="doc").values()), 1)
         self.assertEqual(sum(self.count(dict(b), dict(a, min=1, max=1), unit="clause", anyorder=True).values()), 1)
 
+    def test_meaning(self):
+        self.assertEqual(self.count({"gloss": "König"})["1"], 1)
+        self.assertEqual(self.count({"gloss": "konig"})["1"], 1)                  # a part of the meaning, any case, no umlaut
+        self.assertEqual(self.count({"gloss": "ruf"}), {"1": 1, "2": 0, "3": 1, "4": 0})
+        # * and ? mean here what they mean in the other fields; % and _ are plain characters
+        for gloss, n in {"k?nig": 1, "k*g": 1, "k??nig": 0, "r?f*n": 1, "k_nig": 0, "k%g": 0, "????????": 0}.items():
+            self.assertEqual(self.count({"gloss": gloss})["1"], n, gloss)
+
     def test_form_case_and_wildcard(self):
         self.assertEqual(self.count({"form": "LUGAL*"})["1"], 1)
         self.assertEqual(self.count({"form": "Lugal*"})["1"], 0)

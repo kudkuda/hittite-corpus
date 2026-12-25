@@ -118,7 +118,7 @@ class Corpus:
         if t.get("gloss", "").strip():
             rcond.append("gloss_k LIKE ? ESCAPE '\\'")
             g = fold(t["gloss"].strip()).lower()
-            rargs.append("%" + re.sub(r"([%_\\])", r"\\\1", g).replace("*", "%") + "%")
+            rargs.append("%" + re.sub(r"([%_\\])", r"\\\1", g).replace("*", "%").replace("?", "_") + "%")
         if t.get("tag", "").strip():
             rcond.append("tag GLOB ?")
             rargs.append(t["tag"].strip().replace("[", "[[]"))
