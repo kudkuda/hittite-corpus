@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import socket
 import sqlite3
 import sys
 import tempfile
@@ -1053,6 +1054,28 @@ class Database(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_many_visitors_at_once(self):
+        # the queue of connections that wait to be taken had 5 places: with 24 visitors at once some were turned away
+        srv = make_server(self.db, 0)                 # it listens, and nobody takes the connections yet
+        waiting = []
+        try:
+            for _ in range(40):
+                s = socket.create_connection(srv.server_address, timeout=3)
+                s.sendall(b"GET /api/info HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
+                waiting.append(s)
+        except OSError as e:
+            self.fail(f"connection {len(waiting) + 1} of 40 was not taken: {e}")
+        finally:
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                for s in waiting:
+                    self.assertTrue(s.recv(100).startswith(b"HTTP/1.0 200"))
+            finally:
+                for s in waiting:
+                    s.close()
+                srv.shutdown()
+                srv.server_close()
 
     def test_limits(self):
         word = {"form": "*a*"}

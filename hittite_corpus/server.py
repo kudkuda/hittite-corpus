@@ -189,6 +189,10 @@ class Handler(BaseHTTPRequestHandler):
             return ("\ufeff" + buf.getvalue(), "text/csv", 200, [("Content-Disposition", 'attachment; filename="hittite.csv"')])
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128                     # connections that wait to be taken; with the usual 5 some visitors of many were turned away
+
+
 def make_server(db, port, site=None, bind="127.0.0.1", log=None):
     """site: the name of a public site, such as hittite.example.org; None on your own computer
     log: the folder for the log of queries; None: no log"""
@@ -200,7 +204,7 @@ def make_server(db, port, site=None, bind="127.0.0.1", log=None):
                     "public": bool(site), "export": Limits.export if site else None,
                     # the thesis is open access, but it is not ours to publish
                     "kloekhorst": None if site else saved_pdf(os.path.dirname(os.path.abspath(db)))}
-    return ThreadingHTTPServer((bind, port), Handler)
+    return Server((bind, port), Handler)
 
 
 def serve(db, port, browser=True, site=None, bind="127.0.0.1", log=None):
