@@ -18,7 +18,7 @@ from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from hittite_corpus import build, corrections, dictionary, editions  # noqa: E402
 from hittite_corpus.clitics import chains, fits, kinds  # noqa: E402
-from hittite_corpus.journal import Journal, describe, read, report  # noqa: E402
+from hittite_corpus.journal import Journal, describe, read, report, trouble  # noqa: E402
 from hittite_corpus.morph import bound, features, form_query, lemma_keys, loose, parse_record, plene, readings, spelling  # noqa: E402
 from hittite_corpus.parse import SIGNS, parse  # noqa: E402
 from hittite_corpus.search import Corpus, Limits, QueryError, tablet_names  # noqa: E402
@@ -988,24 +988,49 @@ class Database(unittest.TestCase):
                 ask("search", {"terms": []})
                 ask("signs", {"text": "nu"})
                 ask("document", {"id": 1})
+                ask("dictionaries", {"word": 1})
+                ask("document", {"id": "x"})                                                # the page sends no such query
+                corpus = srv.RequestHandlerClass.corpus
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    corpus.search = lambda q: 1 / 0                                         # a mistake of the program
+                    self.assertEqual(ask("search", {**nu, "seed": 9}), '{"error": "internal"}')
+                    corpus.search = lambda q: (_ for _ in ()).throw(sqlite3.DatabaseError("disk"))
+                    self.assertEqual(ask("search", {**nu, "seed": 10}), '{"error": "database: disk"}')
+                    corpus.search = lambda q: (_ for _ in ()).throw(sqlite3.OperationalError("interrupted"))
+                    self.assertEqual(ask("search", {**nu, "seed": 7, "page": 3}), '{"error": "limit:time"}')
+                    del corpus.search
+                self.assertIn("ZeroDivisionError", err.getvalue())                          # the whole of it for docker compose logs
                 srv.RequestHandlerClass.guard.burst = 0                                     # refused, not written
                 self.assertIn("limit:rate", ask("search", nu, "6.6.6.6"))
             finally:
                 srv.shutdown()
                 srv.server_close()
             log = list(read(folder))
-            self.assertEqual([x["kind"] for x in log], ["search", "search", "search", "stats", "export", "search"])
+            self.assertEqual([x["kind"] for x in log], ["search", "search", "search", "stats", "export", "search", "document",
+                                                        "dictionary", "document", "search", "search", "search"])
             self.assertEqual(log[0]["hits"], total)
             self.assertEqual(log[0]["q"], {"terms": [{"lemma": "nu"}], "unit": "clause", "seed": 7, "page": 1})
             self.assertEqual(log[5]["error"], "1–5 words")
+            self.assertNotIn("fault", log[5])
+            self.assertTrue("q" not in log[6] and "q" not in log[7] and log[6]["ms"] >= 0)  # which text it was is not written
+            self.assertEqual(log[8]["q"], {"id": "x"})                                      # unless it failed
+            self.assertRegex(log[8]["fault"], r"^ValueError: .* \(server\.py:\d+ answer\)$")
+            self.assertRegex(log[9]["fault"], r"^ZeroDivisionError: division by zero \(server\.py:\d+ answer\)$")  # the last place in the program
+            self.assertEqual(log[9]["error"], "internal")
+            self.assertEqual([trouble(x) for x in log], [None] * 5 + ["query", None, None, "odd", "fault", "fault", "limit"])
             name, = os.listdir(folder)
             with open(os.path.join(folder, name), encoding="utf-8") as f:
                 text = f.read()
             for secret in ("5.6.7.8", "6.6.6.6", "127.0.0.1", "Secret"):
                 self.assertNotIn(secret, text)
             out = "\n".join(report(folder))
-            self.assertIn("queries: 3, с ошибкой / with an error: 1", out)
-            self.assertIn("     2  lemma=nu | unit=clause", out)
+            self.assertIn("queries: 5\n", out)                                              # the third page of a query is not one
+            self.assertIn("texts opened: 2, словарей / dictionary entries: 1", out)
+            self.assertIn("fault 2, возможный сбой / possible fault 1, лимит / limit 1, в запросе / in the query 1\n  limit:time 1", out)
+            self.assertRegex(out, r"faults: time, what happened, query\n\S+ \S+  DatabaseError: disk \(.*\)  search lemma=nu \| unit=clause\n"
+                                  r"\S+ \S+  ZeroDivisionError: division by zero \(.*\)  search lemma=nu")
+            self.assertRegex(out, r"slowest: time, duration, outcome, query\n\S+ \S+ +\d+\.\d s +")
+            self.assertIn("     4  lemma=nu | unit=clause", out)
         srv = make_server(self.db, 0, "example.org")                                        # without the log
         srv.server_close()
         self.assertIsNone(srv.RequestHandlerClass.journal)

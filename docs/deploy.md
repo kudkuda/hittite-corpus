@@ -27,8 +27,8 @@ If the build stops at the download, run the last command again: what has been do
 | To do | Command, in the folder `deploy` |
 |---|---|
 | See if it works | `docker compose ps`: the service `search` must be “healthy” |
-| See the queries | `docker compose exec search python3 hittite.py log /log`, see [below](#log-of-queries) |
-| Read the messages | `docker compose logs` |
+| See the queries, the errors and the slow answers | `docker compose exec search python3 hittite.py log /log`, see [below](#log-of-queries) |
+| Read the messages | `docker compose logs`. They are lost when the program is updated |
 | Update the program | `git pull && docker compose up -d --build`. It takes under a minute; the database is built again (six minutes) only if the files it is built from have changed |
 | Update the glossary | `docker builder prune -a`, then `docker compose build --no-cache && docker compose up -d` |
 | Stop | `docker compose down` |
@@ -54,13 +54,24 @@ The program must not be reachable past the proxy, because it takes the visitor�
 
 ## Log of queries
 
-The program writes down every search, frequency list and CSV: the time (UTC), the query, the number of hits (not for a CSV), how long the answer took and the error, if there was one. It writes nothing about the visitor. Requests refused because one visitor sent too many are not written down.
+The program writes down every search, frequency list and CSV: the time (UTC), the query, the number of hits (not for a CSV), how long the answer took and the error, if there was one. For a text or a dictionary window that was opened it writes the time and how long it took; which text or word it was, only if it failed. It writes nothing about the visitor. Requests refused because one visitor sent too many are not written down.
 
 ```
 docker compose exec -e TZ=Asia/Nicosia search python3 hittite.py log /log --days 7
 ```
 
-This shows how many queries there were on each day, the most frequent and the latest ones. Turning the pages of the hits or changing their order does not count as a new query. `TZ` is your time zone, `--days` is 30 if you leave it out, and `--last 100` makes the lists longer.
+This shows how many queries there were, what went wrong, how long the answers took, the slowest answers, the queries of each day, the most frequent and the latest ones. Turning the pages of the hits or changing their order does not count as a new query, but its errors and its time are counted. `TZ` is your time zone, `--days` is 30 if you leave it out, and `--last 100` makes the lists longer.
+
+The errors are counted in four groups:
+
+| Group | What it is | What to do |
+|---|---|---|
+| fault | A mistake of the program or of the database. The visitor saw “An error in the program” | Look at the list of faults: it gives the error and the file, line and function where it happened, such as `KeyError: 'x' (search.py:312 hits)`, and the query. The whole message is in `docker compose logs` until the next update |
+| possible fault | The program stumbled over a query. The page sends no such queries, so it is a mistake of the program or a query that somebody wrote by hand | The same list |
+| limit | A [limit](#limits) stopped the query: `limit:time`, `limit:rows`, `limit:export`, `limit:busy` | Many of `limit:busy` mean that the site has more visitors than it can serve |
+| in the query | The visitor’s mistake, such as an empty field | Nothing |
+
+The time of an answer includes the wait for a turn. A query that is cut off after 20 s of work of the database is in the log as `limit:time`. A query during which the program was killed or stopped is not in the log: the line is written when the answer is ready.
 
 The files are in the volume `query_log`, one a month, with one JSON object on a line. To copy them: `docker compose cp search:/log ./log`. They stay when the program is updated or stopped; `docker compose down -v` deletes them. A file takes up to 100 MB; when it is full, nothing more is written until the next month.
 

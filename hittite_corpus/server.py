@@ -13,13 +13,14 @@ import sqlite3
 import sys
 import threading
 import time
+import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from .dictionary import saved_pdf
 from .genres import GENRES
-from .journal import KINDS, Journal
+from .journal import KINDS, OPENED, Journal, place
 from .parse import SIGNS
 from .search import Corpus, Limits, QueryError
 
@@ -72,6 +73,8 @@ class Handler(BaseHTTPRequestHandler):
     guard = None
     journal = None                               # log of the queries
     asked = None                                 # the query to write there: (kind, query, time)
+    fault = None                                 # a mistake of the program in this answer, for the log
+    begun = False                                # the answer is on its way
     server_version = "hittite-corpus"
 
     def log_message(self, *a):
@@ -81,9 +84,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.asked:
             (kind, q, then), self.asked = self.asked, None
             result = body if isinstance(body, dict) else {}       # a CSV has no number of hits
-            self.journal.write(kind, q, round((time.monotonic() - then) * 1000), result.get("total"), result.get("error"))
+            if kind in OPENED and "error" not in result:
+                q = None
+            self.journal.write(kind, q, round((time.monotonic() - then) * 1000), result.get("total"),
+                               result.get("error"), self.fault)
         if not isinstance(body, bytes):
             body = (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)).encode()
+        self.begun = True
         self.send_response(status)
         self.send_header("Content-Type", ctype if ctype in ("image/png", "image/x-icon", "font/woff2") else ctype + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -140,6 +147,8 @@ class Handler(BaseHTTPRequestHandler):
         except QueryError as e:
             self.send({"error": str(e)}, status=400)
         except (ValueError, TypeError, AttributeError, LookupError, OverflowError, RecursionError) as e:
+            # a query that the page cannot send, or a mistake of ours: the log tells where it happened
+            self.fault = place(e)
             self.send({"error": f"query: {e}"}, status=400)
         except (BrokenPipeError, ConnectionResetError):
             pass
@@ -148,7 +157,13 @@ class Handler(BaseHTTPRequestHandler):
         except sqlite3.Error as e:
             if str(e) == "interrupted":
                 return self.send({"error": "limit:time"}, status=400)
+            self.fault = place(e)
             self.send({"error": f"database: {e}"}, status=500)
+        except Exception as e:                                    # a mistake of ours: the visitor gets an answer all the same
+            traceback.print_exc()
+            self.fault = place(e)
+            if not self.begun:
+                self.send({"error": "internal"}, status=500)
 
     def answer(self, path, q):
         """Arguments of send() for a request to the API, or None if there is no such request."""
