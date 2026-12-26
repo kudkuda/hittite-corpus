@@ -59,7 +59,7 @@ To run the search as a public website, see [docs/deploy.md](docs/deploy.md).
 
 ## The search form
 
-A query consists of one to five **words**. For each word you fill in any of the fields below; all the fields you fill in must hold at once. Press “Search” or Enter. “How to search” at the top of the page opens the same help inside the program.
+A query consists of one to five **words**. For each word you fill in any of the fields below; all the fields you fill in must hold at once. Press “Search” or Enter. A “?” next to an option opens a short explanation of it.
 
 General rules for text fields:
 
@@ -76,7 +76,7 @@ General rules for text fields:
 | **Lemma** | All forms of a dictionary word, as TLHdig writes it. `pai-` finds every lemma with this stem, the whole citation form `pai-/pā-` only this lemma | `pai-`, `halzai-`, `LUGAL` |
 | **Form** | The word in bound transcription. The corpus writes *anta*, *tai*, *paizi*, *appa*; you may also type `anda`, `dai`, `paizzi`, `āppa` | `*anzi` finds every form ending in *-anzi* |
 | **Transliteration** | The word sign by sign | `ši-pa-an-*` |
-| **form in any spelling** (tick box) | Makes “Form” ignore double letters and the difference of *e*/*i* and *w*/*u*. It ignores diacritics and may join different words | `šipanti` also finds *ši-ip-pa-an-ti* |
+| **ignore spelling variants** (tick box) | Without it “Form” must be as the corpus writes it, apart from the habits of transcription above (`anda` for `anta`). With it single and double letters, *e*/*i* and *w*/*u* count as the same. It ignores diacritics and may join different words | `šipanti` also finds *ši-ip-pa-an-ti* |
 
 ### Row 2: grammar
 
@@ -212,7 +212,7 @@ In the results a boundary from the corpus is a solid bar and a restored one is d
 |---|---|
 | All forms of the verb *ḫalzai-* | Lemma: `halzai-` |
 | Forms in *-anzi* | Form: `*anzi` |
-| *šipanti* in any spelling, such as *ši-ip-pa-an-ti* | Form: `šipanti`, and tick “form in any spelling” |
+| *šipanti* in any spelling, such as *ši-ip-pa-an-ti* | Form: `šipanti`, and tick “ignore spelling variants” |
 | Spellings that begin with *ši-pa-an-* | Transliteration: `ši-pa-an-*` |
 | Medio-passive imperatives | Tense, verb form: imperative and medio-passive |
 | Participles and infinitives of *pai-* | Lemma: `pai-`. Tense, verb form: participle and infinitive |

@@ -13,10 +13,9 @@
 <body>
 <header>
   <h1 id="title"></h1>
-  <div class="right"><button id="helpbtn" type="button" class="link"></button><button id="langbtn" type="button" class="link"></button></div>
+  <div class="right"><button id="langbtn" type="button" class="link"></button></div>
 </header>
 <main>
-  <section id="help" hidden></section>
   <form id="form" autocomplete="off">
     <div id="terms"></div>
     <div class="row">
@@ -40,8 +39,8 @@
       <button type="button" id="reset" class="link" data-t="reset"></button>
       <label><span data-t="order"></span> <select id="order"></select></label>
       <label><span data-t="context"></span> <select id="context"></select></label>
-      <label><input type="checkbox" id="restore" checked> <span data-t="restore"></span></label>
-      <label id="oursbox"><input type="checkbox" id="ours" checked> <span data-t="useOurs"></span></label>
+      <span class="opt"><label><input type="checkbox" id="restore" checked> <span data-t="restore"></span></label><button type="button" class="q" data-q="qRestore" aria-expanded="false">?</button></span>
+      <span class="opt"><label id="oursbox"><input type="checkbox" id="ours" checked> <span data-t="useOurs"></span></label><button type="button" class="q" data-q="qOurs" aria-expanded="false">?</button></span>
     </div>
     <div class="row">
       <label><input type="checkbox" id="cunei"> <span data-t="cunei"></span></label>
@@ -62,6 +61,7 @@
 <dialog id="dlg"><button type="button" id="dlgx" aria-label="×">×</button><div id="dlgbody"></div></dialog>
 <footer id="foot"></footer>
 <div id="tip" role="tooltip" hidden></div>
+<div id="pop" hidden></div>
 <script src="tags.js"></script>
 <script src="clitics.js"></script>
 <script src="app.js"></script>

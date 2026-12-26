@@ -82,7 +82,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .scroll{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card)}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);width:min(900px,94vw);max-height:86vh;overflow:auto;padding:16px}
 #dlgx{float:right;border:0;background:none;font-size:1.5rem;line-height:1}
-#help{border:1px solid var(--line);border-radius:8px;padding:4px 16px;background:var(--card);margin-bottom:12px}
+.q{width:1.25rem;height:1.25rem;padding:0;border:1px solid var(--mut);border-radius:50%;background:none;color:var(--mut);font-size:.75rem;font-weight:600;line-height:1;flex:none}
+.opt{display:inline-flex;align-items:center;gap:7px;max-width:100%}
+.q:hover,.q[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
+#pop{position:absolute;z-index:8;width:min(360px,calc(100vw - 16px));background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.14);padding:10px 12px;font-size:.88rem;line-height:1.4}
 footer{color:var(--mut);font-size:.85rem;padding-top:18px;padding-bottom:30px}
 footer a{color:inherit}
 code{background:var(--clause);padding:0 4px;border-radius:3px}
@@ -116,7 +119,6 @@ select,.multi summary{appearance:none;-webkit-appearance:none;padding-right:26px
 @media(min-width:900px){.group{grid-column:span 5;grid-template-columns:subgrid}}
 .grid input:is([data-k=lemma],[data-k=form],[data-k=translit])::placeholder{font-style:italic}
 sup{font-style:normal}
-.public .local,body:not(.public) .site{display:none}
 
 .copy { margin: .5em 0 0; padding-left: .8em; border-left: 3px solid color-mix(in srgb, currentColor 25%, transparent); }
 .copy > p { margin: 0 0 .2em; }
