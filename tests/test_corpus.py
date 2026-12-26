@@ -157,6 +157,12 @@ class Files(unittest.TestCase):
         self.assertEqual([w["form"] for w in doc.words], ["nu", "LUGALuš", "ḫalzai", "naš", "ḫalzai"])
         self.assertEqual([w["restored"] for w in doc.words], [0, 0, 1, 0, 0])
         self.assertNotEqual(doc.words[2]["clause"], doc.words[3]["clause"])
+        # "[" left open at the end of a line (KBo 5.13 Vs. I 10′) does not make the next lines restored
+        body = ('<lb lnr="1"/><w>na-an</w> <w><del_in/></w><lb lnr="2"/><w>na-an</w> <w>pa-it</w>'
+                '<lb lnr="3"/><w>nu</w><lb lnr="4"/><w>e-eš-t<del_in/>a</w> <w>m<del_fin/>a-an</w> <w>nu</w>'
+                '<lb lnr="5"/><w><del_in/>nu</w><lb lnr="6"/><w>pa-i<del_fin/>t</w> <w>nu</w>')
+        doc, _ = parse(XML.replace(XML[XML.index("<lb"):XML.index("</text>")], body).encode())
+        self.assertEqual([w["restored"] for w in doc.words], [0, 0, 0, 0, 1, 1, 0, 2, 1, 0])
 
     def places(self, body):
         doc, _ = parse(f'<t><lb lnr="1" lg="Hit"/>{body}</t>'.encode())

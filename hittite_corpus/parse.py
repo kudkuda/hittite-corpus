@@ -363,8 +363,10 @@ class Reader:
         inner = [i for i, x in enumerate(self.line) if not (isinstance(x, tuple) and x[0] == "c")]
         lost_before = inner[0] if inner and first == "del_fin" else None
         lost_after = inner[-1] if inner and dels and dels[-1] == "del_in" else None
-        if first:
-            self.deleted = first == "del_fin"
+        # A line is inside a lacuna at its start only if its own first bracket is "]". TLHdig does not close
+        # the "[" that ends a line where the edge is lost, and a line that has no bracket of its own is
+        # preserved text: the open "[" does not run on into it
+        self.deleted = first == "del_fin"
         idx, pre = len(self.doc.lines), ""
         for i, x in enumerate(self.line):
             self.events = []
