@@ -247,6 +247,30 @@ class Files(unittest.TestCase):
         self.assertEqual([x[1] for x in run(f"{lu} {verb} {lu}")], [0] * 3)
         self.assertEqual([x[1] for x in run(f"{lu} {takku} {lu}", "Akk")], [0] * 3)                  # not a Hittite passage
 
+    def test_boundaries_go_by_our_analyses(self):
+        # šu-uš has no analysis in the source, or several candidates; the editor reads it as the connective
+        # with a pronoun, and the clause begins there. The verb before an enclitic word may be ours as well.
+        def w(form, *tags, sel=""):
+            mrp = " ".join(f'mrp{i}="{t}"' for i, t in enumerate(tags, 1))
+            return f'<w trans="{form}" mrp0sel="{sel}" {mrp}>{form}</w>'
+        lu, pai, sus = w("LÚ", "LÚ@Mann@NOM.SG(UNM)@@", sel="1"), w("pai", "pai-@geben@3SG.PRS@@", sel="1"), w("šuš")
+        das = w("dāš", "dā-@nehmen@3SG.PST@@", "dāš@x@NOM.SG.C@@")
+        luma = w("LÚma", "LÚ@Mann@NOM.SG(UNM)@@ += ma@CNJctr@", sel="1")
+        row = lambda word, was, new: corrections.Correction("ok", "f", "1", word, "", was, new, "")
+        conn, verb = row("šuš", "", "šu@@CONNs@@ += uš@PPRO.3PL.C.ACC@"), row("dāš", "dā-@nehmen@3SG.PST", "dā-@nehmen@3SG.PST@@")
+
+        def run(body, *ours):
+            doc, _ = parse(f'<t><lb lnr="1" lg="Hit"/>{body}</t>'.encode(), ours=ours)
+            self.assertEqual((len(doc.ours), doc.lost), (len(ours), []))
+            return [x["added"] for x in doc.words]
+        self.assertEqual(run(f"{lu} {pai} {sus} {pai}"), [0] * 4)
+        self.assertEqual(run(f"{lu} {pai} {sus} {pai}", conn), [0, 0, 1, 0])
+        self.assertEqual(run(f"{lu} {das} {luma} {pai}"), [0] * 4)               # a verb or a noun: not known
+        self.assertEqual(run(f"{lu} {das} {luma} {pai}", verb), [0, 0, 1, 0])
+        self.assertEqual(run(f"<clb/>{lu} {pai}<clb/>{sus} {pai}<clb/>", conn), [0] * 4)     # marked in the source
+        doc, _ = parse(f'<t><lb lnr="1" lg="Hit"/>{lu}</t>'.encode(), ours=[conn])
+        self.assertEqual((doc.ours, doc.lost), ({}, [conn]))                     # a row that fits no word is reported
+
     def test_place_lacuna(self):
         nu, pai = '<w trans="nu">nu</w>', '<w trans="pai">pai</w>'
         for gap in ('<w><del_in/></w><w><space c="3"/></w><w><del_fin/></w>', "<w><del_in/><del_fin/></w>",

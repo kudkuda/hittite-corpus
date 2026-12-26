@@ -110,12 +110,12 @@ def progress(done, total):
 
 # ---------------------------------------------------------------- building
 _zip = _table = _chains = None
-_marks = {}
+_marks, _ours = {}, {}
 
 
-def _open(path, marks=None, table=None, chains=None):
-    global _zip, _marks, _table, _chains
-    _zip, _marks, _table, _chains = zipfile.ZipFile(path), marks or {}, table, chains
+def _open(path, marks=None, table=None, chains=None, ours=None):
+    global _zip, _marks, _table, _chains, _ours
+    _zip, _marks, _table, _chains, _ours = zipfile.ZipFile(path), marks or {}, table, chains, ours or {}
 
 
 def file_key(name):
@@ -150,10 +150,10 @@ def spelling_table(zip_path, names, jobs=None):
 
 
 def _work(name):
-    doc, ok = parse(_zip.read(name), _marks.get(file_key(name), ()), _table, _chains)
+    doc, ok = parse(_zip.read(name), _marks.get(file_key(name), ()), _table, _chains, _ours.get(file_key(name), ()))
     # 1 well-formed, 2 damaged and repaired, 0 damaged and read leniently
     return (name, doc.name, doc.manuscripts, doc.lines, doc.words, doc.n_clb, 1 if ok else 2 if doc.repaired else 0,
-            doc.marked)
+            doc.marked, doc.ours, doc.lost)
 
 
 def corpus_files(path):
@@ -290,9 +290,9 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     wid = lid = cid = cid2 = pid = 0
     print(f"Строю базу / building the database: {len(names)} files")
     table = spelling_table(zip_path, names, jobs)
-    with mp.Pool(jobs, _open, (zip_path, marks, table, chain_table(table))) as pool:
+    with mp.Pool(jobs, _open, (zip_path, marks, table, chain_table(table), corrected)) as pool:
         for did, res in enumerate(pool.imap(_work, names, chunksize=24), 1):
-            name, title, mss, lines, words, n_clb, ok, marked = res
+            name, title, mss, lines, words, n_clb, ok, marked, ours, missed = res
             unmarked -= set(marked)
             folder, base = name.rsplit("/", 2)[-2:]
             m = re.match(r"CTH (\d+)(?:.*_XML_?(.*))?", folder)
@@ -309,8 +309,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                         len(words), n_clb if use_cl else 0, int(ok)))
             db.executemany("INSERT INTO lines VALUES(?,?,?,?)",
                            [(lid + i, did, line_label(l, mss), t) for i, (l, t) in enumerate(lines, 1)])
-            ours, missed = corrections.apply(corrected.pop(f"{folder}/{base[:-4]}", ()),
-                                             [line_label(l, mss) for l, _ in lines], words)
+            corrected.pop(file_key(name), None)      # laid over the words in parse(), before the clauses are restored
             lost += missed
             stat["corrections"] += len(ours)
             db.executemany("INSERT INTO corrections VALUES(?,?,?,?)", [(wid + i + 1, *x) for i, x in ours.items()])

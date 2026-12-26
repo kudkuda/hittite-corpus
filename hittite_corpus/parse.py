@@ -10,7 +10,7 @@ from xml.parsers import expat
 from .clitics import chains, kinds
 from .signs import Table
 from .morph import Reading, bound, features, plene, preposition, readings
-from . import writing
+from . import corrections, writing
 
 LANG = {"Hit": "Hit", "Hittite": "Hit", "Akk": "Akk", "Hur": "Hur", "Hat": "Hat", "Hattian": "Hat",
         "Luw": "Luw", "HLuw": "Luw", "Lu": "Luw", "Sum": "Sum", "Pal": "Pal"}
@@ -180,9 +180,15 @@ def _traits(r):
             "verbform:FIN" in features(r))
 
 
+def _chosen(x):
+    """The readings of a word that say where the clauses are: ours, if the editor wrote one for it"""
+    return x.get("ours") or x["readings"]
+
+
 def restore(stream):
     """Add the clause boundaries that are plainly missing in a Hittite text: before nu, ta, šu, and before a
     word with a Wackernagel enclitic that stands right after a finite verb. All the readings must agree.
+    A word that has our analysis ("ours", see corrections.py) goes by it: the editor chose it.
     Also before takku 'if'. Its spelling has automatic candidates as a verb wherever the editors chose nothing,
     so one reading as the conjunction is enough; a gloss wedge right before it goes with it.
 
@@ -210,11 +216,11 @@ def restore(stream):
         if not x["readings"] and x["translit"].strip("?!() ") in ("𒀹", "𒑱"):
             last, wedge, marked, near, start = x, (len(out) - 1, marked), False, True, None
             continue
-        if x["lang"] == "Hit" and x["readings"] and not marked:
-            conn, wack, _ = (all(t) for t in zip(*map(_traits, x["readings"])))
-            after_verb = near and last["lang"] == "Hit" and last["readings"] and all(
-                _traits(r)[2] for r in last["readings"])
-            takku = any(r.lemma == "takku" and r.tag == "CNJ" for r in x["readings"])
+        here, before = _chosen(x), _chosen(last) if last else []
+        if x["lang"] == "Hit" and here and not marked:
+            conn, wack, _ = (all(t) for t in zip(*map(_traits, here)))
+            after_verb = near and last["lang"] == "Hit" and before and all(_traits(r)[2] for r in before)
+            takku = any(r.lemma == "takku" and r.tag == "CNJ" for r in here)
             if takku and wedge and wedge[0] == start - 1:
                 start, takku = wedge[0], not wedge[1]        # the boundary is before the wedge, if it is not there already
                 conn = wack = False
@@ -788,7 +794,7 @@ def transfer(stream, table, chains_=None):
             x["copied"] = how + ("" if _whole(x) else ",damaged")
 
 
-def parse(data, marks=(), table=None, chains_=None):
+def parse(data, marks=(), table=None, chains_=None, ours=()):
     """bytes -> (Doc, well_formed). A damaged file is repaired first, see doc.repaired; if that does not help,
     it is read leniently. marks: our marks of logograms for this file, see writing.py; table, chains_: see transfer()."""
     def strict(data):
@@ -819,5 +825,9 @@ def parse(data, marks=(), table=None, chains_=None):
     if table:
         transfer(r.doc.stream, table, chains_)
     set_places(r.doc.stream, "place")
-    set_places(restore(r.doc.stream), "place2")
+    # our analyses are laid over the words before the boundaries are restored: šu-uš that the corpus leaves
+    # without analysis opens a clause once the editor has read it as the connective
+    doc = r.doc
+    doc.ours, doc.lost = corrections.apply(ours, [line_label(l, doc.manuscripts) for l, _ in doc.lines], doc.words)
+    set_places(restore(doc.stream), "place2")
     return r.doc, ok
