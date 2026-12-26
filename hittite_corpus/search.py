@@ -222,6 +222,8 @@ class Corpus:
             chosen = t.get(field) or []
             chosen = [chosen] if isinstance(chosen, str) else [str(x) for x in chosen]
             if chosen:
+                if kind == "x" and not db.ours:      # the corpus as TLHdig has it: the suffixes its own tags name
+                    kind = "xs"
                 sql = f"SELECT k.word FROM logograms g JOIN logogram_links k ON k.logogram = g.id WHERE g.kind = '{kind}'"
                 if "ANY" in chosen:
                     cond.append(f"w.id IN ({sql})")

@@ -15,7 +15,7 @@ import zipfile
 
 from . import corrections, dictionary, editions
 from .genres import genre_of
-from .morph import POSSESSIVE_TAGS, Reading, bound, features, fold, lemma_keys, loose, possessive_tags
+from .morph import POSSESSIVE_TAGS, Reading, suffix_shown, bound, features, fold, lemma_keys, loose, possessive_tags
 from .parse import CLAUSE_MARK, MIDDLE, chain_table, parse, spellings
 
 EDITION = "TLHdig Beta 0.4"
@@ -23,7 +23,7 @@ DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "26"
+SCHEMA_VERSION = "27"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
@@ -282,7 +282,7 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     logos = {}
     poss_lemma, poss_notes = collections.defaultdict(collections.Counter), []
     poss_known, poss_denied, poss_wait, poss_again = set(), set(), [], []   # spellings analysed with a possessive suffix and without; words waiting
-    lost, copy_notes = [], []
+    lost, copy_notes, poss_votes = [], [], collections.Counter()
     ids, stat = {}, dict(copied=0, copied_spelling=0, copied_numeral=0, copied_form=0, copied_enclitics=0, copied_damaged=0, possessive_tags=0, possessive_auto=0, corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
     wid = lid = cid = cid2 = pid = 0
     print(f"Строю базу / building the database: {len(names)} files")
@@ -329,18 +329,24 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                     if w["readings"] != was:
                         stat["possessive_tags"] += 1
                         poss_notes.append((wid, "tag", _was(was), ""))
-                    if tagged:
+                    if tagged and suffix_shown(w["readings"], w["selected"]):
                         w["logograms"].add(("x", tagged))
+                    # the same for the corpus as TLHdig has it: only what its own tags say
+                    marked = possessive_tags(w["source"])[1]
+                    if marked and suffix_shown(w["source"], w["source_selected"]):
+                        w["logograms"].add(("xs", marked))
                         poss_known.add(key)
+                        poss_votes[key, True] += 1
                         for r in w["readings"] if key else ():
                             poss_lemma[key][r.lemma, r.gloss, r.cls, r.det] += "_PPRO." in r.tag
                     elif suffix and (not was or any(not r.tag for r in was)):
                         # no analysis: the spelling is all there is
                         poss_wait.append((wid, key, suffix, sure, "" if was else w["html"]))
                     elif suffix and not sure:
-                        poss_again.append((wid, key, suffix, was))
+                        poss_again.append((wid, key, suffix, was, w["selected"]))
                     elif suffix:
                         poss_denied.add(key)
+                        poss_votes[key, False] += w["selected"] and all(r.tag.startswith("ADV") for r in was)
                 if w.get("copied"):                  # TLHdig has no analysis: the candidates of the same spelling
                     copy_notes.append((wid, "copy", "[]", w["copied"]))
                     stat["copied"] += 1
@@ -389,7 +395,9 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     # a suffix because it is tagged so, PA-NI has none; BU-RA-A-ŠU is juniper, EGIR-ŠU both 'behind him' and 'then'
     late, hfr = [], dictionary.Logograms(glossary or ())
     for w, key, suffix, sure, html in poss_wait:
-        if not (key in poss_known or sure and key not in poss_denied):
+        # a spelling that TLHdig selects as an adverb more often than it tags it with the suffix stays open:
+        # EGIR-ŠU 'afterwards' beside 'behind him'
+        if poss_votes[key, False] > poss_votes[key, True] or not (key in poss_known or sure and key not in poss_denied):
             continue
         late.append((logos.setdefault(("x", suffix), len(logos) + 1), w))
         if html:
@@ -404,14 +412,15 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
             db.execute("UPDATE words SET onread = 1 WHERE id = ?", (w,))
             poss_notes.append((w, "auto", "[]", "twin" if twin else "hfr" if entry else "spelling"))
             stat["possessive_auto"] += 1
-    for w, key, suffix, was in poss_again:       # analysed, but this BE-LÍ-NI was left without the suffix
+    for w, key, suffix, was, chosen in poss_again:       # analysed, but this BE-LÍ-NI was left without the suffix
         new, tagged = possessive_tags(was, suffix, True) if key in poss_known else (was, None)
         if tagged:
             db.execute("DELETE FROM links_all WHERE word = ? AND kind = 2", (w,))     # TLHdig keeps what it has
             db.execute("UPDATE links_all SET kind = 1 WHERE word = ?", (w,))
             db.executemany("INSERT INTO links_all VALUES(?,?,2) ON CONFLICT(reading, word) DO UPDATE SET kind = 0",
                            [(ids.setdefault(r, len(ids) + 1), w) for r in dict.fromkeys(new)])
-            late.append((logos.setdefault(("x", tagged), len(logos) + 1), w))
+            if suffix_shown(new, chosen):
+                late.append((logos.setdefault(("x", tagged), len(logos) + 1), w))
             poss_notes.append((w, "tag", _was(was), ""))
             stat["possessive_tags"] += 1
     # a word that the editor corrected keeps that note

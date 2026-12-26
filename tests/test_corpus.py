@@ -468,6 +468,28 @@ class PossessiveBuild(unittest.TestCase):
         # without our additions the word is as TLHdig has it, and the word without analysis has none
         self.assertEqual(source, [("DUMU-ŠU", "DUMU", "NOM.SG(UNM)_DEM2/3.GEN.SG", 1, "tag")])
 
+    def test_search_by_suffix(self):
+        """Found: an analysis with the suffix is selected, or all candidates have it. Without our additions only
+        what the tags of TLHdig say."""
+        import tempfile, zipfile
+        from hittite_corpus import build
+        words = ('<w mrp0sel="1" mrp1="DUMU@Kind@NOM.SG(UNM)_DEM2/3.GEN.SG@@"><sGr>DUMU</sGr><aGr>-ŠU</aGr></w> '
+                 '<w mrp0sel="???"><sGr>DUMU</sGr><aGr>-ŠU</aGr></w> '
+                 '<w mrp0sel="" mrp1="EGIR@danach@ADV@@" mrp2="EGIR@hinter@POSP_DEM2/3.GEN.SG@@"><sGr>EGIR</sGr><aGr>-ŠU</aGr></w> '
+                 '<w mrp0sel="2" mrp1="EGIR@danach@ADV@@" mrp2="EGIR@hinter@POSP_DEM2/3.GEN.SG@@"><sGr>EGIR</sGr><aGr>-ŠU</aGr></w>')
+        with tempfile.TemporaryDirectory() as d:
+            with zipfile.ZipFile(d + "/t.zip", "w") as z:
+                z.writestr("TLHdig/CTH 1_XML_TLH/KBo 1.1.xml", XML.replace("<w>x x<del_fin/></w>", words + "<del_fin/>"))
+            with contextlib.redirect_stdout(io.StringIO()):
+                build.build(d + "/t.zip", d + "/c.sqlite", jobs=1)
+            c = Corpus(d + "/c.sqlite")
+            found = lambda ours: [[w["html"] for l in h["lines"] for w in l["words"] if w["id"] in h["ids"]][0][:4] + str(h["ids"][0])
+                                  for h in c.search({"terms": [{"poss": ["ANY"]}], "ours": ours})["hits"]]
+            ours, source = found(True), found(False)
+        self.assertEqual(len(ours), 3)               # both DUMU-ŠU and the selected 'behind him'; not the open EGIR-ŠU
+        self.assertEqual(len(source), 2)             # the DUMU-ŠU that TLHdig tags and the selected 'behind him'
+        self.assertLess(set(source), set(ours))
+
 
 class Corrections(unittest.TestCase):
     """Our analyses are laid over the corpus when the database is built (corrections.py)."""
