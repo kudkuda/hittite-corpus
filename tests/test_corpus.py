@@ -163,6 +163,22 @@ class Files(unittest.TestCase):
                 '<lb lnr="5"/><w><del_in/>nu</w><lb lnr="6"/><w>pa-i<del_fin/>t</w> <w>nu</w>')
         doc, _ = parse(XML.replace(XML[XML.index("<lb"):XML.index("</text>")], body).encode())
         self.assertEqual([w["restored"] for w in doc.words], [0, 0, 0, 0, 1, 1, 0, 2, 1, 0])
+        # the restoration is seen to go on into the next bracket: the line between is restored too
+        # (KBo 24.116+ Rs. III 32); not if that line shows signs that are on the tablet
+        for between, restored in (("<w>nu</w>", 2), ("<w><laes_in/>nu<laes_fin/></w>", 0), ("<w>x</w> <w>nu</w>", 0)):
+            body = (f'<lb lnr="1"/><w>še-er</w> <w><del_in/>da-a-i</w><lb lnr="2"/>{between}'
+                    '<lb lnr="3"/><w>zi-i<del_fin/>k-ke-ez-zi</w>')
+            doc, _ = parse(XML.replace(XML[XML.index("<lb"):XML.index("</text>")], body).encode())
+            self.assertEqual([w["restored"] for w in doc.words if w["form"] != "x"][-2:], [restored, 1], between)
+        # "]" as the first sign of a later line is the lost left edge of that line
+        body = '<lb lnr="1"/><w>na-an</w> <w><del_in/></w><lb lnr="2"/><w>nu</w><lb lnr="3"/><w><del_fin/>x</w> <w>nu</w>'
+        doc, _ = parse(XML.replace(XML[XML.index("<lb"):XML.index("</text>")], body).encode())
+        self.assertEqual(doc.words[1]["restored"], 0)
+        # the text ends before any other bracket
+        body = '<lb lnr="1"/><w>na-an</w> <w><del_in/></w><lb lnr="2"/><w>nu</w><lb lnr="3"/><w>nu</w>'
+        doc, _ = parse(XML.replace(XML[XML.index("<lb"):XML.index("</text>")], body).encode())
+        self.assertEqual([w["restored"] for w in doc.words], [0, 0, 0])
+        self.assertEqual(len(doc.lines), 3)
 
     def places(self, body):
         doc, _ = parse(f'<t><lb lnr="1" lg="Hit"/>{body}</t>'.encode())

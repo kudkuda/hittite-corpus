@@ -262,6 +262,7 @@ class Reader:
         self.clause = self.para = 0
         self.linelang = self.clauselang = ""
         self.deleted = False
+        self.held = []               # lines without brackets after an open "[", see flush()
         self.capture = None
         self.skip = 0
         self.seen_text = True       # is there any sign since the last "["
@@ -346,10 +347,50 @@ class Reader:
             self.line.append(x)
 
     # lines ------------------------------------------------------------------
-    def flush(self):
-        """Finish the current line."""
-        if not self.label and not self.line:
-            return
+    def flush(self, last=False):
+        """Finish the current line. A line without "[" or "]" that follows an open "[" waits in self.held until
+        the next bracket of the text shows whether the lacuna runs through it.
+
+        TLHdig does not close the "[" that ends a line where the edge is lost (KBo 5.13 Vs. I 10′), so the lines
+        without brackets after it are as a rule preserved text. They are inside the lacuna only if the
+        restoration is seen to go on: the next bracket is "]" with text before it in its line (zi-i]k-ke-ez-zi),
+        and no held line shows signs that are on the tablet (⸢ ⸣, an erasure, x, ? or !)."""
+        if self.label or self.line:
+            label, line, self.line = self.label, self.line, []
+            parts = [p for x in line for p in (x.parts if isinstance(x, Word) else [x] if isinstance(x, tuple) else [])]
+            dels = [i for i, p in enumerate(parts) if p[0] == "b" and p[1].startswith("del")]
+            if not dels and not last and (self.held or self.deleted):
+                self.held.append((label, line))
+                return
+            runs_on = bool(dels) and parts[dels[0]][1] == "del_fin" and \
+                any(p[0] == "t" and re.search(r"\w", p[1]) for p in parts[:dels[0]]) and \
+                not any(self.on_tablet(h) for _, h in self.held)
+            self.release(runs_on)
+            if not dels:                             # the last line of the text: nothing closes the bracket
+                self.deleted = False
+            self.emit(label, line)
+        elif last:
+            self.release(False)
+
+    def release(self, restored):
+        held, self.held = self.held, []
+        for label, line in held:
+            self.deleted = restored
+            self.emit(label, line)
+
+    @staticmethod
+    def on_tablet(line):
+        """Does the line show signs that the editors saw: half-broken, erased, illegible or doubtful ones."""
+        for x in line:
+            for p in (x.parts if isinstance(x, Word) else [x] if isinstance(x, tuple) else []):
+                if p[0] == "b" and p[1][:4] in ("laes", "ras_") or isinstance(x, Word) and p[0] == "c" or \
+                        p[0] == "g" and p[1] and _NOT_LOST.search(p[1]) or \
+                        p[0] == "t" and re.search(r"(?<![^\s\-.])x(?![^\s\-.?!])", p[1]):
+                    return True
+        return False
+
+    def emit(self, label, line):
+        self.label, self.line = label, line
         # a line that begins inside a lacuna has a closing bracket first
         self.line = [y for x in self.line for y in (split_prepositions(x) if isinstance(x, Word) else [x])]
         if self.marks:
@@ -363,10 +404,8 @@ class Reader:
         inner = [i for i, x in enumerate(self.line) if not (isinstance(x, tuple) and x[0] == "c")]
         lost_before = inner[0] if inner and first == "del_fin" else None
         lost_after = inner[-1] if inner and dels and dels[-1] == "del_in" else None
-        # A line is inside a lacuna at its start only if its own first bracket is "]". TLHdig does not close
-        # the "[" that ends a line where the edge is lost, and a line that has no bracket of its own is
-        # preserved text: the open "[" does not run on into it
-        self.deleted = first == "del_fin"
+        if first:                                    # without a bracket of its own: as flush() decided
+            self.deleted = first == "del_fin"
         idx, pre = len(self.doc.lines), ""
         for i, x in enumerate(self.line):
             self.events = []
@@ -822,7 +861,7 @@ def parse(data, marks=(), table=None, chains_=None, ours=()):
             h = _Lenient(r)
             h.feed(text)
             h.close()
-    r.flush()
+    r.flush(True)
     r.close_clause(False)
     if table:
         transfer(r.doc.stream, table, chains_)
