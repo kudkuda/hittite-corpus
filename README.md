@@ -76,7 +76,7 @@ General rules for text fields:
 | **Lemma** | All forms of a dictionary word, as TLHdig writes it. `pai-` finds every lemma with this stem, the whole citation form `pai-/pā-` only this lemma | `pai-`, `halzai-`, `LUGAL` |
 | **Form** | The word in bound transcription. The corpus writes *anta*, *tai*, *paizi*, *appa*; you may also type `anda`, `dai`, `paizzi`, `āppa` | `*anzi` finds every form ending in *-anzi* |
 | **Transliteration** | The word sign by sign | `ši-pa-an-*` |
-| **ignore spelling variants** (tick box) | Without it “Form” must be as the corpus writes it, apart from the habits of transcription above (`anda` for `anta`). With it single and double letters, *e*/*i* and *w*/*u* count as the same. It ignores diacritics and may join different words | `šipanti` also finds *ši-ip-pa-an-ti* |
+| **ignore spelling variants** (tick box) | Without it “Form” must be as the corpus writes it, apart from the habits of transcription above (`anda` for `anta`). With it single and double letters, *e*/*i* and *w*/*u* count as the same. It may join different words | `šipanti` also finds *ši-ip-pa-an-ti* |
 
 ### Row 2: grammar
 
