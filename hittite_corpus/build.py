@@ -15,15 +15,15 @@ import zipfile
 
 from . import corrections, dictionary, editions
 from .genres import genre_of
-from .morph import POSSESSIVE_TAGS, Reading, bound, features, fold, lemma_keys, loose, possessive_tags
-from .parse import CLAUSE_MARK, MIDDLE, line_label, parse
+from .morph import POSSESSIVE_TAGS, Reading, suffix_shown, bound, features, fold, lemma_keys, loose, possessive_tags
+from .parse import CLAUSE_MARK, MIDDLE, chain_table, line_label, parse, spellings
 
 EDITION = "TLHdig Beta 0.4"
 DOI = "10.5281/zenodo.24373727"
 URL = "https://zenodo.org/api/records/24373727/files/TLHbasisONLINE25_1_ZENODO_Beta_04.zip/content"
 MD5 = "a31a1ac9808ac77432466a910ed85969"
 SIZE = 78999594
-SCHEMA_VERSION = "21"
+SCHEMA_VERSION = "28"
 # Clause marks are used only where they are dense enough to be real clauses
 MAX_WORDS_PER_CLAUSE = 20
 
@@ -36,7 +36,7 @@ CREATE TABLE words(id INTEGER PRIMARY KEY, doc INT, line INT, clause INT, para I
                    form TEXT, form_k TEXT, translit TEXT, translit_k TEXT, html TEXT, pre TEXT,
                    restored INT, selected INT, nread INT, place INT, script INT, derived INT, plene INT,
                    clause2 INT, place2 INT, added INT, cu TEXT, cu_kept TEXT,
-                   sign_readings TEXT, same INT);
+                   sign_readings TEXT, same INT, oselected INT, onread INT);
 CREATE TABLE loose_forms(form TEXT PRIMARY KEY, key TEXT) WITHOUT ROWID;
 CREATE TABLE readings(id INTEGER PRIMARY KEY, lemma TEXT, gloss TEXT, gloss_k TEXT, tag TEXT, cls TEXT,
                       det TEXT, clitics TEXT, cltag TEXT);
@@ -44,7 +44,14 @@ CREATE TABLE lemma_keys(key TEXT, reading INT, PRIMARY KEY(key, reading)) WITHOU
 CREATE TABLE feats(feat TEXT, reading INT, PRIMARY KEY(feat, reading)) WITHOUT ROWID;
 CREATE TABLE logograms(id INTEGER PRIMARY KEY, kind TEXT, text TEXT, text_k TEXT);
 CREATE TABLE logogram_links(logogram INT, word INT, PRIMARY KEY(logogram, word)) WITHOUT ROWID;
-CREATE TABLE links(reading INT, word INT, PRIMARY KEY(reading, word)) WITHOUT ROWID;
+-- The analyses of a word. kind: 0 in TLHdig and with our additions alike, 1 in TLHdig only, 2 ours only.
+-- Ours is all that TLHdig does not have: our corrections (corrections.py), the candidates copied to words without
+-- analysis, the tags of possessive suffixes written our way, the analyses of prepositions.
+-- 'links' is what TLHdig has; with our additions switched on, search.py puts its own view in its place.
+-- words.selected and nread describe TLHdig, oselected and onread the same word with our additions.
+CREATE TABLE links_all(reading INT, word INT, kind INT, PRIMARY KEY(reading, word)) WITHOUT ROWID;
+CREATE VIEW links AS SELECT reading, word FROM links_all WHERE kind <> 2;
+-- the words whose analysis is not that of TLHdig: status ok or draft (corrections.py), copy, tag, auto
 CREATE TABLE corrections(word INTEGER PRIMARY KEY, status TEXT, was TEXT, note TEXT);
 CREATE TABLE marks(word INTEGER PRIMARY KEY, status TEXT, note TEXT);
 """
@@ -55,7 +62,7 @@ CREATE INDEX words_clause2 ON words(clause2);
 CREATE INDEX words_form ON words(form_k);
 CREATE INDEX words_form_exact ON words(form);
 CREATE INDEX loose_key ON loose_forms(key);
-CREATE INDEX links_word ON links(word);
+CREATE INDEX links_word ON links_all(word);
 CREATE INDEX lemma_keys_reading ON lemma_keys(reading);
 CREATE INDEX lines_doc ON lines(doc);
 CREATE INDEX words_same ON words(same) WHERE same IS NOT NULL;
@@ -102,13 +109,13 @@ def progress(done, total):
 
 
 # ---------------------------------------------------------------- building
-_zip = None
+_zip = _table = _chains = None
 _marks = {}
 
 
-def _open(path, marks):
-    global _zip, _marks
-    _zip, _marks = zipfile.ZipFile(path), marks
+def _open(path, marks=None, table=None, chains=None):
+    global _zip, _marks, _table, _chains
+    _zip, _marks, _table, _chains = zipfile.ZipFile(path), marks or {}, table, chains
 
 
 def file_key(name):
@@ -116,8 +123,34 @@ def file_key(name):
     return "/".join(name.rsplit("/", 2)[-2:])[:-4]
 
 
+def _spellings(name):
+    return spellings(parse(_zip.read(name))[0].stream)
+
+
+def spelling_table(zip_path, names, jobs=None):
+    """{key of parse.spellings(): candidates}: for every spelling, normal form and numeral that TLHdig analyses
+    somewhere, all the candidates it gives it anywhere. TLHdig gives 7,575 spellings different lists from place to
+    place, and the most frequent list often lacks the right analysis. The candidates of the most frequent list
+    stand first. Words without analysis get them, see parse.transfer()."""
+    seen = collections.Counter()
+    with mp.Pool(jobs, _open, (zip_path,)) as pool:
+        for c in pool.imap_unordered(_spellings, names, chunksize=24):
+            seen.update(c)
+    lists = collections.defaultdict(list)
+    for (key, cands), n in seen.items():
+        lists[key].append((-n, -len(cands), cands))
+    table = {}
+    for key, found in lists.items():
+        union = {}                                   # cls and det apart: the same analysis is not taken twice
+        for _, _, cands in sorted(found):
+            for r in cands:
+                union.setdefault((r.lemma, r.gloss, r.tag, r.clitics, r.cltag), r)
+        table[key] = tuple(union.values())
+    return table
+
+
 def _work(name):
-    doc, ok = parse(_zip.read(name), _marks.get(file_key(name), ()))
+    doc, ok = parse(_zip.read(name), _marks.get(file_key(name), ()), _table, _chains)
     # 1 well-formed, 2 damaged and repaired, 0 damaged and read leniently
     return (name, doc.name, doc.manuscripts, doc.lines, doc.words, doc.n_clb, 1 if ok else 2 if doc.repaired else 0,
             doc.marked)
@@ -177,7 +210,7 @@ def mark_copies(db):
     names = {name: docs for name, docs in names.items() if len(docs) > 1}
     text, analysed, of = collections.defaultdict(list), collections.Counter(), {}
     held = {d for docs in names.values() for d, _ in docs}
-    for w, d, translit, sure in db.execute("SELECT id, doc, translit, selected AND nread > 0 FROM words ORDER BY id"):
+    for w, d, translit, sure in db.execute("SELECT id, doc, translit, oselected AND onread > 0 FROM words ORDER BY id"):
         if d in held:                            # the table has no index yet: one pass
             text[d].append((w, translit))
             analysed[d] += sure
@@ -252,11 +285,12 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     logos = {}
     poss_lemma, poss_notes = collections.defaultdict(collections.Counter), []
     poss_known, poss_denied, poss_wait, poss_again = set(), set(), [], []   # spellings analysed with a possessive suffix and without; words waiting
-    lost = []
-    ids, stat = {}, dict(possessive_tags=0, possessive_auto=0, corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
+    lost, copy_notes, poss_votes = [], [], collections.Counter()
+    ids, stat = {}, dict(copied=0, copied_spelling=0, copied_numeral=0, copied_form=0, copied_enclitics=0, copied_damaged=0, possessive_tags=0, possessive_auto=0, corrections=0, words=0, prepositions=0, readings=0, selected=0, single=0, added=0, added_marked=0, clause_docs=0, malformed=[], repaired=[])
     wid = lid = cid = cid2 = pid = 0
     print(f"Строю базу / building the database: {len(names)} files")
-    with mp.Pool(jobs, _open, (zip_path, marks)) as pool:
+    table = spelling_table(zip_path, names, jobs)
+    with mp.Pool(jobs, _open, (zip_path, marks, table, chain_table(table))) as pool:
         for did, res in enumerate(pool.imap(_work, names, chunksize=24), 1):
             name, title, mss, lines, words, n_clb, ok, marked = res
             unmarked -= set(marked)
@@ -280,6 +314,12 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
             lost += missed
             stat["corrections"] += len(ours)
             db.executemany("INSERT INTO corrections VALUES(?,?,?,?)", [(wid + i + 1, *x) for i, x in ours.items()])
+            for w in words:                          # what TLHdig has, before anything of ours is laid over it
+                w["source"] = [] if w["prep"] or w.get("copied") else list(w["readings"])
+                w["source_selected"] = bool(w["source"]) and w["selected"]
+            for i in ours:                           # what the editor wrote by hand stands above all the rest
+                words[i].pop("copied", None)
+                words[i]["readings"], words[i]["selected"] = words[i].pop("ours"), True
             wrows, links, llinks = [], [], []
             for w in words:
                 wid += 1
@@ -293,18 +333,29 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                     if w["readings"] != was:
                         stat["possessive_tags"] += 1
                         poss_notes.append((wid, "tag", _was(was), ""))
-                    if tagged:
+                    if tagged and suffix_shown(w["readings"], w["selected"]):
                         w["logograms"].add(("x", tagged))
+                    # the same for the corpus as TLHdig has it: only what its own tags say
+                    marked = possessive_tags(w["source"])[1]
+                    if marked and suffix_shown(w["source"], w["source_selected"]):
+                        w["logograms"].add(("xs", marked))
                         poss_known.add(key)
+                        poss_votes[key, True] += 1
                         for r in w["readings"] if key else ():
                             poss_lemma[key][r.lemma, r.gloss, r.cls, r.det] += "_PPRO." in r.tag
                     elif suffix and (not was or any(not r.tag for r in was)):
                         # no analysis: the spelling is all there is
                         poss_wait.append((wid, key, suffix, sure, "" if was else w["html"]))
                     elif suffix and not sure:
-                        poss_again.append((wid, key, suffix, was))
+                        poss_again.append((wid, key, suffix, was, w["selected"]))
                     elif suffix:
                         poss_denied.add(key)
+                        poss_votes[key, False] += w["selected"] and all(r.tag.startswith("ADV") for r in was)
+                if w.get("copied"):                  # TLHdig has no analysis: the candidates of the same spelling
+                    copy_notes.append((wid, "copy", "[]", w["copied"]))
+                    stat["copied"] += 1
+                    for how in w["copied"].split(","):
+                        stat["copied_" + how] += 1
                 if w["marked"] and w["script"] & 3:      # not the name after a preposition that we marked
                     db.execute("INSERT INTO marks VALUES(?,?,?)", (wid, *w["marked"]))
                 rids = []
@@ -313,7 +364,9 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                     if rid is None:
                         rid = ids[r] = len(ids) + 1
                     rids.append(rid)
-                links += [(r, wid) for r in rids]
+                srids = [ids.setdefault(r, len(ids) + 1) for r in w["source"]]
+                links += [(r, wid, 0 if r in srids else 2) for r in dict.fromkeys(rids)]
+                links += [(r, wid, 1) for r in dict.fromkeys(srids) if r not in rids]
                 llinks += [(logos.setdefault(x, len(logos) + 1), wid) for x in w["logograms"]]
                 stat["prepositions"] += w["prep"]
                 if not w["prep"]:                    # its analysis is ours, not from the source
@@ -322,17 +375,18 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                 stat["single"] += not w["prep"] and w["selected"] and len(rids) == 1
                 wrows.append((wid, did, lid + w["line"] + 1, cid + w["clause"] if use_cl else None,
                               pid + w["para"], word_lang(w), w["form"], fold(w["form"]), w["translit"],
-                              fold(w["translit"]), w["html"], w["pre"], w["restored"], int(w["selected"]),
-                              len(rids), w["place"] if use_cl else 0, w["script"], int(not w["form"]), w["plene"],
+                              fold(w["translit"]), w["html"], w["pre"], w["restored"], int(w["source_selected"]),
+                              len(set(srids)), w["place"] if use_cl else 0, w["script"], int(not w["form"]), w["plene"],
                               # with the boundaries we restore; a text without marks gets too few of them
                               # to say that a word is in the middle
                               cid2 + w["clause2"] if use_cl else None,
                               w["place2"] if use_cl else w["place2"] & ~MIDDLE, w["added"],
-                              w["cu"], w["cu_kept"] if w["cu_kept"] != w["cu"] else None, w["sign_readings"], None))
+                              w["cu"], w["cu_kept"] if w["cu_kept"] != w["cu"] else None, w["sign_readings"], None,
+                              int(w["selected"]), len(rids)))
                 stat["added"] += w["added"]
                 stat["added_marked"] += w["added"] and use_cl
-            db.executemany("INSERT INTO words VALUES(" + ",".join("?" * 26) + ")", wrows)
-            db.executemany("INSERT INTO links VALUES(?,?)", links)
+            db.executemany("INSERT INTO words VALUES(" + ",".join("?" * 28) + ")", wrows)
+            db.executemany("INSERT INTO links_all VALUES(?,?,?)", links)
             db.executemany("INSERT INTO logogram_links VALUES(?,?)", llinks)
             lid += len(lines)
             if words:
@@ -347,7 +401,9 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
     # a suffix because it is tagged so, PA-NI has none; BU-RA-A-ŠU is juniper, EGIR-ŠU both 'behind him' and 'then'
     late, hfr = [], dictionary.Logograms(glossary or ())
     for w, key, suffix, sure, html in poss_wait:
-        if not (key in poss_known or sure and key not in poss_denied):
+        # a spelling that TLHdig selects as an adverb more often than it tags it with the suffix stays open:
+        # EGIR-ŠU 'afterwards' beside 'behind him'
+        if poss_votes[key, False] > poss_votes[key, True] or not (key in poss_known or sure and key not in poss_denied):
             continue
         late.append((logos.setdefault(("x", suffix), len(logos) + 1), w))
         if html:
@@ -358,22 +414,27 @@ def build(zip_path, db_path, jobs=None, glossary=None, translated=(), corrected=
                 (re.sub(r"-[^-]+(?:-NU|-NA)?$", "", key) if suffix.endswith(("NU", "NA")) else key.rsplit("-", 1)[0],
                  "", "", "")
             r = Reading(lemma, gloss, "_" + POSSESSIVE_TAGS[suffix], cls, det, "", "")
-            db.execute("INSERT INTO links VALUES(?,?)", (ids.setdefault(r, len(ids) + 1), w))
-            db.execute("UPDATE words SET nread = 1 WHERE id = ?", (w,))
+            db.execute("INSERT INTO links_all VALUES(?,?,2)", (ids.setdefault(r, len(ids) + 1), w))
+            db.execute("UPDATE words SET onread = 1 WHERE id = ?", (w,))
             poss_notes.append((w, "auto", "[]", "twin" if twin else "hfr" if entry else "spelling"))
             stat["possessive_auto"] += 1
-    for w, key, suffix, was in poss_again:       # analysed, but this BE-LÍ-NI was left without the suffix
+    for w, key, suffix, was, chosen in poss_again:       # analysed, but this BE-LÍ-NI was left without the suffix
         new, tagged = possessive_tags(was, suffix, True) if key in poss_known else (was, None)
         if tagged:
-            db.execute("DELETE FROM links WHERE word = ?", (w,))
-            db.executemany("INSERT INTO links VALUES(?,?)", [(ids.setdefault(r, len(ids) + 1), w) for r in new])
-            late.append((logos.setdefault(("x", tagged), len(logos) + 1), w))
+            db.execute("DELETE FROM links_all WHERE word = ? AND kind = 2", (w,))     # TLHdig keeps what it has
+            db.execute("UPDATE links_all SET kind = 1 WHERE word = ?", (w,))
+            db.executemany("INSERT INTO links_all VALUES(?,?,2) ON CONFLICT(reading, word) DO UPDATE SET kind = 0",
+                           [(ids.setdefault(r, len(ids) + 1), w) for r in dict.fromkeys(new)])
+            if suffix_shown(new, chosen):
+                late.append((logos.setdefault(("x", tagged), len(logos) + 1), w))
             poss_notes.append((w, "tag", _was(was), ""))
             stat["possessive_tags"] += 1
     # a word that the editor corrected keeps that note
+    # that the candidates are copied says more than the way the possessive suffix is written in them
+    db.executemany("INSERT OR REPLACE INTO corrections VALUES(?,?,?,?)", copy_notes)
     db.executemany("INSERT INTO corrections SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM corrections WHERE word = ?1)",
                    poss_notes)
-    db.executemany("INSERT INTO logogram_links VALUES(?,?)", late)
+    db.executemany("INSERT OR IGNORE INTO logogram_links VALUES(?,?)", late)
     lost += [c for rows in corrected.values() for c in rows]     # no such file
     stat["corrections_lost"] = len(lost)
     stat["marks"], stat["marks_lost"] = sum(map(len, marks.values())) - len(unmarked), len(unmarked)

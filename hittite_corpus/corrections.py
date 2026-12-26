@@ -13,23 +13,36 @@ Columns, separated by tabs:
     was       the first analysis of the corpus as lemma@meaning@tag; empty if the corpus has none
     analysis  ours, written as TLHdig writes its records: lemma@meaning@tag@class@determinative += clitics@tags@@
     note      why
+
+The analyses chosen for a whole text from its edition are rows of the same kind. They are kept apart, one file
+a text, in the folder readings/, and are read together with corrections.tsv.
 """
 import collections
+import glob
 import json
 import os
 
 from .morph import readings
 
 PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "corrections.tsv")
+READINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "readings")
 COLUMNS = ("status", "file", "line", "word", "n", "was", "analysis", "note")
 Correction = collections.namedtuple("Correction", COLUMNS)
 
 
-def read(path=PATH, drafts=False):
-    """{file: [Correction]}: the approved rows, with drafts=True the drafts too."""
+def read(path=None, drafts=False):
+    """{file: [Correction]}: the approved rows, with drafts=True the drafts too.
+
+    Without a path: corrections.tsv and every file of readings/."""
     out = collections.defaultdict(list)
-    if not os.path.exists(path):
-        return out
+    more = sorted(glob.glob(os.path.join(READINGS, "*.tsv"))) if path is None else []
+    for one in [path or PATH] + more:
+        if os.path.exists(one):
+            _read(one, drafts, out)
+    return out
+
+
+def _read(path, drafts, out):
     with open(path, encoding="utf-8") as f:
         for i, line in enumerate(f, 1):
             if not line.strip() or line.startswith("#"):
@@ -42,12 +55,18 @@ def read(path=PATH, drafts=False):
                 raise ValueError(f"{path}, line {i}: the analysis cannot be read: {c.analysis}")
             if c.status == "ok" or drafts:
                 out[c.file].append(c)
-    return out
+
+
+def source(word):
+    """The readings of TLHdig: those of a word without analysis may be copied by us, see parse.transfer()"""
+    if word.get("copied"):                       # candidates of the same spelling elsewhere: TLHdig has none here
+        return []
+    return word["readings"]
 
 
 def first(word):
     """The first analysis of a word as the column 'was' has it."""
-    return "@".join(word["readings"][0][:3]) if word["readings"] else ""
+    return "@".join(source(word)[0][:3]) if source(word) else ""
 
 
 def apply(todo, labels, words):
@@ -63,7 +82,7 @@ def apply(todo, labels, words):
             lost.append(c)
             continue
         w = words[here[n - 1]]
-        done[here[n - 1]] = (c.status, json.dumps([[r.lemma, r.gloss, r.tag, r.cltag] for r in w["readings"][:20]],
+        done[here[n - 1]] = (c.status, json.dumps([[r.lemma, r.gloss, r.tag, r.cltag] for r in source(w)[:20]],
                                                   ensure_ascii=False), c.note)
-        w["readings"], w["selected"] = readings({1: c.analysis}, "")[0], True
+        w["ours"] = readings({1: c.analysis}, "")[0]
     return done, lost

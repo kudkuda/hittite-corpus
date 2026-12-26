@@ -175,11 +175,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/signs":
             return (SIGNS.describe(str(q.get("text") or ""))[:12],)
         if path == "/api/dictionaries":
-            return (self.corpus.dictionaries(int(q.get("word"))),)
+            return (self.corpus.dictionaries(int(q.get("word")), bool(q.get("ours", True))),)
         if path == "/api/stats":
             return (self.corpus.stats(q),)
         if path == "/api/document":
-            return (self.corpus.document(int(q.get("id")), bool(q.get("restore"))),)
+            return (self.corpus.document(int(q.get("id")), bool(q.get("restore")), bool(q.get("ours", True))),)
         if path == "/api/export":
             buf = io.StringIO()
             w = csv.writer(buf)

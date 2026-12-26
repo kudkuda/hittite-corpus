@@ -1,0 +1,167 @@
+# CTH 3.1.A, the Zalpa text KBo 22.2: every word that TLHdig leaves without a chosen analysis, and its own choices
+# where the edition differs, read with G. Holland and M. Zorman, The Tale of Zalpa (Studia Mediterranea 19), Pavia 2007:
+# transliteration pp. 34-35, translation pp. 43-44, index of forms pp. 135-154.
+# The columns are those of corrections.tsv, see corrections.py. The first analyses of this text (2026-12) are in corrections.tsv.
+# status	file	line	word	n	was	analysis	note
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 1	MUNUS.LUGAL		MUNUS.LUGAL@Ḫaššušara@DN.NOM.SG(UNM)	MUNUS.LUGAL@Königin@NOM.SG(UNM)@28.1.1.7@	Holland & Zorman 2007: 149 (index) MUNUS.LUGAL 'queen'; subject of ḫāšta
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	MUNUS.LUGAL		MUNUS.LUGAL@Ḫaššušara@DN.NOM.SG(UNM)	MUNUS.LUGAL@Königin@NOM.SG(UNM)@28.1.1.7@	Holland & Zorman 2007: 149 (index) MUNUS.LUGAL 'queen'; subject of ḫāšta
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 12	MUNUS.LUGAL		MUNUS.LUGAL@Ḫaššušara@DN.NOM.SG(UNM)	MUNUS.LUGAL@Königin@NOM.SG(UNM)@28.1.1.7@	Holland & Zorman 2007: 149 (index) MUNUS.LUGAL 'queen'; subject of ḫāšta
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 1	ka-ni-iš		kaniš=@Kane/iš@GN.NOM.SG(UNM)	kaniš=@Kane/iš@GN.GEN.SG(UNM)@39.1@URU	Holland & Zorman 2007: 153 (index) MUNUS.LUGAL URUKaniš 'queen of Kaneš'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 12	ka-ni-iš		kaniš=@Kane/iš@GN.NOM.SG(UNM)	kaniš=@Kane/iš@GN.GEN.SG(UNM)@39.1@URU	Holland & Zorman 2007: 153 (index) MUNUS.LUGAL URUKaniš 'queen of Kaneš'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 1	30		30@Mondgott@DN.HURR.ABS	30@30@QUANcar@@	Holland & Zorman 2007: 150 (index) XXX '30'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	30		30@Mondgott@DN.HURR.ABS	30@30@QUANcar@@	Holland & Zorman 2007: 150 (index) XXX '30'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 13	30		30@Mondgott@DN.HURR.ABS	30@30@QUANcar@@	Holland & Zorman 2007: 150 (index) XXX '30'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 1	DUMU		DUMU@Kindheit@NOM.SG(UNM)	DUMU@Kind@ACC.PL(UNM)@28.1.1.2@	written with a plural mark; Holland & Zorman 2007: 147 (index) DUMU.MEŠ pl.; object of ḫāšta
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 1	ḫa-a-aš-ta		ḫeš(š)-/ḫaš(š)-@öffnen@3SG.PST	ḫaš=@zeugen@3SG.PST@I.1.1@	Holland & Zorman 2007: 137 (index) ḫāšta 3. sg. pret. of ḫaš(š)- 'give birth'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	ḫa-a-aš-ta		ḫeš(š)-/ḫaš(š)-@öffnen@3SG.PST	ḫaš=@zeugen@3SG.PST@I.1.1@	Holland & Zorman 2007: 137 (index) ḫāšta 3. sg. pret. of ḫaš(š)- 'give birth'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 12	ḫa-a-aš-ta		ḫeš(š)-/ḫaš(š)-@öffnen@3SG.PST	ḫaš=@zeugen@3SG.PST@I.1.1@	Holland & Zorman 2007: 137 (index) ḫāšta 3. sg. pret. of ḫaš(š)- 'give birth'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 13	ḫa-a-aš-ta		ḫeš(š)-/ḫaš(š)-@öffnen@3SG.PST	ḫaš=@zeugen@3SG.PST@I.1.1@	Holland & Zorman 2007: 137 (index) ḫāšta 3. sg. pret. of ḫaš(š)- 'give birth'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 2	ki-i-wa		gi=@Elle@NOM.SG(ABBR)	ka-@dieser@DEM1.ACC.SG.N@19@ += wa@QUOT@@	Holland & Zorman 2007: 139 (index) kī nom.-acc. sg. neut., kī=wa; object of ḫāšḫun
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 2	ku-it		kui-@welcher@REL.NOM.SG.N	kui-@wer?@INT.ACC.SG.N@23@	Holland & Zorman 2007: 140 (index) kuit nom.-acc. sg. neut.; 'What a prodigy I have borne' (p. 43)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 2	wa-al-ku-an		walk=@schlagen(?)@SUP	walkuan-@(u. B.)@ACC.SG@@	Holland & Zorman 2007: 146 (index) walkua(n)- com./neut. '?', walkuan acc. sg.; TLHdig has only a supine of walk-
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 2	tup-pu-uš		tupp=a-@Truhe@NOM.PL.C	tupp=a-@Truhe@ACC.PL.C@1.1@GIŠ	Holland & Zorman 2007: 145 (index) tuppuš acc. pl. of tuppa- 'basket'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 2	ša-kán-da		šak(k)-, šek(k)-@wissen@2SG.IMP	šak=an-@Fett@INS@9.2@	Holland & Zorman 2007: 142 (index) šakanda instr. sg. of šagan- 'oil'; the analysis is that of ša-kán-ta in TLHdig
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 2	šu-un-na-aš		šunn=a-@füllen@3SG.PST	šunn=a-@füllen@3SG.PST@II.3@	Holland & Zorman 2007: 143 (index) šunnaš 3. sg. pret.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 3	DUMU-ŠU		DUMU°MEŠ°-ŠU@Kind@NOM.SG(UNM)_DEM2/3.GEN.SG	DUMU@Kind@ACC.PL(UNM)_PPRO.3SG.M.GEN@28.1.1.2@	written with a plural mark; Holland & Zorman 2007: 147 (index) DUMU.MEŠ=ŠU; 'placed her sons therein'; the tag of -ŠU as TLHdig usually writes it
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 3	an-da-an		a=a-@warm sein@PTCP.ACC.SG.C	andan@hinein-@PREV@@	Holland & Zorman 2007: 136 (index) andan 'in(to)' (adv./postpos.); right before the verb zikēt, so a preverb by our convention
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 3	šu-uš		š=a-@(u. B.)@NOM.PL.C	šu@@CONNs@@ += uš@PPRO.3PL.C.ACC@@	Holland & Zorman 2007: 143 (index) šu + -uš; -uš acc. pl. com. (p. 136); TLHdig has no such candidate
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 5	šu-uš		š=a-@(u. B.)@NOM.PL.C	šu@@CONNs@@ += uš@PPRO.3PL.C.ACC@@	Holland & Zorman 2007: 143 (index) šu + -uš; -uš acc. pl. com. (p. 136); TLHdig has no such candidate
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 7	šu-uš		š=a-@(u. B.)@NOM.PL.C	šu@@CONNs@@ += uš@PPRO.3PL.C.ACC@@	Holland & Zorman 2007: 143 (index) šu + -uš; -uš acc. pl. com. (p. 136); TLHdig has no such candidate
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 12′	šu-uš		š=a-@(u. B.)@NOM.PL.C	šu@@CONNs@@ += uš@PPRO.3PL.C.ACC@@	Holland & Zorman 2007: 143 (index) šu + -uš; -uš acc. pl. com. (p. 136); TLHdig has no such candidate
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 3	ÍD-a		ÍD@Fluss@VOC.SG	ÍD@Fluss@ALL@28.1.1.3@	Holland & Zorman 2007: 148 (index) ÍD-a all.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 3	tar-na-aš		tarn=a-@lassen@3SG.PST	tarn=a-@lassen@3SG.PST@II.3@	Holland & Zorman 2007: 144 (index) tarnaš 3. sg. pret.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 3	ÍD-ša		ÍD@Fluss@NOM.SG.C	ÍD@Fluss@NOM.SG.C@28.1.1.3@ += ma@CNJctr@@	Holland & Zorman 2007: 148 (index) ÍD-š=a nom. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 4	A.AB.BA		A.AB.BA@Meer@…:D/L.SG	A.AB.BA@Meer@…:D/L.SG@28.1.1@	Holland & Zorman 2007: 146 (index) A.AB.BA 'sea', after A-NA
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 4	KUR		KUR@Bild eines Berges@NOM.SG(UNM)	KUR@Land@GEN.SG(UNM)@28.13.1@	Holland & Zorman 2007: 148 (index) KUR URUZalpuwa; 'to the sea at Zalpuwa' (p. 43): of the land
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 4	za-al-pu-wa		zalpuw=a-@Zalpa@GN.NOM.SG(UNM)	zalpuw=a-@Zalpa@GN.GEN.SG(UNM)@39.2@URU	Holland & Zorman 2007: 154 (index) KUR URUZalpuwa; the name depends on KUR
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 4	pé-e-da-aš		ped=a-@Platz@GEN.SG	ped=a-@hinschaffen@3SG.PST@II.3@	Holland & Zorman 2007: 142 (index) pēdaš 3. sg. pret. of peda- 'take'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 4	DINGIR-ša		DINGIR@Gottheit@NOM.SG.C	DINGIR@Gott@NOM.PL.C@28.3.1.1.1@ += ma@CNJctr@@	written with a plural mark; Holland & Zorman 2007: 147 (index) DINGIR.DIDLI-š=a nom.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 4	DUMU-uš		DUMU@Kind@NOM.PL.C	DUMU@Kind@ACC.PL.C@28.1.1.2@	written with a plural mark; Holland & Zorman 2007: 147 (index) DUMU.MEŠ-uš acc. com.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 4	A.AB.BA-az		A.AB.BA@Meer@ABL	A.AB.BA@Meer@ABL@28.1.1@	Holland & Zorman 2007: 146 (index) A.AB.BA-az abl. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 5	ša-ra-a		šara@hinauf@ADV	šara@hinauf-@PREV@@	Holland & Zorman 2007: 142 (index) šarā 'up' (adv./postpos.); right before dāer, so a preverb by our convention
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 5	da-a-er		dā-/d-@nehmen@3PL.PST	dā-/d-@nehmen@3PL.PST@II.2@	Holland & Zorman 2007: 144 (index) dāir 3. pl. pret. of dā- 'take'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	ma-a-an		mân@wie@CNJ	mân@wie@CNJ@@	Holland & Zorman 2007: 140 (index) mān 'if, when' (conj.)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 8	ma-a-an		mân@wie@CNJ	mân@wie@CNJ@@	Holland & Zorman 2007: 140 (index) mān 'if, when' (conj.)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 15	ma-a-an		mân@wie@CNJ	mân@wie@CNJ@@	Holland & Zorman 2007: 140 (index) mān 'if, when' (conj.)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	MU		MU@Jahresfrist@NOM.SG(UNM)	MU@Jahr@NOM.PL(UNM)@28.12.1@	written with a plural mark; Holland & Zorman 2007: 149 (index) MU.ḪI.A pl.; subject of pāer
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	iš-tar-na		ištarna@inmitten@ADV	ištarna@inmitten@ADV@@	Holland & Zorman 2007: 138 (index) ištarna 'between' (adv./postpos.); MU.ḪI.A is the subject, so not a postposition
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 6	nam-ma		namma@noch@ADV	namma@noch@ADV@@	Holland & Zorman 2007: 141 (index) namma 'then, further' (adv.)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 7	DUMU.NITA		DUMU.NITA@Sohn@NOM.SG(UNM)	DUMU.NITA@Sohn@NOM.PL(UNM)@28.1.1.2@	written with a plural mark; Holland & Zorman 2007: 147 (index) DUMU.NITA.MEŠ pl.; subject of yanzi
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 7	a-ap-pa		app=a-@fertig sein@2SG.IMP	appa@wieder@ADV@@	Holland & Zorman 2007: 136 (index) āppa 'back' (adv./postpos.); not right before the verb
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 7	ne-e-ša		neš=a-@Neša@GN.NOM.SG(UNM)	neš=a-@Neša@GN.ALL(UNM)@39.2@*URU*	Holland & Zorman 2007: 153 (index) URUNeša all.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 15	ne-e-ša	1	neš=a-@Neša@GN.NOM.SG(UNM)	neš=a-@Neša@GN.ALL(UNM)@39.2@*URU*	Holland & Zorman 2007: 153 (index) URUNeša all.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 15	ne-e-ša	2	neš=a-@Neša@GN.NOM.SG(UNM)	neš=a-@Neša@GN.ALL(UNM)@39.2@*URU*	Holland & Zorman 2007: 153 (index) URUNeša all.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 7	ia-an-zi		iy=ant-@Schaf@NOM.SG.C	iye/a-@machen@3PL.PRS@I.7.1@	Holland & Zorman 2007: 138 (index) yanzi 3. pl. pres. of iya-
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 8	ANŠE-in		ANŠE@Esel@ACC.SG.C	ANŠE@Esel@ACC.SG.C@29.1.1@	Holland & Zorman 2007: 146 (index) ANŠE-in acc. sg. com.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 8	a-ri-er		ar=iye/a-2@erheben@3PL.PST	ar-/er-@ankommen@3PL.PST@II.1.1@	Holland & Zorman 2007: 136 (index) arir 3. pl. pret. of ar- 'reach, arrive'; TLHdig has only ariya- candidates
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 8	tar-ši-kán-zi		tarši=k-@lassen@3PL.PRS.IMPF	tarši=k-@sprechen@3PL.PRS.IMPF@I.8.1@	Holland & Zorman 2007: 144 (index) taršikanzi 3. pl. pres., iterative of tar- 'speak'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 9	tu-un-na-ak-ki-iš		tunnakk=eššar@Innengemach@NOM.SG.N	tunnakk=eššar@Innengemach@ACC.SG.N@14.3@É	Holland & Zorman 2007: 145 (index) tunnakkiš (?); object of inutten: 'heat up the tunnakiš' (p. 43)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 9	i-nu-ut-te-en		i=nu-@erhitzen@2PL.PST	i=nu-@erhitzen@2PL.IMP@I.13@	Holland & Zorman 2007: 138 (index) inutten 2. pl. pret./imper.; 'heat up' (p. 43): imperative
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 9	nu-wa		nu@@CONNn	nu@@CONNn@@ += wa@QUOT@@	Holland & Zorman 2007: 141 (index) nu=wa
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 9	ANŠE		ANŠE@Esel@NOM.SG(UNM)	ANŠE@Esel@NOM.SG(UNM)@29.1.1@	Holland & Zorman 2007: 146 (index) ANŠE-iš nom. sg. com.; TLHdig splits the complement -iš off as a word of its own
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 9	ar-kat-ta		ark=a-@bespringen@3SG.PRS.MP	ark=a-@bespringen@3SG.PRS.MP@III.2.6@	Holland & Zorman 2007: 136 (index) arkatta 3. sg. pres. of ark- (midd.)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 10	ar-kat-ta		ark=a-@bespringen@3SG.PRS.MP	ark=a-@bespringen@3SG.PRS.MP@III.2.6@	Holland & Zorman 2007: 136 (index) arkatta 3. sg. pres. of ark- (midd.)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 10	LÚ		LÚ@Männlichkeit@NOM.SG(UNM)	LÚ@Mann@NOM.PL(UNM)@28.1.1@	written with a plural mark; Holland & Zorman 2007: 148 (index) LÚ.MEŠ URU-LIM; 'the men of the city'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 12	LÚ		LÚ@Männlichkeit@NOM.SG(UNM)	LÚ@Mann@NOM.PL(UNM)@28.1.1@	written with a plural mark; Holland & Zorman 2007: 148 (index) LÚ.MEŠ URU-LIM; 'the men of the city'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 12′	LÚ		LÚ@Männlichkeit@NOM.SG(UNM)	LÚ@Mann@NOM.PL(UNM)@28.1.1@	written with a plural mark; Holland & Zorman 2007: 148 (index) LÚ.MEŠ URU-LIM; 'the men of the city'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 10	URU-LIM		URU-LIM@Stadt@NOM.SG(UNM)	URU-LIM@Stadt@GEN.SG(UNM)@@	Holland & Zorman 2007: 150 (index) URU-LIM gen. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 12	URU-LIM		URU-LIM@Stadt@NOM.SG(UNM)	URU-LIM@Stadt@GEN.SG(UNM)@@	Holland & Zorman 2007: 150 (index) URU-LIM gen. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 12′	URU-LIM		URU-LIM@Stadt@NOM.SG(UNM)	URU-LIM@Stadt@GEN.SG(UNM)@@	Holland & Zorman 2007: 150 (index) URU-LIM gen. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 10	ku-wa-pí-it		kuwapit@wo@CNJ	kuwapit@wo@CNJ@@	Holland & Zorman 2007: 140 (index) kuwapit 'where' (adv./conj.); 'Wherever we have looked' (p. 43)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 11	ku-wa-pí-it		kuwapit@wo@CNJ	kuwapit@wo@CNJ@@	Holland & Zorman 2007: 140 (index) kuwapit 'where' (adv./conj.); 'Wherever we have looked' (p. 43)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 10	ANŠE-iš		ANŠE@Esel@NOM.PL.C	ANŠE@Esel@NOM.SG.C@29.1.1@	Holland & Zorman 2007: 146 (index) ANŠE-iš nom. sg. com.; TLHdig offers only plurals
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 11	DUMU		DUMU@Kindheit@NOM.SG(UNM)	DUMU@Kind@NOM.PL(UNM)@28.1.1.2@	written with a plural mark; Holland & Zorman 2007: 147 (index) DUMU.MEŠ pl.; 'the boys [speak]'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 11	ú-e-ša		wē-/uwa-@kommen@2SG.PST	weš@wir@PPROa.1PL.NOM@32.2@ += ma@CNJctr@@	Holland & Zorman 2007: 146 (index) ueš=a nom.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 11	MUNUS-za		MUNUS@Frau@NOM.SG.C	MUNUS@Frau@NOM.SG.C@28.9.1@	Holland & Zorman 2007: 149 (index) MUNUS-za nom. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 11	DUMU.NITA		DUMU.NITA@Sohn@NOM.SG(UNM)	DUMU.NITA@Sohn@ACC.SG(UNM)@28.1.1.2@	Holland & Zorman 2007: 43-44 (translation) 'a woman bears [one] son in a year'; no plural mark
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 11	ḫa-a-ši		ḫā(e)-@vertrauen@2SG.PRS	ḫaš=@zeugen@3SG.PRS@II.1@	Holland & Zorman 2007: 137 (index) ḫāši 3. sg. pres.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 12	an-za-aš		a=a-@warm sein@PTCP.NOM.SG.C	weš@wir@PPROa.1PL.DAT/ACC@32.2@	Holland & Zorman 2007: 146 (index) anzaš acc.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 12	a-aš-ma		ašma@erstens@ADV	ašma@erstens@ADV@@	Holland & Zorman 2007: 137 (index) āšma 'lo, behold' (adv.)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 13	Ù		U@und@CNJadd	U@und@CNJadd@@	Holland & Zorman 2007: 152 (index) Ù 'and'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 6′	Ù		U@und@CNJadd	U@und@CNJadd@@	Holland & Zorman 2007: 152 (index) Ù 'and'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 7′	Ù		U@und@CNJadd	U@und@CNJadd@@	Holland & Zorman 2007: 152 (index) Ù 'and'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 12′	Ù		U@und@CNJadd	U@und@CNJadd@@	Holland & Zorman 2007: 152 (index) Ù 'and'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 14′	Ù		U@und@CNJadd	U@und@CNJadd@@	Holland & Zorman 2007: 152 (index) Ù 'and'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 15′	Ù		U@und@CNJadd	U@und@CNJadd@@	Holland & Zorman 2007: 152 (index) Ù 'and'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 13	DUMU.NITA	1	DUMU.NITA@Sohn@NOM.SG(UNM)	DUMU.NITA@Sohn@NOM.PL(UNM)@28.1.1.2@	written with a plural mark; Holland & Zorman 2007: 147 (index) DUMU.NITA.MEŠ pl.; subject
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 13	DUMU.NITA	2	DUMU.NITA@Sohn@NOM.SG(UNM)	DUMU.NITA@Sohn@NOM.PL(UNM)@28.1.1.2@	written with a plural mark; Holland & Zorman 2007: 147 (index) DUMU.NITA.MEŠ pl.; subject
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 13	kar-ti-iš-mi		kart=i-@(Pflanze)@NOM.SG.C	ker-/kard-@Herz@D/L.SG@17@UZU += šmi@POSS.3PL.D/L.SG@@	Holland & Zorman 2007: 139 (index) karti=šmi dat.-loc. sg. of kard- 'heart'; -šmi 'their' (p. 143)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 14	pé-ra-an		peran@vor@ADV	peran@vor@POSP@@	Holland & Zorman 2007: 142 (index) peran 'in front of' (adv./postpos.); with karti=šmi: 'spoke to themselves' (p. 43)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 14	ku-in-wa		kui-@welcher@REL.ACC.SG.C	kui-@wer?@INT.ACC.SG.C@23@ += wa@QUOT@@	Holland & Zorman 2007: 139 (index) kuin acc. sg. com., kuin=wa; 'Whom are we seeking?' (p. 43)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 14	ša-an		šu@@CONNs	šu@@CONNs@@ += an@PPRO.3SG.C.ACC@@	Holland & Zorman 2007: 143 (index) šan (šu + -an)
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 8′	ša-an		šu@@CONNs	šu@@CONNs@@ += an@PPRO.3SG.C.ACC@@	Holland & Zorman 2007: 143 (index) šan (šu + -an)
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	ša-an		šu@@CONNs	šu@@CONNs@@ += an@PPRO.3SG.C.ACC@@	Holland & Zorman 2007: 143 (index) šan (šu + -an)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 15	ú-wa-at-te-en		wē-/uwa-@kommen@2PL.PST	wē-/uwa-@kommen@2PL.IMP@I.12@	Holland & Zorman 2007: 145 (index) uwatten 2. pl. pret./imper.; 'Come, let us go' (p. 43): imperative
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 16	nu-uš-ma-aš		nu@@CONNn	nu@@CONNn@@ += šmaš@PPRO.3PL.DAT@@	Holland & Zorman 2007: 143 (index) nu=šmaš; 'put another appearance on them' (p. 43)
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 16	DINGIR-eš		DINGIR@begeistert@ACC.PL.C	DINGIR@Gott@NOM.PL.C@28.3.1.1.1@	written with a plural mark; Holland & Zorman 2007: 147 (index) DINGIR.DIDLI-eš nom.
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 16	ka-ra-a-ta-an		kara=t-@Wesenszug@ACC.SG.C	kara=t-@Wesenszug@ACC.SG.C@12.1@	Holland & Zorman 2007: 139 (index) karātan acc. sg. of karat- 'appearance'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 16	da-i-er		dai-/te-/ti(ya)-@setzen@3PL.PST	dai-/te-/ti(ya)-@setzen@3PL.PST@II.6.1@	Holland & Zorman 2007: 144 (index) daīr 3. pl. pret. of dāi-
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 17	a-pu-u-uš		apa-@er@DEM2/3.ACC.PL.C	apa-@er@DEM2/3.ACC.PL.C@20@	Holland & Zorman 2007: 43-44 (translation) 'so that their mother does not recognize (them)'; the index (p. 136) has apūš only for KBo 3.38
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 17	na-at-ta		natta@nicht@NEG	natta@nicht@NEG@@	Holland & Zorman 2007: 141 (index) natta 'not'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 18	na-at-ta		natta@nicht@NEG	natta@nicht@NEG@@	Holland & Zorman 2007: 141 (index) natta 'not'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 5′	na-at-ta		natta@nicht@NEG	natta@nicht@NEG@@	Holland & Zorman 2007: 141 (index) natta 'not'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 6′	na-at-ta	1	natta@nicht@NEG	natta@nicht@NEG@@	Holland & Zorman 2007: 141 (index) natta 'not'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 6′	na-at-ta	2	natta@nicht@NEG	natta@nicht@NEG@@	Holland & Zorman 2007: 141 (index) natta 'not'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 12′	na-at-ta		natta@nicht@NEG	natta@nicht@NEG@@	Holland & Zorman 2007: 141 (index) natta 'not'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 18	ḫa-an-te-ez-zi-aš		ḫante=zzi(ya)-@vorderster@NOM.SG.C.	ḫante=zzi(ya)-@vorderster@NOM.PL.C@2.2.2@	Holland & Zorman 2007: 137 (index) ḫantezziaš nom. pl. com.; 'the older sons' (p. 43); TLHdig has no plural nominative among the candidates
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 18	DUMU		DUMU@Kindheit@NOM.SG(UNM)	DUMU@Kind@NOM.PL(UNM)@28.1.1.2@	written with a plural mark; Holland & Zorman 2007: 147 (index) DUMU.MEŠ pl.; 'the older sons'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 18	ni-ku-uš-mu-uš		nik=a-@Schwester@NOM.PL.C	nik=a-@Schwester@ACC.PL.C@1.1@ += šmuš@POSS.3PL.ACC.PL.C@@	Holland & Zorman 2007: 141 (index) nikuš acc. pl., nikušmuš; -šmuš acc. pl. 'their' (p. 143); TLHdig offers only 'my'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 18	ap-pé-ez-zi-ia-ša-aš-ša-an		appe=zzi(ya)-@hinterer@NOM.SG.C.	appe=zzi(ya)-@hinterer@NOM.SG.C@2.2.2@ += ma=ššan@CNJctr=OBPs@@	Holland & Zorman 2007: 136 (index) appezziyaš nom. sg. com., appezziyaš=a=ššan
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 20	a-a-ra		ar=@stehen@3SG.PRS.MP	ara@rechtens@ADV@@	Holland & Zorman 2007: 136 (index) āra 'right, allowed, licit'
+ok	CTH 3_XML_TLH/KBo 22.2	Vs. 20	kat-ti-iš-mi		katti=šmi@@bei:ADV=POSS.3PL.D/L	katti=šmi@@bei:ADV=POSS.3PL.D/L@@	Holland & Zorman 2007: 139 (index) katti=šmi; -šmi dat.-loc. sg. 'your, their' (p. 143)
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 15′	kat-ti-iš-mi		katti=šmi@@bei:ADV=POSS.3PL.D/L	katti=šmi@@bei:ADV=POSS.3PL.D/L@@	Holland & Zorman 2007: 139 (index) katti=šmi; -šmi dat.-loc. sg. 'your, their' (p. 143)
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 2′	za-al-pa-aš-ša		zalp=a-@Zalpa@GN.NOM.SG.C	zalp=a-@Zalpa@GN.NOM.SG.C@39.2@URU += ya@CNJadd@@	Holland & Zorman 2007: 154 (index) URUZalpašš=a nom. sg. com. (KBo 3.38 rev. 18\′); '(Zalpa) became inimical' (p. 43); TLHdig restores the word here from the duplicate
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 4′	LÚ		LÚ@Männlichkeit@…:D/L.SG	LÚ@Mann@…:D/L.PL@28.1.1@	written with a plural mark; Holland & Zorman 2007: 148 (index) LÚ.MEŠ URUZalpa, after A-NA
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 4′	za-al-pa		zalp=a-@Zalpa@GN.NOM.SG(UNM)	zalp=a-@Zalpa@GN.GEN.SG(UNM)@39.2@URU	Holland & Zorman 2007: 154 (index) LÚ.MEŠ / DUMU.MEŠ / ÉRIN.MEŠ URUZalpa; the name depends on the noun before it
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 6′	za-al-pa		zalp=a-@Zalpa@GN.NOM.SG(UNM)	zalp=a-@Zalpa@GN.GEN.SG(UNM)@39.2@URU	Holland & Zorman 2007: 154 (index) LÚ.MEŠ / DUMU.MEŠ / ÉRIN.MEŠ URUZalpa; the name depends on the noun before it
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 7′	za-al-pa		zalp=a-@Zalpa@GN.NOM.SG(UNM)	zalp=a-@Zalpa@GN.GEN.SG(UNM)@39.2@URU	Holland & Zorman 2007: 154 (index) LÚ.MEŠ / DUMU.MEŠ / ÉRIN.MEŠ URUZalpa; the name depends on the noun before it
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 4′	tar-ši-ke-ez-zi		tarši=k-@lassen@3SG.PRS.IMPF	tarši=k-@sprechen@3SG.PRS.IMPF@I.8.1@	Holland & Zorman 2007: 144 (index) taršikizi 3. sg. pres., iterative of tar- 'speak'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 4′	ú-uk-wa		uk@ich@PPROa.1SG.NOM	uk@ich@PPROa.1SG.NOM@32.1@ += wa@QUOT@@	Holland & Zorman 2007: 145 (index) ūk=wa, ug nom. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 15′	ú-uk-wa		uk@ich@PPROa.1SG.NOM	uk@ich@PPROa.1SG.NOM@32.1@ += wa@QUOT@@	Holland & Zorman 2007: 145 (index) ūk=wa, ug nom. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 4′	at-ti-mi		add=i-@(Körperteil)@D/L.SG	att=a/i-@Vater@D/L.SG@1.1.1@ += mi@POSS.1SG.D/L.SG@@	Holland & Zorman 2007: 137 (index) atti=mi dat.-loc. sg. of atta- 'father'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 5′	a-aš-šu-uš		ašš=u-@gut@NOM.SG.C	ašš=u-@gut@NOM.SG.C@3.2@	Holland & Zorman 2007: 137 (index) āššuš nom. sg. com.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 5′	šu-wa		šu=@drücken@3SG.PRS.MP	šu@@CONNs@@ += wa@QUOT@@	Holland & Zorman 2007: 143 (index) šu + -wa; TLHdig has only verbs šu- among the candidates
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 6′	šu-wa		šu=@drücken@3SG.PRS.MP	šu@@CONNs@@ += wa@QUOT@@	Holland & Zorman 2007: 143 (index) šu + -wa; TLHdig has only verbs šu- among the candidates
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 5′	ḫa-at-tu-ša		ḫattuš=a-@Ḫattuša@GN.NOM.SG(UNM)	ḫattuš=a-@Ḫattuša@GN.ALL(UNM)@39.2@URU	Holland & Zorman 2007: 153 (index) URUḪattuša all.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	ḫa-at-tu-ša		ḫattuš=a-@Ḫattuša@GN.NOM.SG(UNM)	ḫattuš=a-@Ḫattuša@GN.ALL(UNM)@39.2@URU	Holland & Zorman 2007: 153 (index) URUḪattuša all.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 13′	ḫa-at-tu-ša		ḫattuš=a-@Ḫattuša@GN.NOM.SG(UNM)	ḫattuš=a-@Ḫattuša@GN.ALL(UNM)@39.2@URU	Holland & Zorman 2007: 153 (index) URUḪattuša all.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 6′	DUMU		DUMU@Kindheit@NOM.SG(UNM)	DUMU@Kind@NOM.PL(UNM)@28.1.1.2@	written with a plural mark; Holland & Zorman 2007: 147 (index) DUMU.MEŠ URUZalpa; 'the people of Zalpa with me' (p. 43)
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 6′	ME		MĒ@hundert@QUANcar	MĒ@hundert@QUANcar@@	Holland & Zorman 2007: 150 (index) I ME '100'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 6′	ku-it		kui-@welcher@REL.NOM.SG.N	kui-@wer?@{ a → INT.NOM.SG.N}{ b → INT.ACC.SG.N}@22@	Holland & Zorman 2007: 140 (index) kuit nom.-acc. sg. neut.; 'are they not?' (p. 43); the case is left open
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 7′	LUGAL-ša		LUGAL@Šarrumma@DN.NOM.SG.C	LUGAL@König@NOM.SG.C@28.3.1.1@ += ma@CNJctr@@	Holland & Zorman 2007: 148 (index) LUGAL-š=a nom. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 7′	ša-aš		šu@@CONNs	šu@@CONNs@@ += aš@PPRO.3SG.C.NOM@@	Holland & Zorman 2007: 143 (index) šaš (šu + -aš)
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 14′	ša-aš		šu@@CONNs	šu@@CONNs@@ += aš@PPRO.3SG.C.NOM@@	Holland & Zorman 2007: 143 (index) šaš (šu + -aš)
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 7′	a-ar-ša		ar-/er-@ankommen@3SG.PST	ar-/er-@ankommen@3SG.PST@II.1.1@	Holland & Zorman 2007: 136 (index) ārša 3. sg. pret. of ar- 'reach, arrive'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 7′	ÉRIN		ÉRIN@Truppe@NOM.SG(UNM)	ÉRIN@Truppe@NOM.PL(UNM)@29.6@LÚ	written with a plural mark; Holland & Zorman 2007: 147 (index) ÉRIN.MEŠ 'troops, army'; subject
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 15′	ÉRIN		ÉRIN@Truppe@NOM.SG(UNM)	ÉRIN@Truppe@NOM.PL(UNM)@29.6@LÚ	written with a plural mark; Holland & Zorman 2007: 147 (index) ÉRIN.MEŠ 'troops, army'; subject
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 8′	me-na-aḫ-ḫa-an-da		menaḫḫanda@gegenüber@ADV	menaḫḫanda@entgegen-@PREV@@	Holland & Zorman 2007: 140 (index) menaḫḫanda 'against' (adv./postpos.); right before uet, so a preverb by our convention
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 8′	ú-et		wē-/uwa-@kommen@3SG.PST	wē-/uwa-@kommen@3SG.PST@I.12@	Holland & Zorman 2007: 145 (index) uit 3. sg. pret. of uwa- 'come'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 8′	LUGAL-uš		LUGAL@König@FNL(u).NOM.SG.C	LUGAL@König@FNL(u).NOM.SG.C@28.3.1.1@	Holland & Zorman 2007: 148 (index) LUGAL-uš nom. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 10′	LUGAL-uš		LUGAL@König@FNL(u).NOM.SG.C	LUGAL@König@FNL(u).NOM.SG.C@28.3.1.1@	Holland & Zorman 2007: 148 (index) LUGAL-uš nom. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 13′	LUGAL-uš		LUGAL@König@FNL(u).NOM.SG.C	LUGAL@König@FNL(u).NOM.SG.C@28.3.1.1@	Holland & Zorman 2007: 148 (index) LUGAL-uš nom. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 8′	iš-pár-za-aš-ta		išpart/za-@entkommen@2SG.PST	išpart/za-@entkommen@3SG.PST@I.2.6@	Holland & Zorman 2007: 138 (index) išparzašta 3. sg. pret. of išpart- 'escape'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	ḫu-šu-wa-an-ta-an		ḫušw=ant-@lebend@ACC.SG.C	ḫušw=ant-@lebend@ACC.SG.C@13.2@	Holland & Zorman 2007: 138 (index) ḫušuwantan acc. sg. com., ḫūišwant- ptc. 'alive'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 9′	ú-wa-te-et		uwa=te-@(her)bringen@2SG.PST	uwa=te-@(her)bringen@3SG.PST@I.6.1@	Holland & Zorman 2007: 145 (index) uwatet 3. sg. pret.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 10′	MU		MU@Jahresfrist@…:D/L.SG	MU@Jahr@…:D/L.SG@28.12.1@	Holland & Zorman 2007: 148 (index) MU III KAM, after I-NA: 'in the third year'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 10′	ú-e-te-et		we=te-@bauen@2SG.PST	we=te-@bauen@3SG.PST@I.6.1@	Holland & Zorman 2007: 146 (index) uetet 3. sg. pret. of wete- 'build'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 11′	MU		MU@Jahresfrist@NOM.SG(UNM)	MU@Jahr@ACC.SG(UNM)@28.12.1@	Holland & Zorman 2007: 148 (index) MU II KAM; 'He was there for two years' (p. 44): accusative of time; no plural mark after the numeral
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 11′	kat-ta-an		kattan@unten@ADV	kattan@unter-@PREV@@	Holland & Zorman 2007: 139 (index) kattan; right before ēšta, so a preverb by our convention
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 11′	e-eš-ta		eš-@sitzen@2SG.PST	eš-@sein@3SG.PST@I.2.3@	Holland & Zorman 2007: 137 (index) ēšta 3. sg. pret. of eš- 'be'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 11′	ta-ba-ar-na-an		taparn=a-@Tabarna@PNm.ACC.SG.C	taparn=a-@Tabarna@PNm.ACC.SG.C@38.2@m	Holland & Zorman 2007: 153 (index) mTabarnan acc. sg. com.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 12′	kat-ta		katta@unten@ADV	katta@unter-@PREV@@	Holland & Zorman 2007: 139 (index) katta 'down, under' (adv./postpos.); right before uikta, so a preverb by our convention
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 12′	ú-ek-ta		wek=@wünschen@2SG.PST	wek=@wünschen@3SG.PST@I.1.1@	Holland & Zorman 2007: 146 (index) uikta 3. sg. pret. of wek- 'want, ask'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 13′	še		š=a-@(u. B.)@D/L.SG	šu@@CONNs@@ += e@PPRO.3PL.C.NOM@@	Holland & Zorman 2007: 143 (index) še (šu + -e); -e nom. pl. com. (p. 136); 'and they died' (p. 44); TLHdig chose a dative of an unknown noun
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 13′	DINGIR-aš		DINGIR@Göttlichkeit@GEN.SG	DINGIR@Gott@D/L.PL@28.3.1.1.1@	written with a plural mark; Holland & Zorman 2007: 147 (index) DINGIR.DIDLI-aš dat.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 13′	a-ru-wa-an-zi		ar=@stehen@INF	arw=ā(e)-@sich verneigen@INF@I.9@	Holland & Zorman 2007: 136 (index) aruwanzi inf. of aruwāi- 'pray, pay homage'; TLHdig has this verb only as 3. pl. pres. here
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 13′	ú-e-et		wē-/uwa-@kommen@3SG.PST	wē-/uwa-@kommen@3SG.PST@I.12@	Holland & Zorman 2007: 145 (index) uēt 3. sg. pret. of uwa- 'come'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 14′	LUGAL		LUGAL@Šarrumma@DN.NOM.SG(UNM)	LUGAL@König@ACC.SG(UNM)@28.3.1.1@	Holland & Zorman 2007: 149 (index) LUGAL ŠU.GI; 'left the old king there' (p. 44)
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 14′	ŠU.GI		ŠU.GI@DN@DN.NOM.SG(UNM)	ŠU.GI@alt@ACC.SG(UNM)@29.1.1@	Holland & Zorman 2007: 150 (index) ŠU.GI 'old', LUGAL ŠU.GI
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 14′	a-pí-ia		ap=i-@Opfergrube@D/L.SG	apiya@dort; damals@DEMadv@@	Holland & Zorman 2007: 136 (index) apiya 'there' (adv.)
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 14′	ta-a-li-iš		dal=a-@lassen@3SG.PST	dal=a-@lassen@3SG.PST@II.3@	Holland & Zorman 2007: 144 (index) tāliš 3. sg. pret. of tala- 'leave'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 14′	ša-ra-a		šara@hinauf@ADV	šara@hinauf@ADV@@	Holland & Zorman 2007: 142 (index) šarā 'up' (adv./postpos.); not right before the verb
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 14′	URU-ia		URU@Stadt@D/L.SG	URU@Stadt@D/L.SG@28.1.5.2@	Holland & Zorman 2007: 150 (index) URU-ya dat.-loc. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 15′	LUGAL-uš-mi-iš		LUGAL@König@FNL(u).NOM.SG.C	LUGAL@König@FNL(u).NOM.SG.C@28.3.1.1@ += šmiš@POSS.2PL.NOM.SG.C@@	Holland & Zorman 2007: 143 (index) LUGAL-ušmiš; -šmi- 'your, their'; 'I will be your king' (p. 44); TLHdig offers only 'my'
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 15′	ki-iš-ḫa		kiš=@werden@1SG.PRS.MP	kiš=@werden@1SG.PRS.MP@III.1@	Holland & Zorman 2007: 139 (index) kišḫa 1. sg. pres.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 15′	URU-an		URU@Stadt@FNL(a).ACC.SG.C	URU@Stadt@FNL(a).ACC.SG.C@28.1.5.2@	Holland & Zorman 2007: 150 (index) URU-an acc. sg.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 15′	ḫar-ni-ik-ta		ḫar=ni(n)k-@zerstören@3SG.PST	ḫar=ni(n)k-@zerstören@3SG.PST@I.4@	Holland & Zorman 2007: 137 (index) ḫarnikta 3. sg. pret.
+ok	CTH 3_XML_TLH/KBo 22.2	Rs. 16′	TIL.LA		TIL.LA@zu Ende@NOM.SG(UNM)	TIL.LA@zu Ende@NOM.SG(UNM)@29.1.1@	Holland & Zorman 2007: 150 (index) TIL.LA 'finished, the end'

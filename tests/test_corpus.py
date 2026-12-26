@@ -488,12 +488,36 @@ class PossessiveBuild(unittest.TestCase):
                 z.writestr("TLHdig/CTH 1_XML_TLH/KBo 1.1.xml", XML.replace("<w>x x<del_fin/></w>", words + "<del_fin/>"))
             build.build(d + "/t.zip", d + "/c.sqlite", jobs=1)
             with contextlib.closing(sqlite3.connect(d + "/c.sqlite")) as db:
-                got = db.execute("""SELECT w.translit, r.lemma, r.tag, w.selected, c.status FROM words w
-                                    JOIN links l ON l.word = w.id JOIN readings r ON r.id = l.reading
-                                    LEFT JOIN corrections c ON c.word = w.id
-                                    WHERE w.translit LIKE '%ŠU' ORDER BY w.id""").fetchall()
+                sql = """SELECT w.translit, r.lemma, r.tag, w.{}, c.status FROM words w
+                         JOIN links_all l ON l.word = w.id AND l.kind <> {} JOIN readings r ON r.id = l.reading
+                         LEFT JOIN corrections c ON c.word = w.id WHERE w.translit LIKE '%ŠU' ORDER BY w.id"""
+                got, source = (db.execute(sql.format(*x)).fetchall() for x in (("oselected", 1), ("selected", 2)))
         self.assertEqual(got, [("DUMU-ŠU", "DUMU", "NOM.SG(UNM)_PPRO.3SG.M.GEN", 1, "tag"),
                                ("DUMU-ŠU", "DUMU", "_PPRO.3SG.M.GEN", 0, "auto")])
+        # without our additions the word is as TLHdig has it, and the word without analysis has none
+        self.assertEqual(source, [("DUMU-ŠU", "DUMU", "NOM.SG(UNM)_DEM2/3.GEN.SG", 1, "tag")])
+
+    def test_search_by_suffix(self):
+        """Found: an analysis with the suffix is selected, or all candidates have it. Without our additions only
+        what the tags of TLHdig say."""
+        import tempfile, zipfile
+        from hittite_corpus import build
+        words = ('<w mrp0sel="1" mrp1="DUMU@Kind@NOM.SG(UNM)_DEM2/3.GEN.SG@@"><sGr>DUMU</sGr><aGr>-ŠU</aGr></w> '
+                 '<w mrp0sel="???"><sGr>DUMU</sGr><aGr>-ŠU</aGr></w> '
+                 '<w mrp0sel="" mrp1="EGIR@danach@ADV@@" mrp2="EGIR@hinter@POSP_DEM2/3.GEN.SG@@"><sGr>EGIR</sGr><aGr>-ŠU</aGr></w> '
+                 '<w mrp0sel="2" mrp1="EGIR@danach@ADV@@" mrp2="EGIR@hinter@POSP_DEM2/3.GEN.SG@@"><sGr>EGIR</sGr><aGr>-ŠU</aGr></w>')
+        with tempfile.TemporaryDirectory() as d:
+            with zipfile.ZipFile(d + "/t.zip", "w") as z:
+                z.writestr("TLHdig/CTH 1_XML_TLH/KBo 1.1.xml", XML.replace("<w>x x<del_fin/></w>", words + "<del_fin/>"))
+            with contextlib.redirect_stdout(io.StringIO()):
+                build.build(d + "/t.zip", d + "/c.sqlite", jobs=1)
+            c = Corpus(d + "/c.sqlite")
+            found = lambda ours: [[w["html"] for l in h["lines"] for w in l["words"] if w["id"] in h["ids"]][0][:4] + str(h["ids"][0])
+                                  for h in c.search({"terms": [{"poss": ["ANY"]}], "ours": ours})["hits"]]
+            ours, source = found(True), found(False)
+        self.assertEqual(len(ours), 3)               # both DUMU-ŠU and the selected 'behind him'; not the open EGIR-ŠU
+        self.assertEqual(len(source), 2)             # the DUMU-ŠU that TLHdig tags and the selected 'behind him'
+        self.assertLess(set(source), set(ours))
 
 
 class Corrections(unittest.TestCase):
@@ -536,13 +560,30 @@ class Corrections(unittest.TestCase):
 
     def test_applied_and_shown(self):
         c = Corpus(self.db)
-        hit = c.search({"terms": [{"gloss": "schreien"}]})["hits"]
+        hit = c.search({"terms": [{"gloss": "schreien"}], "ours": True})["hits"]
         self.assertEqual(len(hit), 1)                            # found as any analysis of the corpus is
         w = [w for l in hit[0]["lines"] for w in l["words"] if w["id"] in hit[0]["ids"]][0]
         self.assertEqual((w["form"], w["sel"], w["read"]), ("ḫalzai", 1, [["ḫalz=ai-", "schreien", "2SG.IMP", "wa", "QUOT", "II.6"]]))
         self.assertEqual(w["ours"], ["", [["ḫalz=ai-", "rufen", "3SG.PRS", ""]], "why"])
+        self.assertEqual((w["edited"], w["fix"]), (True, False))
         others = [w["ours"] for l in hit[0]["lines"] for w in l["words"] if w["id"] not in hit[0]["ids"]]
         self.assertEqual(set(others), {None})
+        self.assertEqual(c.search({"terms": [{"gloss": "rufen"}], "ours": True})["total"], 0)
+        self.assertEqual(c.dictionaries(w["id"], ours=True)[0]["gloss"], "schreien")
+
+    def test_without_the_switch_the_corpus_is_as_tlhdig_has_it(self):
+        c = Corpus(self.db)
+        self.assertEqual(c.search({"terms": [{"gloss": "schreien"}], "ours": False})["total"], 0)
+        hit = c.search({"terms": [{"gloss": "rufen"}], "ours": False})["hits"]
+        self.assertEqual(len(hit), 1)
+        w = [w for l in hit[0]["lines"] for w in l["words"] if w["id"] in hit[0]["ids"]][0]
+        self.assertFalse(w["edited"])
+        self.assertEqual((w["read"], w["ours"], w["fix"]), ([["ḫalz=ai-", "rufen", "3SG.PRS", "", "", w["read"][0][5]]], None, True))
+        self.assertEqual(c.dictionaries(w["id"], ours=False)[0]["gloss"], "rufen")
+        self.assertEqual(c.stats({"terms": [{"gloss": "rufen"}], "by": "lemma", "ours": False})["total"], 1)
+        self.assertEqual(c.stats({"terms": [{"gloss": "rufen"}], "by": "lemma", "ours": True})["total"], 0)
+        self.assertIn("schreien", [r[1] for l in c.document(1)["lines"] for x in l["words"] for r in x["read"]])
+        self.assertNotIn("schreien", [r[1] for l in c.document(1, ours=False)["lines"] for x in l["words"] for r in x["read"]])
 
     def test_rows_that_fit_no_word_are_reported(self):
         self.assertEqual(self.out.getvalue().count("a correction fits no word"), 2)
@@ -1275,6 +1316,85 @@ class Database(unittest.TestCase):
         g = Guard()
         g.burst, g.rate = 2, 1e-9
         self.assertEqual([g.admit(x) for x in ("2001:db8::1", "2001:db8::2", "2001:db8::3", "2001:db8:0:1::1")], [True, True, False, True])
+
+
+class Transfer(unittest.TestCase):
+    """Words that TLHdig leaves without analysis get candidates (parse.transfer)."""
+
+    def test_transfer(self):
+        """A word without analysis gets the candidates of the same spelling analysed elsewhere (parse.transfer)."""
+        from hittite_corpus.parse import spellings
+        udu = 'mrp1="UDU@Schaf@{ a → ACC.SG(UNM)} { b → ACC.PL(UNM)}@@"'
+        dat = 'mrp1="UDU@Schaf@{ a → …:D/L.SG} { b → …:D/L.PL}@@"'
+        head = XML.split("<lb ")[0] + '<lb lnr="{€1} obv. 1" lg="Hit"/>'
+        tail = "</text></div1></body></AOxml>"
+        one = head + f"""<w trans="UDU" mrp0sel="1a" {udu}><sGr>UDU</sGr></w> <w trans="UDU" {udu}><sGr>UDU</sGr></w>
+<w trans="ANA UDU" {dat}><aGr>A-NA</aGr> <sGr>UDU</sGr></w> <w trans="nu" mrp0sel=" 1" mrp1="nu@@CONNn@@">nu</w>""" + tail
+        two = head + """<w trans="UDU"><sGr>UDU</sGr></w> <w trans="ANA UDU"><aGr>A-NA</aGr> <sGr>UDU</sGr></w>
+<w trans="GU₄"><sGr>GU₄</sGr></w> <w trans="UDU"><sGr>UD[U</sGr></w> <w>nu</w> <w lg="Akk"><sGr>UDU</sGr></w>""" + tail
+        one = one.replace(tail, """ <w trans="nu" mrp0sel=" 1" mrp1="nu@@CONNn@@" mrp2="nu@@PAL.CONNn@@">nu</w>
+<w trans="UDU" mrp0sel="1" mrp1="UDU@Schaf@NOM.SG(UNM)@@"><sGr>UDU</sGr></w>""" + tail)
+        seen = spellings(parse(one.encode("utf-8"))[0].stream)
+        self.assertEqual(seen[("UDU", "Hit", False), tuple(readings({1: udu[6:-1]}, "")[0])], 2)   # selected or not
+        with tempfile.TemporaryDirectory() as d:     # the table has all the candidates of a spelling, wherever given
+            with zipfile.ZipFile(d + "/t.zip", "w") as z:
+                z.writestr("top/CTH 1_XML_x/One.xml", one)
+            table = build.spelling_table(d + "/t.zip", ["top/CTH 1_XML_x/One.xml"], 1)
+        self.assertEqual([r.tag for r in table["nu", "Hit", False]], ["CONNn", "PAL.CONNn"])
+        w = parse(two.encode("utf-8"), table=table)[0].words
+        self.assertEqual([[r.tag for r in x["readings"]] for x in w],
+                         [["ACC.SG(UNM)", "ACC.PL(UNM)", "NOM.SG(UNM)"], ["PREP"], ["…:D/L.SG", "…:D/L.PL"], [], [],
+                          ["CONNn"], []])                                # no Palaic nu: the text has no Palaic
+        pal = parse(two.replace("<w>nu</w>", '<w>nu</w> <w lg="Pal">ti</w>').encode("utf-8"), table=table)[0].words
+        self.assertEqual([r.tag for r in pal[5]["readings"]], ["CONNn", "PAL.CONNn"])
+        only = {("nu", "Hit", False): table["nu", "Hit", False][1:]}     # nothing but the foreign analysis: it stays
+        self.assertEqual([r.tag for r in parse(two.encode("utf-8"), table=only)[0].words[5]["readings"]], ["PAL.CONNn"])
+        self.assertEqual([x.get("copied") for x in w], ["spelling", None, "spelling", None, None, "spelling", None])
+        self.assertFalse(any(x["selected"] for x in w if x.get("copied")))
+        self.assertEqual(corrections.first(w[0]), "")                    # for a correction TLHdig still has nothing
+        # another spelling of the same word form, and numerals
+        from hittite_corpus.parse import normal
+        self.assertEqual(len({normal(t) for t in ("a-na", "a+na", "ana")}), 1)
+        self.assertEqual(normal("Ḫa-at-ti"), normal("ḫa-at-ti"))
+        self.assertEqual(normal("A-ri-in-na"), normal("a-ri-in-na"))
+        self.assertEqual(normal("ka₄-du"), normal("qa-du"))
+        self.assertNotEqual(normal("LUGAL-uš"), normal("lugal-uš"))
+        self.assertNotEqual(normal("A-aš"), normal("a-aš"))
+        self.assertEqual(normal("𒀹"), "")
+        three = head + """<w trans="ḫatti" mrp1="ḫatt=i-@Ḫatti@GN.D/L.SG@@">ḫa-at-ti</w>
+<w trans="1" mrp0sel=" 1" mrp1="1@ein@QUANcar@@"><num>1</num></w> <w>Ḫa-at-ti</w> <w>𒀹</w>
+<w lg="Akk"><num>1</num></w> <w><num>77</num></w> <w>ḫa-at-tu</w>""" + tail
+        doc = parse(three.encode("utf-8"))[0]
+        w = parse(three.encode("utf-8"), table={k: c for (k, c), n in spellings(doc.stream).items()})[0].words
+        self.assertEqual([x.get("copied") for x in w], [None, None, "form", None, "numeral", "numeral", None])
+        self.assertEqual([[(r.gloss, r.tag) for r in x["readings"]] for x in w[2:6]],
+                         [[("Ḫatti", "GN.D/L.SG")], [], [("ein", "QUANcar")], [("77", "QUANcar")]])
+        # damaged but legible words, marks of the edition, and words with a chain of enclitics
+        from hittite_corpus.parse import chain_table, clean
+        self.assertEqual(clean("1/2"), "½")
+        apel = 'mrp1="apa-@er@DEM2/3.GEN.SG@@"'
+        four = head + "".join(f"""<w trans="apel" {apel}>a-pé-el</w> <w trans="x{i}" mrp1="x{i}@x@ADV@@">ta-{i}</w>
+<w trans="x{i}pat" mrp1="x{i}@x@ADV@@ += pat@FOC@@">ta-{i}-pát</w> <w trans="x{i}wa" mrp1="x{i}@x@ADV@@ += wa@QUOT@@">ta-{i}-wa</w> <w trans="x{i}aš" mrp1="x{i}@x@ADV@@ += aš@PPRO.3SG.C.NOM@@">ta-{i}-aš</w>
+""" for i in "abcde") + """<w>a-pé-el-pát</w> <w>a-pé-el-wa</w> <w>a-pé-<del_in/>el<del_fin/></w> <w>a-pé-el(-)</w>
+<w><del_in/>a-pé-el<del_fin/></w> <w><del_in/><gap c="…"/><del_fin/>-pé-el</w> <w>a-pé-x</w>""" + tail
+        doc = parse(four.encode("utf-8"))[0]
+        table = {k: c for (k, c), n in spellings(doc.stream).items()}
+        tails = chain_table(table)
+        self.assertEqual(tails, {"pát": [("pat", "FOC")]})               # no -wa: often a part of the stem
+        w = parse(four.encode("utf-8"), table=table, chains_=tails)[0].words[-7:]
+        self.assertEqual([x.get("copied") for x in w], ["enclitics", None, "spelling,damaged", None,     # no a-pé-el(-)
+                                                        "spelling,damaged", None, None])
+        self.assertEqual([(r.lemma, r.tag, r.clitics, r.cltag) for r in w[0]["readings"]], [("apa-", "DEM2/3.GEN.SG", "pat", "FOC")])
+        with tempfile.TemporaryDirectory() as d:
+            with zipfile.ZipFile(d + "/t.zip", "w") as z:
+                z.writestr("top/CTH 1_XML_x/One.xml", one)
+                z.writestr("top/CTH 1_XML_x/Two.xml", two)
+            with contextlib.redirect_stdout(io.StringIO()):
+                build.build(d + "/t.zip", d + "/c.sqlite", jobs=1)
+            with contextlib.closing(sqlite3.connect(d + "/c.sqlite")) as db:
+                self.assertEqual(db.execute("SELECT value FROM meta WHERE key = 'copied'").fetchone(), ("3",))
+                self.assertEqual(db.execute("SELECT count(*), sum(w.oselected), sum(w.onread), sum(w.nread) FROM corrections c "
+                                            "JOIN words w ON w.id = c.word WHERE c.status = 'copy'").fetchone(), (3, 0, 6, 0))
 
 
 if __name__ == "__main__":

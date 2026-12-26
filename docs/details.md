@@ -4,7 +4,7 @@ Installation and features are described in the [README](../README.md).
 
 ## How far to trust the hits
 
-The database has 1.13 million words. Of these, 49,000 are Akkadian prepositions, whose analysis is added by the program. Of the rest, 733,000 have an analysis. The source files attach candidate analyses to a word, and only 448,000 words have one of them selected. Hits are therefore divided into four levels:
+The database has 1.13 million words. Of these, 49,000 are Akkadian prepositions, whose analysis is added by the program. Of the rest, 839,000 have an analysis: 733,000 from TLHdig and 106,000 that TLHdig leaves without one and that have the candidates of the same word analysed elsewhere (see below). The source files attach candidate analyses to a word, and only 448,000 words have one of them selected. Hits are therefore divided into four levels:
 
 1. The analysis is selected and matches the query.
 2. Several candidates are selected and some match.
@@ -15,23 +15,23 @@ The first level is shown by default. If the query does not ask about the analysi
 
 The share of selected analyses depends strongly on the genre. Where it is small, tick the other levels too, and do not compare frequencies between genres.
 
-| Section | Analysed words | Analysis selected |
-|---|---:|---:|
-| Festival rituals | 277,421 | 92% |
-| Texts in other languages | 34,139 | 65% |
-| Divination, dreams, vows | 100,330 | 64% |
-| Administrative and technical texts | 49,148 | 45% |
-| Myths | 26,266 | 39% |
-| Rituals | 84,530 | 38% |
-| Other and unidentified | 24,337 | 31% |
-| Law | 13,998 | 29% |
-| Letters | 17,758 | 29% |
-| Sumero-Akkadian literature | 117 | 26% |
-| Historical texts | 43,339 | 25% |
-| Cult inventories | 35,431 | 24% |
-| Historical fragments | 7,215 | 23% |
-| Hymns and prayers | 16,747 | 22% |
-| Lexical texts and translated literature | 2,470 | 20% |
+| Section | Analysed words | of these with candidates copied by the program | Analysis selected |
+|---|---:|---:|---:|
+| Festival rituals | 280,699 | 3,257 | 91% |
+| Divination, dreams, vows | 102,289 | 1,882 | 63% |
+| Texts in other languages | 42,376 | 8,156 | 53% |
+| Administrative and technical texts | 51,396 | 2,106 | 43% |
+| Myths | 26,790 | 458 | 38% |
+| Law | 14,206 | 165 | 29% |
+| Other and unidentified | 30,959 | 6,533 | 24% |
+| Cult inventories | 36,073 | 603 | 24% |
+| Rituals | 137,193 | 52,489 | 24% |
+| Letters | 22,173 | 4,268 | 23% |
+| Historical fragments | 7,677 | 446 | 22% |
+| Hymns and prayers | 17,478 | 613 | 22% |
+| Lexical texts and translated literature | 2,719 | 242 | 18% |
+| Historical texts | 66,163 | 22,535 | 17% |
+| Sumero-Akkadian literature | 1,443 | 1,325 | 2% |
 
 ## Limitations
 
@@ -39,6 +39,17 @@ The share of selected analyses depends strongly on the genre. Where it is small,
 - TLHdig gives whole lines in cuneiform, not divided into words. The program assigns the signs to words with the table `hittite_corpus/signs.tsv` (reading → signs). The table was derived from these lines by `tools/learn_signs.py` and reproduces 97% of whole lines correctly. It does not tell variant forms of a sign apart, because the cuneiform in TLHdig is made from the transliteration.
 - The program adds clause boundaries where they are clearly missing (“restore missing clause boundaries”, on by default): before `nu`, `ta`, `šu`, and before a word with a Wackernagel enclitic right after a finite verb. Where these rules apply in texts with clause marks, TLHdig itself has a boundary in 96% and 94% of the cases. The rules find about a fifth of all boundaries.
 - The place in the clause is given only if the edge of the clause is preserved. If there is a lacuna or a broken edge between the word and the boundary, the word counts as neither first nor last.
+- A word that TLHdig leaves without analysis gets the candidates that TLHdig gives the word elsewhere (`parse.transfer`): 105,568 words, most of them in texts that have no analysis at all. Nothing is selected, and the word card says that the candidates are copied and how they were found.
+  - **The same spelling** (99,379 words), in the same language, and both after an Akkadian preposition or both not, because TLHdig gives a noun other candidates there.
+  - **Another spelling of the same word form** (4,929 words), where the spelling itself is analysed nowhere: `a+na` and `ana` like `a-na`, `ka₄-du` like `qa-du`, a name written with a capital letter (`Ḫa-at-ti`) like `ḫa-at-ti`. The key is the bound form of `morph.bound`, so plene and double writing are left out too (`parse.normal`).
+  - **A numeral** (1,209 words) takes the analysis of the same number in any language; a number that TLHdig analyses nowhere is a cardinal (`QUANcar`).
+  - **A word with `-pát`** (51 words): `a-pé-el-pát` is `a-pé-el` with the analyses that TLHdig gives the chain elsewhere (`parse.chain_table`). Other enclitics are not split off: the signs `-ia`, `-wa`, `-ma`, `-kán` are too often a part of the stem or an ending.
+  - **A damaged word** (22,634 of the words above) gets candidates only if the editors restore it to a whole word, with every sign read or restored: `a-n[a`, `[nu]`. The card says that the word is damaged or restored. The words it takes its candidates from are always whole.
+  - Nothing is given to a word with `x`, to a word with `(-)` (the editors do not know where it ends), to a piece of a word at the edge of a lacuna (`]-zi`, `da-[`) and to a determinative whose word is lost.
+  - TLHdig gives 7,575 spellings different lists of candidates from place to place (`da-a-i` has 11, `GAL` 81), and the most frequent list often lacks an analysis found elsewhere. The word therefore gets all the candidates that TLHdig gives anywhere.
+  - A candidate marked as of another language (`PAL.`, `LUW.`, `HURR.`, `HATT`) is taken only where the text has words in that language. If there are no other candidates, they are taken anyway.
+  - **How good the candidates are** is measured on the words that TLHdig does analyse (`tools/check_transfer.py`): such a word gets candidates from the other tablets only, and they are compared with its own. By the same spelling, the analysis that TLHdig selects is among the candidates for 98.9% of the words (98.5% of the damaged ones), its lemma for 99.7%; a word has 17 candidates where TLHdig has 7. By another spelling of the word form: 92%, lemma 97%. With `-pát`: 98%.
+  - The build reads the corpus twice for this. 239,000 words still have no analysis: pieces of words and words with unread signs (half of them), words in Akkadian, Hurrian and Hattic, and Hittite words that TLHdig analyses nowhere.
 - Akkadian possessive suffixes have one form in the tag: `_PPRO.1SG.GEN` (`-IA`), `_PPRO.2SG.M.GEN` (`-KA`), `_PPRO.2SG.F.GEN` (`-KI`), `_PPRO.3SG.M.GEN` (`-ŠU`, `-ŠÚ`, `-SÚ`, `-ZU`), `_PPRO.3SG.F.GEN` (`-ŠA`), `_PPRO.1PL.GEN` (`-NI`), `_PPRO.2PL.M.GEN` (`-KU-NU`), `_PPRO.2PL.F.GEN` (`-KI-NA`), `_PPRO.3PL.M.GEN` (`-ŠU-NU`), `_PPRO.3PL.F.GEN` (`-ŠI-NA`). TLHdig writes them as `_DEM2/3.GEN.SG`, `_PPRO.3SG.GEN`, `_PPRO.3SG.M.GEN`, `_PPRO.3SG.D/L`, `=POSS.3SG…` or not at all; the build rewrites all of these (`morph.possessive_tags`). This changes the tags of 6,800 words.
   - Where the tag and the spelling disagree, the spelling decides (`DINGIR-LIM-KU-NU` tagged `_DEM2/2.GEN.PL`).
   - Where a word is written with a suffix and a nominal reading names none, the suffix is added to the tag. A suffix is recognised when it follows a Sumerogram or an Akkadogram as a piece of its own (`DUMU-ŠU`) and at the end of an Akkadogram (`A-BI-ŠU`), also before Akkadian `-MA`. `UTU-ŠI` is *Šamšī* ‘my Sun’ and has `-IA`.
@@ -46,7 +57,8 @@ The share of selected analyses depends strongly on the genre. Where it is small,
   - `-NI` and `-KI` at the end of an Akkadogram, and `-NI` after `KASKAL`, `EZEN₄`, `NA₄`, may be the end of the word (`PA-NI`, `IL-KI`, `KASKAL-NI` = *ḫarrāni*). They count as a suffix only if TLHdig tags the same spelling with one somewhere: `BE-LÍ-NI` does, `PA-NI` does not.
   - A word that TLHdig leaves without analysis and that is written with a suffix gets an analysis of ours: the lemma, the meaning and the tag `_PPRO…GEN` alone, without case and enclitics (3,784 words). The lemma is that of the same spelling analysed elsewhere in the corpus (2,957 words), else the first form of the entry of HFR-Glossar (315), else the logogram as it is written, without a meaning (512). Such a word counts as analysed automatically, not as selected, so a search by tag finds it on the level “automatic, all candidates fit”. It is not counted among the words with analyses of TLHdig.
   - The word card says what was done: “our analysis, made automatically” with the origin of the lemma, or “the possessive suffix in the tag is written by our rule” with the readings of TLHdig as they were. These notes are rows of the table `corrections` with the status `auto` and `tag`.
-  - The list “With Akk. possessive” of the search form finds the same words as the tag `*_PPRO.*GEN*` on all levels of certainty.
+  - The list “With Akk. possessive” of the search form finds a word if an analysis with the suffix is selected, or if every candidate has the suffix. A word with an open choice between a reading with the suffix and one without is not found: `EGIR-ŠU` is ‘afterwards’ far more often than ‘behind him’. For the same reason a spelling that TLHdig selects as an adverb more often than it tags it with the suffix gets no automatic analysis.
+  - With “use updated glosses” off, the list finds only the words whose own tag in TLHdig names the suffix.
 - The source sometimes joins Akkadian prepositions (`ŠA`, `A-NA`, `I-NA`, `IŠ-TU`, `IT-TI`, `QA-DU`, `AŠ-ŠUM`, `PA-NI`, `ŠA-PAL`, `TA`) to the next word and sometimes does not, depending on the section of the corpus and the end of the line. The program always makes the preposition a separate word with one lemma, and remembers which word it belongs to. The two share their place in the clause. If the source had its own analysis of the preposition, it is not kept.
 - For 174,000 words (16%) the corpus does not give the form. The program fills it in with the most frequent form of the same spelling or, if there is none, by rule. On words whose form is known the rule is right in 98.9% of the cases, not counting marks of lacunae. The window of the word says when a form is filled in.
 - The corpus writes the form of `da-a-i` as `tai`, `an-da` as `anta`, `pa-iz-zi` as `paizi`. The program converts queries such as `dai`, `anda`, `paizzi` to this notation.
@@ -92,11 +104,29 @@ The index `hittite_corpus/kloekhorst.tsv` has 2,435 rows: headwords, derivatives
 
 ## Our corrections
 
-TLHdig leaves some words without analysis and gives others a wrong one. `hittite_corpus/corrections.tsv` holds our analyses for such words, one row for each word, written as TLHdig writes its records. `setup` lays them over the corpus when it builds the database; the archive of TLHdig is not changed. A corrected word is found, counted and exported as any other. In the results it looks like any other too; the window of the word says that the analysis is ours and shows what TLHdig has there.
+TLHdig leaves some words without analysis and gives others a wrong one. `hittite_corpus/corrections.tsv` holds our analyses for such words, one row for each word, written as TLHdig writes its records. `setup` lays them over the corpus when it builds the database; the archive of TLHdig is not changed.
+
+### What is ours and what is TLHdig's
+
+The database keeps two states of every word: what TLHdig has, and the same with all that we add. The search page has the checkbox “✎ use updated glosses”. It is on at first.
+
+- On: the page shows and searches all our additions. These are the rows of `corrections.tsv` and `readings/`, the candidates copied to words without analysis, the tags of possessive suffixes written in one way and the analyses made for words with such a suffix, the analyses of prepositions, and the meanings of logograms from the glossary. Search, statistics and export go by them. A gloss that is not from TLHdig is marked ✎ in the results (? and ≈ where nothing is selected); the window of the word says what kind of addition it is and shows what TLHdig has there.
+- Off: the corpus is as TLHdig has it, and search, statistics, export and the window of a word use the analyses of the source only. The window of a word that has an analysis of ours says so.
+
+A request to the API without the key `ours` is answered as with the checkbox on. The option “✎ restore missing clause boundaries” is marked in the same way: it is the other addition of ours that can be switched off. The numbers in the footer of the page count the corpus with our additions.
+
+In the database the table `links_all` holds the analyses of each word with a column `kind` (0 in both states, 1 TLHdig only, 2 ours only); `words.selected` and `nread` describe TLHdig, `oselected` and `onread` the state with our additions; the table `corrections` lists the words whose analysis is not that of TLHdig, with the kind of the addition.
 
 Each row names the file, the line, the word and the first analysis that TLHdig has for it. If a later edition of the corpus has something else there, the row is not applied and `setup` reports it.
 
 A row is a `draft` until the editor approves it; then it becomes `ok`. Drafts are not applied. To look at them in the search page, build the database with `python3 hittite.py setup --drafts`: the window of the word then says that the analysis is a draft. Do not do this for a public site. The columns of the file are described in `hittite_corpus/corrections.py`.
+
+### Texts read with their edition
+
+Where TLHdig gives a word several analyses and chooses none, or gives none, the choice is made by hand from the edition of the text, word by word. Such rows have the same columns and statuses as the corrections and are kept one file a text in `hittite_corpus/readings/`. The note of a row names the edition and, where the choice is not plain, the reason. An analysis is taken from the candidates of TLHdig wherever one fits; a new one is written only where none does. A word whose reading or case the edition leaves open gets no row.
+
+- `CTH 106 Bronze Tablet.tsv`: Bo 86/299 after H. Otten, *Die Bronzetafel aus Boğazköy* (StBoT Beiheft 1), 1988. 3,803 analyses, approved 2026-12-25, for the two records of the tablet in TLHdig (`Bo 86_299` and `StBoTB 1`).
+- `CTH 3 Zalpa KBo 22.2.tsv`: KBo 22.2 after G. Holland and M. Zorman, *The Tale of Zalpa* (Studia Mediterranea 19), 2007: transliteration, translation and the index of forms (pp. 135–154). 162 analyses, approved 2026-12-25: one analysis for every word that TLHdig leaves with several candidates, and `še` Rs. 13′, the only choice of TLHdig that the index contradicts. The first 21 analyses of this text are in `corrections.tsv`; three of them were changed after the comparison.
 
 ### Logograms without a mark
 

@@ -151,6 +151,12 @@ def _ends_so(lemma, suffix):
     return "-" not in lemma and lemma.upper().translate(_PLAIN).endswith(_STEM_ENDS.get(suffix, (suffix,)))
 
 
+def suffix_shown(readings, selected):
+    """Is a word with these readings found by its possessive suffix? Yes if an analysis with the suffix is selected,
+    or if every candidate has it. EGIR-ŠU without a selected analysis is 'afterwards' as well as 'behind him'."""
+    return bool(readings) and (selected or all(_SUFFIX_PART.search(r.tag) for r in readings))
+
+
 def possessive_tags(readings, written=None, sure=False):
     """The readings of a logographic word with the possessive suffix written in one way: (readings, suffix or None).
     written: the suffix that the spelling shows, see parse.possessive(). It decides where the tag says otherwise
