@@ -221,6 +221,32 @@ class Files(unittest.TestCase):
         self.assertEqual([x[1:3] for x in run(f"<clb/>{an} {pai} {prep} {pai}<clb/>")],
                          [(0, 1), (0, 2), (1, 1), (0, 1), (0, 2)])
 
+    def test_boundary_before_takku(self):
+        # takku 'if' opens its clause: of 377 in the texts where the source marks clauses, 373 stand first and
+        # 3 after the gloss wedge that goes with them. The laws have no marks at all.
+        def w(form, *tags, sel=""):
+            mrp = " ".join(f'mrp{i}="{t}"' for i, t in enumerate(tags, 1))
+            return f'<w trans="{form}" mrp0sel="{sel}" {mrp}>{form}</w>'
+        auto = ("takk=@gleichen@3SG.IMP@@", "takku@wenn@CNJ@@", "takku=@gleichen@2SG.IMP@@")
+        takku, lu, pai, wedge = w("takku", *auto), w("LÚ", "LÚ@Mann@NOM.SG(UNM)@@", sel="1"), w("pai", "pai-@geben@3SG.PRS@@", sel="1"), "<w>𒀹</w>"
+        verb = w("takkumi", "takku=@gleichen@1SG.PRS@@", sel="1")        # the editor chose the verb: no conjunction here
+
+        def run(body, lg="Hit"):
+            doc, _ = parse(f'<t><lb lnr="1" lg="{lg}"/>{body}</t>'.encode())
+            return [(x["form"], x["added"], x["place2"] & 1, x["clause2"] - x["clause"]) for x in doc.words]
+        self.assertEqual(run(f"{takku} {lu} {pai} {takku} {lu} {pai}"),          # no marks at all, as in the laws
+                         [("takku", 1, 1, 1), ("LÚ", 0, 0, 1), ("pai", 0, 0, 1), ("takku", 1, 1, 2), ("LÚ", 0, 0, 2), ("pai", 0, 0, 2)])
+        self.assertEqual([x[1] for x in run(f"<clb/>{takku} {lu} {pai}<clb/>{takku} {pai}<clb/>")], [0] * 5)     # marked in the source
+        # the conjunction with enclitics, chosen by the editor
+        kan = w("takkuwakan", "takku@wenn@CNJ@@ += wa=kan@QUOT=OBPk@", sel="1")
+        self.assertEqual([x[1] for x in run(f"{lu} {pai} {kan} {pai}")], [0, 0, 1, 0])
+        # the wedge before takku belongs to its clause: the boundary stands before the wedge, and only once
+        self.assertEqual([x[1:] for x in run(f"{lu} {pai} {wedge} {takku} {lu}")],
+                         [(0, 0, 0), (0, 0, 0), (1, 1, 1), (0, 0, 1), (0, 0, 1)])
+        self.assertEqual([x[1] for x in run(f"<clb/>{lu} {pai}<clb/>{wedge} {takku} {lu}<clb/>")], [0] * 5)
+        self.assertEqual([x[1] for x in run(f"{lu} {verb} {lu}")], [0] * 3)
+        self.assertEqual([x[1] for x in run(f"{lu} {takku} {lu}", "Akk")], [0] * 3)                  # not a Hittite passage
+
     def test_place_lacuna(self):
         nu, pai = '<w trans="nu">nu</w>', '<w trans="pai">pai</w>'
         for gap in ('<w><del_in/></w><w><space c="3"/></w><w><del_fin/></w>', "<w><del_in/><del_fin/></w>",

@@ -183,19 +183,22 @@ def _traits(r):
 def restore(stream):
     """Add the clause boundaries that are plainly missing in a Hittite text: before nu, ta, šu, and before a
     word with a Wackernagel enclitic that stands right after a finite verb. All the readings must agree.
+    Also before takku 'if'. Its spelling has automatic candidates as a verb wherever the editors chose nothing,
+    so one reading as the conjunction is enough; a gloss wedge right before it goes with it.
 
     Sets "added" and "clause2" of every word and returns the new stream.
     """
     out, added = [], 0
     last, marked, near = None, False, False      # the word before; is there a mark after it; is it adjacent
     start = None                                 # where the unit begins, if it begins with a preposition
+    wedge = None                                 # a gloss wedge that is a word of its own: (its place, is there a mark before it)
     for x in stream:
         if not isinstance(x, dict):
             if isinstance(x, str) or not x[1]:
                 near = False
             else:
                 marked = True
-            start = None
+            start = wedge = None
             out.append(x)
             continue
         x["added"], x["clause2"] = 0, x["clause"] + added
@@ -204,17 +207,24 @@ def restore(stream):
         out.append(x)
         if x["prep"]:
             continue
+        if not x["readings"] and x["translit"].strip("?!() ") in ("𒀹", "𒑱"):
+            last, wedge, marked, near, start = x, (len(out) - 1, marked), False, True, None
+            continue
         if x["lang"] == "Hit" and x["readings"] and not marked:
             conn, wack, _ = (all(t) for t in zip(*map(_traits, x["readings"])))
             after_verb = near and last["lang"] == "Hit" and last["readings"] and all(
                 _traits(r)[2] for r in last["readings"])
-            if conn or wack and after_verb:
+            takku = any(r.lemma == "takku" and r.tag == "CNJ" for r in x["readings"])
+            if takku and wedge and wedge[0] == start - 1:
+                start, takku = wedge[0], not wedge[1]        # the boundary is before the wedge, if it is not there already
+                conn = wack = False
+            if conn or wack and after_verb or takku:
                 added += 1
                 for w in out[start:]:
                     w["clause2"] += 1
                 out[start]["added"] = 1
                 out.insert(start, ("c", True))
-        last, marked, near, start = x, False, True, None
+        last, marked, near, start, wedge = x, False, True, None, None
     return out
 
 

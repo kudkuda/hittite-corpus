@@ -199,9 +199,10 @@ Under a passage found you see the translation of the clause, taken from the crit
 TLHdig marks clause boundaries in part of the texts and leaves some out even there. The search by place in the clause and “within a clause” depend on them, so the program restores the ones that are clearly missing:
 
 - before the connectives *nu*, *ta*, *šu*;
-- before a word with a Wackernagel enclitic, if a finite verb stands right before it.
+- before a word with a Wackernagel enclitic, if a finite verb stands right before it;
+- before *takku* ‘if’, and before the gloss wedge that stands right before it. This divides the laws, which have no clause marks at all, into their conditions.
 
-A boundary is added only if all candidate analyses of the words agree with the rule. Where the rules apply in texts that do have clause marks, TLHdig itself has a boundary in 96% and 94% of the cases.
+A boundary is added only if all candidate analyses of the words agree with the rule. *takku* is the exception: where the editors chose no analysis, its spelling has automatic candidates as a verb too, so one candidate as the conjunction is enough. Where the rules apply in texts that do have clause marks, TLHdig itself has a boundary in 96%, 94% and 99% of the cases.
 
 In the results a boundary from the corpus is a solid bar and a restored one is dashed, so you always see which is which. Untick “restore missing clause boundaries” to search and see only the boundaries of the corpus.
 
